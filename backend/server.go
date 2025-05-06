@@ -1,10 +1,13 @@
 package main
 
 import (
-    "fmt"
-    "log"
-    "os"
-    "social-network/backend/pkg/db/sqlite"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"social-network/backend/pkg/db/sqlite"
+    "social-network/backend/pkg/handlers"
+    "github.com/gorilla/mux"
 )
 
 const (
@@ -35,4 +38,25 @@ func main() {
     }
     log.Println("Database initialized successfully!")
 
+    router := mux.NewRouter()
+    router.Use(enableCORS)
+    router.HandleFunc("/api/login", handlers.LoginHandler)
+    router.HandleFunc("/api/register", handlers.RegisterHandler)
+
+    log.Printf("Server starting on port %s", serverPort)
+    log.Fatal(http.ListenAndServe(serverPort, router))
+}
+
+func enableCORS(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        w.Header().Set("Access-Control-Allow-Origin", "*")
+        w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+        w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+
+        if r.Method == http.MethodOptions {
+            w.WriteHeader(http.StatusOK)
+            return
+        }
+        next.ServeHTTP(w, r)
+    })
 }

@@ -38,7 +38,20 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ```
 social-network
 ├─ README.md
+├─ backend
+│  ├─ db
+│  │  └─ social_network.db
+│  ├─ pkg
+│  │  └─ db
+│  │     ├─ migratoins
+│  │     │  └─ sqlite
+│  │     └─ sqlite
+│  │        ├─ db.sql
+│  │        └─ sqlite.go
+│  └─ server.go
 ├─ eslint.config.mjs
+├─ go.mod
+├─ go.sum
 ├─ next.config.ts
 ├─ package-lock.json
 ├─ package.json
@@ -50,23 +63,51 @@ social-network
 │  ├─ vercel.svg
 │  └─ window.svg
 ├─ src
-│  ├─ app
-│  │  ├─ dashboard
-│  │  │  ├─ layout.tsx
-│  │  │  └─ page.tsx
-│  │  ├─ favicon.ico
-│  │  ├─ globals.css
-│  │  ├─ layout.tsx
-│  │  ├─ like-button.jsx
-│  │  ├─ page.tsx
-│  │  └─ ui
-│  │     ├─ acme-logo.tsx
-│  │     ├─ dashboard
-│  │     │  ├─ nav-links.tsx
-│  │     │  └─ sidenav.tsx
-│  │     ├─ fonts.ts
-│  │     └─ global.css
-│  └─ asda
+│  └─ app
+│     ├─ api
+│     │  └─ auth
+│     │     └─ login
+│     │        └─ page.tsx
+│     ├─ dashboard
+│     │  ├─ layout.tsx
+│     │  └─ page.tsx
+│     ├─ favicon.ico
+│     ├─ globals.css
+│     ├─ layout.tsx
+│     ├─ like-button.jsx
+│     ├─ page.tsx
+│     └─ ui
+│        ├─ acme-logo.tsx
+│        ├─ dashboard
+│        │  ├─ nav-links.tsx
+│        │  └─ sidenav.tsx
+│        ├─ fonts.ts
+│        └─ global.css
 └─ tsconfig.json
 
 ```
+
+recommended for go backend
+
+backend
+├── db
+│   └── social_network.db         # Actual SQLite database file
+├── pkg
+│   ├── db
+│   │   ├── migrations
+│   │   │   └── sqlite
+│   │   │       ├── 0001_create_users_table.up.sql
+│   │   │       └── 0001_create_users_table.down.sql
+│   │   └── sqlite
+│   │       ├── sqlite.go         # Connect to DB + Apply Migrations
+│   │       └── db.sql            # Optional: Initial schema if needed
+│   ├── handlers
+│   │   ├── auth.go               # Handlers: login, register
+│   │   ├── user.go               # Handlers: user info, update profile
+│   │   └── post.go               # Handlers: posts, likes, comments
+│   ├── models
+│   │   ├── user.go               # Structs + DB access logic (User)
+│   │   └── post.go               # Structs + DB access logic (Post)
+│   └── utils
+│       └── auth.go               # Token generation, password hashing, etc.
+└── server.go                     # Main server setup (routing, port, middleware)
