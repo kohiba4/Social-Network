@@ -31,6 +31,7 @@ export default function LoginPage() {
             email,
             password,
             redirect: false,
+            // callbackUrl: '/dashboard',
         });
         if (res?.ok) router.push('/dashboard');
         else alert('Invalid credentials');
@@ -80,7 +81,7 @@ export default function LoginPage() {
             });
     
             if (res.ok) {
-                alert('Registration successful! Please log in.');
+                alert('Registration successful');
                 router.push('/dashboard');
             } else {
                 const data = await res.json();

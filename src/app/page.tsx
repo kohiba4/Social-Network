@@ -1,7 +1,3 @@
-// import Image from "next/image";
-//use client to make this component a client component and add interactivity to the component
-import LikeButton from "./like-button";
-
 import { on } from "events";
 import React from "react";
 import { useState } from "react";

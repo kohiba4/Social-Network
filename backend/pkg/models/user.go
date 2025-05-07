@@ -20,7 +20,7 @@ type User struct {
 
 func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 	query := `
-        SELECT id, username, age, firstName, lastName, gender, email, password_hash
+        SELECT id, username, dob, firstName, lastName, gender, email, password_hash
         FROM users
         WHERE email = ?`
 
