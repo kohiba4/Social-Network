@@ -35,6 +35,31 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+recommended for go backend
+
+backend
+├── db
+│   └── social_network.db         # Actual SQLite database file
+├── pkg
+│   ├── db
+│   │   ├── migrations
+│   │   │   └── sqlite
+│   │   │       ├── 0001_create_users_table.up.sql
+│   │   │       └── 0001_create_users_table.down.sql
+│   │   └── sqlite
+│   │       ├── sqlite.go         # Connect to DB + Apply Migrations
+│   │       └── db.sql            # Optional: Initial schema if needed
+│   ├── handlers
+│   │   ├── auth.go               # Handlers: login, register
+│   │   ├── user.go               # Handlers: user info, update profile
+│   │   └── post.go               # Handlers: posts, likes, comments
+│   ├── models
+│   │   ├── user.go               # Structs + DB access logic (User)
+│   │   └── post.go               # Structs + DB access logic (Post)
+│   └── utils
+│       └── auth.go               # Token generation, password hashing, etc.
+└── server.go                     # Main server setup (routing, port, middleware)
+
 ```
 social-network
 ├─ README.md
@@ -42,12 +67,17 @@ social-network
 │  ├─ db
 │  │  └─ social_network.db
 │  ├─ pkg
-│  │  └─ db
-│  │     ├─ migratoins
-│  │     │  └─ sqlite
-│  │     └─ sqlite
-│  │        ├─ db.sql
-│  │        └─ sqlite.go
+│  │  ├─ db
+│  │  │  ├─ images
+│  │  │  ├─ migratoins
+│  │  │  │  └─ sqlite
+│  │  │  └─ sqlite
+│  │  │     ├─ db.sql
+│  │  │     └─ sqlite.go
+│  │  ├─ handlers
+│  │  │  └─ auth.go
+│  │  └─ models
+│  │     └─ user.go
 │  └─ server.go
 ├─ eslint.config.mjs
 ├─ go.mod
@@ -86,28 +116,3 @@ social-network
 └─ tsconfig.json
 
 ```
-
-recommended for go backend
-
-backend
-├── db
-│   └── social_network.db         # Actual SQLite database file
-├── pkg
-│   ├── db
-│   │   ├── migrations
-│   │   │   └── sqlite
-│   │   │       ├── 0001_create_users_table.up.sql
-│   │   │       └── 0001_create_users_table.down.sql
-│   │   └── sqlite
-│   │       ├── sqlite.go         # Connect to DB + Apply Migrations
-│   │       └── db.sql            # Optional: Initial schema if needed
-│   ├── handlers
-│   │   ├── auth.go               # Handlers: login, register
-│   │   ├── user.go               # Handlers: user info, update profile
-│   │   └── post.go               # Handlers: posts, likes, comments
-│   ├── models
-│   │   ├── user.go               # Structs + DB access logic (User)
-│   │   └── post.go               # Structs + DB access logic (Post)
-│   └── utils
-│       └── auth.go               # Token generation, password hashing, etc.
-└── server.go                     # Main server setup (routing, port, middleware)

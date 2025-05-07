@@ -1,12 +1,14 @@
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE,
-    age INTEGER,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
     firstName TEXT NOT NULL,
     lastName TEXT NOT NULL,
+    dob DATE NOT NULL,
+    username TEXT UNIQUE,
     gender TEXT,
-    email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL
+    about TEXT,
+    profile_picture TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -82,3 +84,4 @@ CREATE TABLE IF NOT EXISTS messages (
     FOREIGN KEY(sender_id) REFERENCES users(id),
     FOREIGN KEY(receiver_id) REFERENCES users(id)
 );
+

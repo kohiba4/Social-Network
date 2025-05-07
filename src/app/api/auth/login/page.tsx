@@ -11,10 +11,18 @@ export default function LoginPage() {
     const router = useRouter();
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
-    const [age, setAge] = useState('');
+    const [dob, setDob] = useState('');
     const [gender, setGender] = useState('');
     const [username, setUsername] = useState('');
+    const [about, setAbout] = useState('');
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [confirmPassword, setConfirmPassword] = useState('');
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            setSelectedFile(e.target.files[0]);
+        }
+    };    
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,52 +36,49 @@ export default function LoginPage() {
         else alert('Invalid credentials');
     }
 
-    const handleRegister = async (e: React.FormEvent) => {
+    const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setError('');
-
+    
         // Validate required fields
-        if (!username || !firstName || !lastName || !email || !password || !confirmPassword) {
+        if (!firstName || !lastName || !dob || !email || !password || !confirmPassword) {
             setError('All fields are required');
             return;
         }
-
-        // Validate email format
+    
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(email)) {
             setError('Please enter a valid email address');
             return;
         }
-
-        // Validate password match
+    
         if (password !== confirmPassword) {
             setError('Passwords do not match');
             return;
         }
-
-        // Validate age
-        if (age && (isNaN(Number(age)) || Number(age) < 13)) {
-            setError('Please enter a valid age (13+)');
-            return;
+    
+        const formData = new FormData();
+        formData.append('username', username);
+        formData.append('firstName', firstName);
+        formData.append('lastName', lastName);
+        formData.append('gender', gender);
+        formData.append('dob', dob);
+        formData.append('about', about);
+        formData.append('email', email);
+        formData.append('password', password);
+    
+        // Only append if file is selected
+        if (selectedFile) {
+            formData.append('profileImage', selectedFile);
         }
-
+        console.log('Form data:', formData);
+    
         try {
             const res = await fetch('http://localhost:8080/api/register', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    username,
-                    age: age ? parseInt(age) : null,
-                    firstName,
-                    lastName,
-                    gender,
-                    email,
-                    password,
-                }),
+                body: formData,
             });
-
+    
             if (res.ok) {
                 alert('Registration successful! Please log in.');
                 router.push('/dashboard');
@@ -85,7 +90,7 @@ export default function LoginPage() {
             console.error('Registration error:', error);
             setError('Failed to connect to the server. Please try again.');
         }
-    };
+    };    
 
       
     return (
@@ -137,13 +142,25 @@ export default function LoginPage() {
                     onChange={(e) => setUsername(e.target.value)}
                     className="border p-2 rounded"
                 />
-                <input 
-                    type="number"
-                    placeholder='age'
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
+                <input
+                    type='date'
+                    placeholder='date of birth'
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
                     className="border p-2 rounded"
-                 />
+                />
+                <div className="flex flex-col">
+                    <label htmlFor="profileImage" className="text-sm text-gray-600 mb-1">
+                        Profile Picture (optional)
+                    </label>
+                    <input
+                        id="profileImage"
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif"
+                        onChange={handleFileChange}
+                        className="border p-2 rounded"
+                    />
+                </div>
                 <select
                     id="gender"
                     value={gender}

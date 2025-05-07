@@ -56,7 +56,7 @@ const handler = NextAuth({
   },
 
   pages: {
-    signIn: "auth/login", // change to your login page route
+    signIn: "auth/login", //login page
   },
 });
 
