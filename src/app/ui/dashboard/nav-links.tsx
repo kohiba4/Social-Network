@@ -16,17 +16,17 @@ const links = [
   { name: 'Feed', href: '/dashboard', icon: HomeIcon },
   {
     name: 'Groups',
-    href: '/dashboard/groups',
+    href: '/groups',
     icon: UserGroupIcon,
   },
   {
     name: 'Messages',
-    href: '/dashboard/messages',
+    href: '/messages',
     icon: ChatBubbleLeftEllipsisIcon,
   },
   {
     name: 'Notifications',
-    href: '/dashboard/notifications',
+    href: '/notifications',
     icon: BellAlertIcon,
   },
 ];

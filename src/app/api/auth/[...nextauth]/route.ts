@@ -39,27 +39,8 @@ const handler = NextAuth({
     strategy: "jwt",
   },
 
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.user = user;
-      }
-      return token;
-    },
-
-    //?
-    async session({ session, token }) {
-      session.user = token.user as {
-        name?: string | null;
-        email?: string | null;
-        image?: string | null;
-      };
-      return session;
-    },
-  },
-
   pages: {
-    signIn: "api/auth/login", //login page
+    signIn: "login", //login page
   },
 });
 

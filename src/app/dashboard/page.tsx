@@ -1,12 +1,24 @@
 export default async function Page() {
-    // const res = await fetch('https://jsonplaceholder.typicode.com/posts/1', {
-    //   next: { revalidate: 60 },
-    // });
-    // const post = await res.json();
+
     return (
-        <div>
-        <h1>Dashboard</h1>
-        {/* <h2>{post.title}</h2> */}
+        <div id="addPost-container">
+            <h1>Dashboard</h1>
+            <div id="pfp">
+                {/* will have img src of user pfp */}
+            </div>
+            <form id="addPost-form">
+                <div id="addPost">
+                    <textarea placeholder="What's on your mind?"></textarea>
+                </div>
+                <div>
+                    <button id="addPost-photo">Photo</button>
+                    <br></br>
+                    <button id="addPost-video">Video</button>
+                    <br></br>
+                    <button type="submit">Post</button>
+                </div>
+            </form>
+
         </div>
     );
 }
