@@ -2,7 +2,7 @@ export default async function Page() {
 
     return (
         <div>
-            <h1>Groups</h1>
+            <h1>Messages</h1>
         </div>
     );
 }

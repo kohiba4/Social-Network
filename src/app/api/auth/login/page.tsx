@@ -1,12 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-// import { useForm } from 'react-hook-form';
 import { signIn } from 'next-auth/react';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [emailReg, setEmailReg] = useState('');
+    const [passwordReg, setPasswordReg] = useState('');
     const [error, setError] = useState('');
     const router = useRouter();
     const [firstName, setFirstName] = useState('');
@@ -35,6 +36,8 @@ export default function LoginPage() {
         });
         if (res?.ok) router.push('/dashboard');
         else alert('Invalid credentials');
+
+        // console.log('User Info:', res);
     }
 
     const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -42,18 +45,18 @@ export default function LoginPage() {
         setError('');
     
         // Validate required fields
-        if (!firstName || !lastName || !dob || !email || !password || !confirmPassword) {
+        if (!firstName || !lastName || !dob || !emailReg || !passwordReg || !confirmPassword) {
             setError('All fields are required');
             return;
         }
     
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
+        if (!emailRegex.test(emailReg)) {
             setError('Please enter a valid email address');
             return;
         }
     
-        if (password !== confirmPassword) {
+        if (passwordReg !== confirmPassword) {
             setError('Passwords do not match');
             return;
         }
@@ -65,8 +68,8 @@ export default function LoginPage() {
         formData.append('gender', gender);
         formData.append('dob', dob);
         formData.append('about', about);
-        formData.append('email', email);
-        formData.append('password', password);
+        formData.append('email', emailReg);
+        formData.append('password', passwordReg);
     
         // Only append if file is selected
         if (selectedFile) {
@@ -175,15 +178,15 @@ export default function LoginPage() {
                 <input
                     type='email'
                     placeholder='email'
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={emailReg}
+                    onChange={(e) => setEmailReg(e.target.value)}
                     className="border p-2 rounded"
                 />
                 <input
                     type="password"
                     placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    value={passwordReg}
+                    onChange={(e) => setPasswordReg(e.target.value)}
                     className="border p-2 rounded"
                 />
                 <input

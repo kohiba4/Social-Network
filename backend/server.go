@@ -42,6 +42,7 @@ func main() {
     router.Use(enableCORS)
     router.HandleFunc("/api/login", handlers.LoginHandler)
     router.HandleFunc("/api/register", handlers.RegisterHandler)
+    router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 
     log.Printf("Server starting on port %s", serverPort)
     log.Fatal(http.ListenAndServe(serverPort, router))

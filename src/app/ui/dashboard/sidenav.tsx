@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import NavLinks from '@/app/ui/dashboard/nav-links';
-import AcmeLogo from '@/app/ui/acme-logo';
+import UserLogo from '@/app/ui/user-logo';
 import { signOut, signIn, useSession } from 'next-auth/react';
-import { LinkIcon } from '@heroicons/react/24/outline';
 import {
   PowerIcon
 } from '@heroicons/react/24/outline';
@@ -16,7 +15,7 @@ export default function SideNav() {
         href="/"
       >
         <div className="w-32 text-white md:w-40">
-          <AcmeLogo />
+          <UserLogo />
         </div>
       </Link>
       <div className="flex grow flex-row justify-between space-x-2 md:flex-col md:space-x-0 md:space-y-2">
@@ -32,6 +31,9 @@ export default function SideNav() {
           {session?.user? (
             <>
               <p className="hidden md:block">{session.user.name}</p>
+              <p >{session?.user?.name}</p>
+              
+              <p >{session?.user?.id}</p>
               <button className="flex items-center justify-center gap-2" onClick={() => signOut()}>
                 <PowerIcon className="w-6" />
                 Sign Out
