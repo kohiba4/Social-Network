@@ -13,12 +13,13 @@ type PostResponse struct {
 	UserID     int       `json:"userId"`
 	Title      string    `json:"text"`
 	Visibility string    `json:"visibility"`
-	Media      string    `json:"media"`
+	Photo      string    `json:"photo"`
+	Video      string    `json:"video"`
 	CreatedAt  time.Time `json:"created_at"`
 }
 
 func CreatePost(w http.ResponseWriter, r *http.Request, post PostResponse) error {
-	// tx.Exec("INSERT INTO posts (title")
+
 	tx, err := DB.Begin()
 	if err != nil {
 		http.Error(w, "Failed to begin transaction: "+err.Error(), http.StatusInternalServerError)
@@ -27,11 +28,11 @@ func CreatePost(w http.ResponseWriter, r *http.Request, post PostResponse) error
 	defer tx.Rollback()
 
 	err = tx.QueryRow(
-		`INSERT INTO posts (user_id, title, visibility, media, created_at)
+		`INSERT INTO posts (user_id, title, visibility, created_at)
 		VALUES (?, ?, ?, ?, ?)
 		RETURNING id`,
-		post.UserID, post.Title, post.Visibility, post.Media, time.Now(),
+		post.UserID, post.Title, post.Visibility,  time.Now(),
 	).Scan(&post.ID)
-	
+
 	return nil
 }

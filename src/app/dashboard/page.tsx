@@ -89,6 +89,14 @@ export default function Page() {
         if (postVideo) {
             formData.append('video', postVideo);
         }
+        // Log the form data for debugging
+        console.log('Form data being sent:', {
+            userId: session?.user?.id,
+            text: postText,
+            visibility: postVisibility,
+            photo: postPhoto ? postPhoto.name : null,
+            video: postVideo ? postVideo.name : null,
+        });
         //try block for the API call from the backend
         try {
             const response = await fetch('http://localhost:8080/api/posts', {
