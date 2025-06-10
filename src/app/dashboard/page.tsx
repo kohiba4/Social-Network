@@ -105,17 +105,22 @@ export default function Page() {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to create post');
+                const errorData = await response.json();
+                console.error('Error response from server:', errorData);
+                throw new Error(errorData.error || 'Failed to create post');
             }
+
+            const data = await response.json();
+            console.log('Success response:', data);
 
             // Reset form fields after successful post
             setPostText('');
             setPostPhoto(null);
             setPostVideo(null);
         }
-        catch (error) {
+        catch (error: any) {
             console.error('Error creating post:', error);
-            setError('Failed to create post. Please try again.');
+            setError(error?.message || 'Failed to create post. Please try again.');
         }
     }
     

@@ -44,11 +44,6 @@ func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 	return user, nil
 }
 
-//func to convert pfp to binary to store in the database
-// func ConvertPfpToBinary(pfp string) ([]byte, error) {
-    
-// }
-
 func CreateUser(db *sql.DB, user *User) error {
 	query := `
 		INSERT INTO users (email, password_hash, firstName, lastName, dob, username, gender, about, profile_picture)

@@ -2,33 +2,49 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
+	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
+	"time"
 )
 
 func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "Failed to parse form data: " + err.Error())
+		log.Printf("Form parse error: %v", err)
 		return
 	}
 
-	var postReq models.PostResponse
-	if err := json.NewDecoder(r.Body).Decode(&postReq); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
+	// Create a new PostResponse from form data
+	postReq := &models.PostResponse{
+		UserID:     r.FormValue("userId"),
+		Title:      r.FormValue("text"),
+		Visibility: r.FormValue("visibility"),
+		Photo:      r.FormValue("photo"),
+		Video:      r.FormValue("video"),
+		CreatedAt:  time.Now(),
 	}
 
-	//insert the post into the database
-	if err := models.CreatePost(w, r, postReq); err != nil {
-		http.Error(w, "Failed to create post: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.WriteHeader(http.StatusCreated)
-	response := map[string]string{"message": "Post created successfully"}
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		http.Error(w, "Failed to encode response: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(postReq)
+// Insert the post into the database
+if err := models.CreatePost(sqlite.DB, *postReq); err != nil {
+    writeJSONError(w, http.StatusInternalServerError, "Failed to create post: " + err.Error())
+    log.Printf("Post creation error: %v", err)
+    return
+}
+
+w.Header().Set("Content-Type", "application/json")
+w.WriteHeader(http.StatusCreated)
+
+response := map[string]string{"message": "Post created successfully"}
+if err := json.NewEncoder(w).Encode(response); err != nil {
+    writeJSONError(w, http.StatusInternalServerError, "Failed to encode response: " + err.Error())
+    return
+}
+}
+
+func writeJSONError(w http.ResponseWriter, status int, message string) {
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(status)
+    json.NewEncoder(w).Encode(map[string]string{"error": message})
 }
