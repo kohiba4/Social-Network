@@ -201,6 +201,10 @@ export default function Page() {
                     Post
                 </button>
             </form>
+
+            {/* displaying all the post */}
+            
+            
         </div>
     );
 }
