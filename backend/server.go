@@ -44,6 +44,7 @@ func main() {
     router.HandleFunc("/api/register", handlers.RegisterHandler)
     router.HandleFunc("/api/posts", handlers.CreatePostHandler)
     router.HandleFunc("/api/postFetch", handlers.FetchPostsHandler)
+    router.HandleFunc("/api/usersList", handlers.UsersListHandler)
 
     log.Printf("Server starting on port %s", serverPort)
     log.Fatal(http.ListenAndServe(serverPort, router))
