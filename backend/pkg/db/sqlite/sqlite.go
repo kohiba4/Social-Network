@@ -30,7 +30,7 @@ func InitDB() error {
 		return fmt.Errorf("failed to create migrate instance: %w", err)
 	}
 
-	fSrc, err := (&file.File{}).Open("./pkg/db/migrations/sqlite")
+	fSrc, err := (&file.File{}).Open("./pkg/db/migrations")
 	if err != nil {
 		return fmt.Errorf("failed to open migration files: %w", err)
 	}
