@@ -8,19 +8,19 @@ import (
 )
 
 type User struct {
-	ID          int       `json:"id"`
-	Email       string    `json:"email"`
-	Password    string    `json:"-"` // Never include in JSON responses
-	FirstName   string    `json:"firstName"`
-	LastName    string    `json:"lastName"`
-	Dob         string    `json:"dob"`
-	Avatar      string    `json:"avatar"`
-	Nickname    string    `json:"nickname"`
-	About       string    `json:"about"`
-	IsPrivate   bool      `json:"isPrivate"`
-	CreatedAt   time.Time `json:"createdAt"`
-	Gender      string    `json:"gender"`
-	Pfp         string    `json:"pfp"` // Profile picture file path
+	ID           int       `json:"id"`
+	Email        string    `json:"email"`
+	PasswordHash string    `json:"-"` // Never include in JSON responses
+	FirstName    string    `json:"firstName"`
+	LastName     string    `json:"lastName"`
+	Dob          string    `json:"dob"`
+	Avatar       string    `json:"avatar"`
+	Nickname     string    `json:"nickname"`
+	About        string    `json:"about"`
+	IsPrivate    bool      `json:"isPrivate"`
+	CreatedAt    time.Time `json:"createdAt"`
+	Gender       string    `json:"gender"`
+	Pfp          string    `json:"pfp"` // Profile picture file path
 }
 
 type ProfileSummary struct {
@@ -33,9 +33,9 @@ type ProfileSummary struct {
 
 func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 	user := &User{}
-	query := `SELECT id, username, firstName, lastName, email, passwordHash, gender, dob, about, pfp FROM users WHERE email = ?`
+	query := `SELECT id, username, firstName, lastName, email, PasswordHash, gender, dob, about, pfp FROM users WHERE email = ?`
 	row := db.QueryRow(query, email)
-	err := row.Scan(&user.ID, &user.Nickname, &user.FirstName, &user.LastName, &user.Email, &user.Password, &user.Gender, &user.Dob, &user.About, &user.Pfp)
+	err := row.Scan(&user.ID, &user.Nickname, &user.FirstName, &user.LastName, &user.Email, &user.PasswordHash, &user.Gender, &user.Dob, &user.About, &user.Pfp)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("user not found")
@@ -54,7 +54,7 @@ func CreateUser(db *sql.DB, user *User) error {
 	query := `
 		INSERT INTO users (email, password_hash, firstName, lastName, dob, username, gender, about, profile_picture)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	_, err := db.Exec(query, user.Email, user.Password, user.FirstName, user.LastName, user.Dob, user.Nickname, user.Gender, user.About, user.Pfp)
+	_, err := db.Exec(query, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.Dob, user.Nickname, user.Gender, user.About, user.Pfp)
 	if err != nil {
 		return fmt.Errorf("failed to create user: %v", err)
 	}

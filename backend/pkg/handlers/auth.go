@@ -65,7 +65,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(creds.Password)); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(creds.Password)); err != nil {
 		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 		log.Printf("Password comparison error: %v", err)
 		return
@@ -131,7 +131,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Password hashing error: %v", err)
 		return
 	}
-	newUser.Password = string(hashedPassword)
+	newUser.PasswordHash = string(hashedPassword)
 
 	// Handle optional profile picture
 	file, header, err := r.FormFile("profileImage")
