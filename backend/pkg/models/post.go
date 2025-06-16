@@ -2,36 +2,48 @@ package models
 
 import (
 	"database/sql"
-	"net/http"
 	"time"
 )
 
 var DB *sql.DB
 
+// InitDB initializes the database connection
+func InitDB(db *sql.DB) {
+	DB = db
+}
+
 type PostResponse struct {
 	ID         int       `json:"id"`
-	UserID     int       `json:"userId"`
-	Title      string    `json:"text"`
+	UserID     string    `json:"userId"`
+	Content      string    `json:"content"`
 	Visibility string    `json:"visibility"`
-	Media      string    `json:"media"`
+	Photo      string    `json:"photo"`
+	Video      string    `json:"video"`
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-func CreatePost(w http.ResponseWriter, r *http.Request, post PostResponse) error {
-	// tx.Exec("INSERT INTO posts (title")
-	tx, err := DB.Begin()
+type Post struct {
+	ID        int       `json:"id"`
+	UserID    string    `json:"user_id"`
+	Content   string    `json:"content"`
+	Privacy   string    `json:"privacy"`
+	Image     string    `json:"image"`
+	Gif       string    `json:"gif"`
+	Likes     int       `json:"likes"`
+	CreatedAt time.Time `json:"created_at"`   
+}
+
+func CreatePost(db *sql.DB, post Post) error {
+	query := `
+    INSERT INTO posts (user_id, content, privacy, image, gif, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)`
+
+	_, err := db.Exec(
+		query,
+		post.UserID, post.Content, post.Privacy, post.Image, post.Gif, time.Now(),
+	)
 	if err != nil {
-		http.Error(w, "Failed to begin transaction: "+err.Error(), http.StatusInternalServerError)
 		return err
 	}
-	defer tx.Rollback()
-
-	err = tx.QueryRow(
-		`INSERT INTO posts (user_id, title, visibility, media, created_at)
-		VALUES (?, ?, ?, ?, ?)
-		RETURNING id`,
-		post.UserID, post.Title, post.Visibility, post.Media, time.Now(),
-	).Scan(&post.ID)
-	
 	return nil
 }

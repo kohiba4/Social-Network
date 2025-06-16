@@ -1,0 +1,1 @@
+// individual post component
