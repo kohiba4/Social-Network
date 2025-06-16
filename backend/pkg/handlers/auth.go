@@ -91,7 +91,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		"message": "Login successful",
 		"user": map[string]interface{}{
 			"id":        user.ID,
-			"username":  user.Nickname,
+			"username":  user.Username,
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
@@ -109,7 +109,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Create new user from form data
 	newUser := &models.User{
-		Nickname:  r.FormValue("username"),
+		Username:  r.FormValue("username"),
 		FirstName: r.FormValue("firstName"),
 		LastName:  r.FormValue("lastName"),
 		Email:     r.FormValue("email"),
@@ -165,14 +165,14 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		"message": "User registered successfully",
 		"user": map[string]interface{}{
 			"id":        newUser.ID,
-			"Nickname":  newUser.Nickname,
+			"username":  newUser.Username,
 			"email":     newUser.Email,
 			"firstName": newUser.FirstName,
 			"lastName":  newUser.LastName,
 			"pfp":       newUser.Pfp,
 		},
 	})
-	log.Printf("User registered successfully: %s", newUser.Nickname)
+	log.Printf("User registered successfully: %s", newUser.Username)
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {

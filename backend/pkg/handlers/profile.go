@@ -25,8 +25,8 @@ type ProfileResponse struct {
 	FirstName   string `json:"firstName"`
 	LastName    string `json:"lastName"`
 	DateOfBirth string `json:"dateOfBirth,omitempty"` // Only show to profile owner
-	Avatar      string `json:"avatar"`
-	Nickname    string `json:"nickname"`
+	Pfp         string `json:"pfp"`
+	Username    string `json:"username"`
 	About       string `json:"about"`
 	IsPrivate   bool   `json:"isPrivate"`
 	IsFollowing bool   `json:"isFollowing,omitempty"` // For other users viewing
@@ -70,13 +70,13 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		ID:          profile.ID,
 		FirstName:   profile.FirstName,
 		LastName:    profile.LastName,
-		Avatar:      profile.Avatar,
-		Nickname:    profile.Nickname,
+		Pfp:         profile.Pfp,
+		Username:    profile.Username,
 		About:       profile.About,
 		IsPrivate:   profile.IsPrivate,
 		IsFollowing: isFollowing,
 		CanView:     canView,
-		CreatedAt:   profile.CreatedAt.Format(time.RFC3339),
+		CreatedAt:   profile.CreatedAt,
 	}
 
 	// Add sensitive info only if it's the user's own profile
@@ -91,7 +91,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 			ID:        profile.ID,
 			FirstName: profile.FirstName,
 			LastName:  profile.LastName,
-			Avatar:    profile.Avatar,
+			Pfp:       profile.Pfp,
 			IsPrivate: true,
 			CanView:   false,
 		}
@@ -311,7 +311,7 @@ func getUserProfile(userID int) (*models.User, error) {
 	var user models.User
 	err := db.QueryRow(query, userID).Scan(
 		&user.ID, &user.Email, &user.FirstName, &user.LastName,
-		&user.Dob, &user.Avatar, &user.Nickname, &user.About,
+		&user.Dob, &user.Pfp, &user.Username, &user.About,
 		&user.IsPrivate, &user.CreatedAt,
 	)
 
