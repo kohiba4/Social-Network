@@ -48,6 +48,16 @@ func main() {
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
+	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST")
+
+	protected := router.PathPrefix("/api").Subrouter()
+	protected.Use(handlers.SessionMiddleware)
+	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST")
+	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET")
+	protected.HandleFunc("/profile/edit", handlers.EditProfileHandler).Methods("PUT")
+	protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET")
+	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET")
+	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST")
 
 	log.Printf("http://localhost%s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))

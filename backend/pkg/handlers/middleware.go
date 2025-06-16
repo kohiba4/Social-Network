@@ -5,6 +5,8 @@ import (
 	"net/http"
 )
 
+type contextKey string
+
 func SessionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie("session_id")
@@ -20,7 +22,7 @@ func SessionMiddleware(next http.Handler) http.Handler {
 		}
 
 		// Add user ID to request context
-		ctx := context.WithValue(r.Context(), "userID", userID)
+		ctx := context.WithValue(r.Context(), contextKey("userID"), userID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

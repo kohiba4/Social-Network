@@ -2,58 +2,59 @@ package models
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"time"
 )
 
 type User struct {
-	ID           int    `json:"id"`
-	Username     string `json:"username"`
-	Dob          string `json:"dob"`
-	FirstName    string `json:"firstName"`
-	LastName     string `json:"lastName"`
-	Gender       string `json:"gender"`
-	Email        string `json:"email"`
-	About        string `json:"about"`
-	Pfp          string `json:"pfp"`
-	PasswordHash string `json:"-"` // "-" to never send it in JSON responses
+	ID          int       `json:"id"`
+	Email       string    `json:"email"`
+	Password    string    `json:"-"` // Never include in JSON responses
+	FirstName   string    `json:"firstName"`
+	LastName    string    `json:"lastName"`
+	Dob         string    `json:"dob"`
+	Avatar      string    `json:"avatar"`
+	Nickname    string    `json:"nickname"`
+	About       string    `json:"about"`
+	IsPrivate   bool      `json:"isPrivate"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Gender      string    `json:"gender"`
+	Pfp         string    `json:"pfp"` // Profile picture file path
+}
+
+type ProfileSummary struct {
+	ID        int    `json:"id"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Avatar    string `json:"avatar"`
+	Nickname  string `json:"nickname"`
 }
 
 func GetUserByEmail(db *sql.DB, email string) (*User, error) {
-	query := `
-        SELECT id, username, dob, firstName, lastName, gender, email, password_hash
-        FROM users
-        WHERE email = ?`
-
 	user := &User{}
-	err := db.QueryRow(query, email).Scan(
-		&user.ID,
-		&user.Username,
-		&user.Dob,
-		&user.FirstName,
-		&user.LastName,
-		&user.Gender,
-		&user.Email,
-		&user.PasswordHash,
-	)
-	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("user not found")
-	}
+	query := `SELECT id, username, firstName, lastName, email, passwordHash, gender, dob, about, pfp FROM users WHERE email = ?`
+	row := db.QueryRow(query, email)
+	err := row.Scan(&user.ID, &user.Nickname, &user.FirstName, &user.LastName, &user.Email, &user.Password, &user.Gender, &user.Dob, &user.About, &user.Pfp)
 	if err != nil {
-		return nil, fmt.Errorf("database error: %v", err)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errors.New("user not found")
+		}
+		return nil, err
 	}
 	return user, nil
 }
 
 //func to convert pfp to binary to store in the database
 // func ConvertPfpToBinary(pfp string) ([]byte, error) {
-    
+
 // }
 
 func CreateUser(db *sql.DB, user *User) error {
 	query := `
 		INSERT INTO users (email, password_hash, firstName, lastName, dob, username, gender, about, profile_picture)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	_, err := db.Exec(query, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.Dob, user.Username, user.Gender, user.About, user.Pfp)
+	_, err := db.Exec(query, user.Email, user.Password, user.FirstName, user.LastName, user.Dob, user.Nickname, user.Gender, user.About, user.Pfp)
 	if err != nil {
 		return fmt.Errorf("failed to create user: %v", err)
 	}

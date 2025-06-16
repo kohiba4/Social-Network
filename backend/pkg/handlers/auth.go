@@ -65,7 +65,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(creds.Password)); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(creds.Password)); err != nil {
 		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 		log.Printf("Password comparison error: %v", err)
 		return
@@ -91,7 +91,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		"message": "Login successful",
 		"user": map[string]interface{}{
 			"id":        user.ID,
-			"username":  user.Username,
+			"username":  user.Nickname,
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
@@ -109,7 +109,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Create new user from form data
 	newUser := &models.User{
-		Username:  r.FormValue("username"),
+		Nickname:  r.FormValue("username"),
 		FirstName: r.FormValue("firstName"),
 		LastName:  r.FormValue("lastName"),
 		Email:     r.FormValue("email"),
@@ -131,7 +131,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Password hashing error: %v", err)
 		return
 	}
-	newUser.PasswordHash = string(hashedPassword)
+	newUser.Password = string(hashedPassword)
 
 	// Handle optional profile picture
 	file, header, err := r.FormFile("profileImage")
@@ -165,12 +165,69 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		"message": "User registered successfully",
 		"user": map[string]interface{}{
 			"id":        newUser.ID,
-			"username":  newUser.Username,
+			"Nickname":  newUser.Nickname,
 			"email":     newUser.Email,
 			"firstName": newUser.FirstName,
 			"lastName":  newUser.LastName,
 			"pfp":       newUser.Pfp,
 		},
 	})
-	log.Printf("User registered successfully: %s", newUser.Username)
+	log.Printf("User registered successfully: %s", newUser.Nickname)
+}
+
+func LogoutHandler(w http.ResponseWriter, r *http.Request) {
+	// Set response headers early
+	w.Header().Set("Content-Type", "application/json")
+
+	// Get session cookie
+	cookie, err := r.Cookie("session_id")
+	if err != nil || cookie.Value == "" {
+		// No active session to logout
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "No active session",
+			"status":  "success",
+		})
+		return
+	}
+
+	// Validate session ID format (optional but recommended)
+	sessionID := cookie.Value
+	if len(sessionID) == 0 {
+		http.Error(w, "Invalid session", http.StatusBadRequest)
+		return
+	}
+
+	// Delete session from database
+	err = DeleteSession(sessionID)
+	if err != nil {
+		// Log error but don't expose internal details
+		log.Printf("Error deleting session %s: %v", sessionID, err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	// Clear session cookie from client
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		MaxAge:   -1,    // Immediately expire
+		Path:     "/",   // Clear from all paths
+		HttpOnly: true,  // Prevent JavaScript access
+		Secure:   false, // Set to true in production with HTTPS
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	// Send success response
+	w.WriteHeader(http.StatusOK)
+	response := map[string]string{
+		"message": "Logged out successfully",
+		"status":  "success",
+	}
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Printf("Error encoding logout response: %v", err)
+		// Response already started, can't send error status
+		return
+	}
 }
