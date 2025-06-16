@@ -1,18 +1,39 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import React, { useState, CSSProperties } from "react";
+import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
+import PostList from "@/components/postList";
+import { fetchPosts, createPost, type Post } from "@/lib/api";
 
 export default function Page() {
-
+    const [posts, setPosts] = useState<Post[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [postError, setPostError] = useState('');
     const [postText, setPostText] = useState('');
-    const [postVisibility, setPostVisibility] = useState('public');
+    const [postPrivacy, setPostPrivacy] = useState('public');
     const [postPhoto, setPostPhoto] = useState<File | null>(null);
     const [postVideo, setPostVideo] = useState<File | null>(null);
     const [showImageInput, setShowImageInput] = useState(false);
     const [showVideoInput, setShowVideoInput] = useState(false);
     const [error, setError] = useState('');
+
+    useEffect(() => {
+        loadPosts();
+    }, []);
+
+    const loadPosts = async () => {
+        try {
+            setIsLoading(true);
+            setPostError('');
+            const fetchedPosts = await fetchPosts();
+            setPosts(fetchedPosts);
+        } catch (err: any) {
+            setPostError(err.message || 'Failed to load posts');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     const {data: session} = useSession();
     
@@ -82,7 +103,7 @@ export default function Page() {
         const formData = new FormData();
         formData.append('userId', session?.user?.id || '');
         formData.append('text', postText);
-        formData.append('visibility', postVisibility);
+        formData.append('visibility', postPrivacy);
         if (postPhoto) {
             formData.append('photo', postPhoto);
         }
@@ -93,31 +114,22 @@ export default function Page() {
         console.log('Form data being sent:', {
             userId: session?.user?.id,
             text: postText,
-            visibility: postVisibility,
+            visibility: postPrivacy,
             photo: postPhoto ? postPhoto.name : null,
             video: postVideo ? postVideo.name : null,
         });
-        //try block for the API call from the backend
-        try {
-            const response = await fetch('http://localhost:8080/api/posts', {
-                method: 'POST',
-                body: formData,
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                console.error('Error response from server:', errorData);
-                throw new Error(errorData.error || 'Failed to create post');
+            // Create post using our API utility
+            try {
+                await createPost(formData);
+                
+                // Reset form fields after successful post
+                setPostText('');
+                setPostPhoto(null);
+                setPostVideo(null);
+                
+                // Refresh posts
+                loadPosts();
             }
-
-            const data = await response.json();
-            console.log('Success response:', data);
-
-            // Reset form fields after successful post
-            setPostText('');
-            setPostPhoto(null);
-            setPostVideo(null);
-        }
         catch (error: any) {
             console.error('Error creating post:', error);
             setError(error?.message || 'Failed to create post. Please try again.');
@@ -179,21 +191,12 @@ export default function Page() {
                         classNamePrefix="select"
                         options={visibilityOptions}
                         name="visibility"
-                        onChange={(option) => setPostVisibility(option?.value || 'public')}
-                        value={visibilityOptions.find(option => option.value === postVisibility)}
+                        onChange={(option) => setPostPrivacy(option?.value || 'public')}
+                        value={visibilityOptions.find(option => option.value === postPrivacy)}
                         styles={customStyles}
                         isSearchable={false}
                     />
                 </div>
-                {/* <div>
-                    <label className="block mb-2">Post Visibility</label>
-                   <select onChange={(e) => setPostVisibility(e.target.value)} value={postVisibility} className="border p-2 rounded w-full bg-black">
-                        <option value="public">Public</option>
-                        <option value="almost-private">Followers</option>
-                        will have a nested option/checkbox which will pull all followers and lets the user choose, we can use the react-select lib
-                        <option value="private">Private</option>
-                   </select>
-                </div> */}
 
                 {/* should this be one input? cuz both are of image types? */}
                 {error && <p className="text-red-500">{error}</p>}
@@ -202,9 +205,14 @@ export default function Page() {
                 </button>
             </form>
 
-            {/* displaying all the post */}
-            
-            
+            {/* Display all posts */}
+            <div className="mt-8">
+                <PostList 
+                    posts={posts} 
+                    isLoading={isLoading} 
+                    error={postError} 
+                />
+            </div>
         </div>
     );
 }

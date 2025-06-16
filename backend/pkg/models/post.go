@@ -13,13 +13,13 @@ func InitDB(db *sql.DB) {
 }
 
 type PostResponse struct {
-	ID         int       `json:"id"`
-	UserID     string    `json:"userId"`
-	Title      string    `json:"text"`
-	Visibility string    `json:"visibility"`
-	Photo      string    `json:"photo"`
-	Video      string    `json:"video"`
-	CreatedAt  time.Time `json:"created_at"`
+    ID        int       `json:"id"`
+    UserID    string    `json:"userId"`
+    Content   string    `json:"text"`
+    Privacy   string    `json:"privacy"`
+    Image     string    `json:"photo"`
+    Gif       string    `json:"video"`
+    CreatedAt time.Time `json:"created_at"`
 }
 
 type Post struct {
@@ -30,17 +30,24 @@ type Post struct {
 	Image     string    `json:"image"`
 	Gif       string    `json:"gif"`
 	Likes     int       `json:"likes"`
-	CreatedAt time.Time `json:"created_at"`   
+	CreatedAt time.Time `json:"created_at"`
+	User      PostUser      `json:"user"`
+}
+
+type PostUser struct {
+	ID           int    `json:"id"`
+	Username     string `json:"username"`
+	ProfileImage string `json:"profileImage"`
 }
 
 func CreatePost(db *sql.DB, post PostResponse) error {
-	query := `
+query := `
     INSERT INTO posts (user_id, content, privacy, image, gif, created_at)
     VALUES (?, ?, ?, ?, ?, ?)`
 
-	_, err := db.Exec(
-		query,
-		post.UserID, post.Title, post.Visibility, post.Photo, post.Video, time.Now(),
+_, err := db.Exec(
+query,
+post.UserID, post.Content, post.Privacy, post.Image, post.Gif, time.Now(),
 	)
 	if err != nil {
 		return err

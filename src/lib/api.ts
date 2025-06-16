@@ -1,0 +1,46 @@
+import axios from 'axios';
+
+export type Post = {
+    id: number;
+    userId: number;
+    text: string;
+    photo?: string;
+    video?: string;
+    visibility: 'public' | 'private' | 'almost-private';
+    likes: number;
+    createdAt: string;
+    user: {
+        id: number;
+        username: string;
+        profileImage?: string;
+    }
+};
+
+export async function fetchPosts(): Promise<Post[]> {
+    try {
+        const response = await axios.get<Post[]>('http://localhost:8080/api/postFetch');
+        if (response.status !== 200) {
+            throw new Error(`Error fetching posts: ${response.statusText}`);
+        }
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching posts:', error);
+        throw new Error('Failed to fetch posts. Please try again later.');
+    }
+}
+
+export async function createPost(formData: FormData): Promise<void> {
+    try {
+        const response = await axios.post('http://localhost:8080/api/posts', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        if (response.status !== 200) {
+            throw new Error(`Error creating post: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('Error creating post:', error);
+        throw new Error('Failed to create post. Please try again later.');
+    }
+}

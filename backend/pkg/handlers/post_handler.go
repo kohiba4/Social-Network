@@ -10,21 +10,21 @@ import (
 )
 
 func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "Failed to parse form data: " + err.Error())
-		log.Printf("Form parse error: %v", err)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Failed to parse form data", http.StatusBadRequest)
+		log.Printf("Form parsing error (CreatePostHandler): %v", err)
 		return
 	}
 
-	// Create a new PostResponse from form data
-	postReq := &models.PostResponse{
-		UserID:     r.FormValue("userId"),
-		Title:      r.FormValue("text"),
-		Visibility: r.FormValue("visibility"),
-		Photo:      r.FormValue("photo"),
-		Video:      r.FormValue("video"),
-		CreatedAt:  time.Now(),
-	}
+//creating a new PostResponse from form data parced ^
+postReq := &models.PostResponse{
+    UserID:    r.FormValue("userId"),
+    Content:   r.FormValue("text"),
+    Privacy:   r.FormValue("visibility"),
+    Image:     r.FormValue("photo"),
+    Gif:       r.FormValue("video"),
+    CreatedAt: time.Now(),
+}
 
 // Insert the post into the database
 if err := models.CreatePost(sqlite.DB, *postReq); err != nil {

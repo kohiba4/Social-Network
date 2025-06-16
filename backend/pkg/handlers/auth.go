@@ -87,7 +87,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
     // Parse the multipart form data with a max memory of 10MB
     if err := r.ParseMultipartForm(10 << 20); err != nil {
         http.Error(w, "Failed to parse form data", http.StatusBadRequest)
-        log.Printf("Form parse error: %v", err)
+        log.Printf("Form parse error (reg handler): %v", err)
         return
     }
 
