@@ -1,21 +1,49 @@
 package sqlite
 
 import (
-    "database/sql"
-    "log"
-    _ "github.com/mattn/go-sqlite3"
+	"database/sql"
+	"fmt"
+	"log"
+
+	"github.com/golang-migrate/migrate/v4"
+	"github.com/golang-migrate/migrate/v4/database/sqlite3"
+	"github.com/golang-migrate/migrate/v4/source/file"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 var DB *sql.DB
 
-// InitDB initializes the database connection
-func InitDB(filepath string) {
-    var err error
-    DB, err = sql.Open("sqlite3", filepath)
-    if err != nil {
-        log.Fatalf("Failed to open database: %v", err)
-    }
+func InitDB() error {
+	db, err := sql.Open("sqlite3", "./db/social_network.db")
+	if err != nil {
+		return fmt.Errorf("failed to open DB: %w", err)
+	}
 
-    // You can execute any initial setup queries here if needed
-    log.Println("Database connection initialized successfully!")
+	if err := db.Ping(); err != nil {
+		return fmt.Errorf("failed to ping DB: %w", err)
+	}
+
+	DB = db
+
+	instance, err := sqlite3.WithInstance(DB, &sqlite3.Config{})
+	if err != nil {
+		return fmt.Errorf("failed to create migrate instance: %w", err)
+	}
+
+	fSrc, err := (&file.File{}).Open("./pkg/db/migrations/sqlite")
+	if err != nil {
+		return fmt.Errorf("failed to open migration files: %w", err)
+	}
+
+	m, err := migrate.NewWithInstance("file", fSrc, "sqlite3", instance)
+	if err != nil {
+		return fmt.Errorf("failed to create migrate object: %w", err)
+	}
+
+	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+		return fmt.Errorf("migration failed: %w", err)
+	}
+
+	log.Println("Database connection and migrations successful")
+	return nil
 }

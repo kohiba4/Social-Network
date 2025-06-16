@@ -15,7 +15,7 @@ func InitDB(db *sql.DB) {
 type PostResponse struct {
 	ID         int       `json:"id"`
 	UserID     string    `json:"userId"`
-	Title      string    `json:"text"`
+	Content      string    `json:"content"`
 	Visibility string    `json:"visibility"`
 	Photo      string    `json:"photo"`
 	Video      string    `json:"video"`
@@ -33,14 +33,14 @@ type Post struct {
 	CreatedAt time.Time `json:"created_at"`   
 }
 
-func CreatePost(db *sql.DB, post PostResponse) error {
+func CreatePost(db *sql.DB, post Post) error {
 	query := `
     INSERT INTO posts (user_id, content, privacy, image, gif, created_at)
     VALUES (?, ?, ?, ?, ?, ?)`
 
 	_, err := db.Exec(
 		query,
-		post.UserID, post.Title, post.Visibility, post.Photo, post.Video, time.Now(),
+		post.UserID, post.Content, post.Privacy, post.Image, post.Gif, time.Now(),
 	)
 	if err != nil {
 		return err

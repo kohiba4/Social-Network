@@ -17,12 +17,12 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create a new PostResponse from form data
-	postReq := &models.PostResponse{
+	postReq := &models.Post{
 		UserID:     r.FormValue("userId"),
-		Title:      r.FormValue("text"),
-		Visibility: r.FormValue("visibility"),
-		Photo:      r.FormValue("photo"),
-		Video:      r.FormValue("video"),
+		Content:      r.FormValue("content"),
+		Image:      r.FormValue("image"),
+		Gif:       r.FormValue("gif"),
+		Privacy:   r.FormValue("privacy"),
 		CreatedAt:  time.Now(),
 	}
 
