@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import ChatBox from './chatbox'; // adjust path if needed
 
-type User = {
+export type User = {
   id: string;
   username: string;
 };
@@ -12,7 +12,7 @@ type User = {
 export default function UsersListComponent() {
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState('');
-  const [selectedUser, setSelectedUser] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const { data: session } = useSession();
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function UsersListComponent() {
           {users.map((user) => (
             <li
               key={user.username}
-              onClick={() => setSelectedUser(user.username)}
+              onClick={() => setSelectedUser({ id: user.id, username: user.username })}
               className="cursor-pointer px-4 py-2 bg-gray-100 hover:bg-blue-200 rounded"
             >
               {user.username}
