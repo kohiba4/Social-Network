@@ -11,7 +11,7 @@ export default function Page() {
     const [isLoading, setIsLoading] = useState(true);
     const [postError, setPostError] = useState('');
     const [postText, setPostText] = useState('');
-    const [postPrivacy, setPostPrivacy] = useState('public');
+    const [privacy, setPrivacy] = useState('public');
     const [postPhoto, setPostPhoto] = useState<File | null>(null);
     const [postVideo, setPostVideo] = useState<File | null>(null);
     const [showImageInput, setShowImageInput] = useState(false);
@@ -38,7 +38,7 @@ export default function Page() {
     const {data: session} = useSession();
     
 
-    const visibilityOptions = [
+    const privacyOptions = [
         { value: 'public', label: 'Public' },
         { value: 'almost-private', label: 'Followers' },
         { value: 'private', label: 'Private' },
@@ -103,7 +103,7 @@ export default function Page() {
         const formData = new FormData();
         formData.append('userId', session?.user?.id || '');
         formData.append('text', postText);
-        formData.append('visibility', postPrivacy);
+        formData.append('privacy', privacy);
         if (postPhoto) {
             formData.append('photo', postPhoto);
         }
@@ -114,7 +114,7 @@ export default function Page() {
         console.log('Form data being sent:', {
             userId: session?.user?.id,
             text: postText,
-            visibility: postPrivacy,
+            privacy: privacy,
             photo: postPhoto ? postPhoto.name : null,
             video: postVideo ? postVideo.name : null,
         });
@@ -185,14 +185,14 @@ export default function Page() {
                         />
                     )}
                 <div style = {groupBadgeStyles} >
-                    <label className="block mb-2">Post Visibility</label>
+                    <label className="block mb-2">Post Privacy</label>
                     <Select
                         className="basic-single"
                         classNamePrefix="select"
-                        options={visibilityOptions}
-                        name="visibility"
-                        onChange={(option) => setPostPrivacy(option?.value || 'public')}
-                        value={visibilityOptions.find(option => option.value === postPrivacy)}
+                        options={privacyOptions}
+                        name="privacy"
+                        onChange={(option) => setPrivacy(option?.value || 'public')}
+                        value={privacyOptions.find(option => option.value === privacy)}
                         styles={customStyles}
                         isSearchable={false}
                     />

@@ -30,6 +30,9 @@ export async function fetchPosts(): Promise<Post[]> {
 }
 
 export async function createPost(formData: FormData): Promise<void> {
+    // log the data being sent for debugging
+    console.log('Creating post with data:', Object.fromEntries(formData.entries()));
+    
     try {
         const response = await axios.post('http://localhost:8080/api/posts', formData, {
             headers: {
