@@ -3,12 +3,12 @@ import axios from 'axios';
 export type Post = {
     id: number;
     userId: number;
-    text: string;
-    photo?: string;
-    video?: string;
-    visibility: 'public' | 'private' | 'almost-private';
+    content: string;
+    image?: string;
+    gif?: string;
+    privacy: 'public' | 'private' | 'almost-private';
     likes: number;
-    createdAt: string;
+    created_at: string;
     user: {
         id: number;
         username: string;
@@ -31,7 +31,7 @@ export async function fetchPosts(): Promise<Post[]> {
 
 export async function createPost(formData: FormData): Promise<void> {
     // log the data being sent for debugging
-    console.log('Creating post with data:', Object.fromEntries(formData.entries()));
+    // console.log('Creating post with data:', Object.fromEntries(formData.entries()));
     
     try {
         const response = await axios.post('http://localhost:8080/api/posts', formData, {
@@ -45,5 +45,17 @@ export async function createPost(formData: FormData): Promise<void> {
     } catch (error) {
         console.error('Error creating post:', error);
         throw new Error('Failed to create post. Please try again later.');
+    }
+}
+
+export async function likePost(postId: number): Promise<void> {
+    try {
+        const response = await axios.post(`http://localhost:8080/api/posts/${postId}/like`);
+        if (response.status !== 200) {
+            throw new Error(`Error liking post: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('Error liking post:', error);
+        throw new Error('Failed to like post. Please try again later.');
     }
 }

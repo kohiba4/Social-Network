@@ -51,6 +51,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
         Email    string `json:"email"`
         Password string `json:"password"`
     }
+    // log.Printf("email: " + creds.Email )
     if err := json.NewDecoder(r.Body).Decode(&creds); err != nil {
         http.Error(w, "Invalid request body", http.StatusBadRequest)
         log.Printf("Request body decode error: %v", err)

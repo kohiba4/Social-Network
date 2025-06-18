@@ -205,12 +205,12 @@ export default function Page() {
                 </button>
             </form>
 
-            {/* Display all posts */}
+            {/* displaying all posts */}
             <div className="mt-8">
-                <PostList 
-                    posts={posts} 
-                    isLoading={isLoading} 
-                    error={postError} 
+                <PostList
+                    posts={posts}
+                    isLoading={isLoading}
+                    error={postError}
                 />
             </div>
         </div>

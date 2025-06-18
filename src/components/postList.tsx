@@ -11,6 +11,7 @@ type PostListProps = {
 };
 
 export default function PostList({ posts, isLoading, error }: PostListProps) {
+    // to be replaced with skeleton loading
     if (isLoading) {
         return (
             <div className="flex justify-center items-center p-8">
@@ -36,7 +37,8 @@ export default function PostList({ posts, isLoading, error }: PostListProps) {
     }
 
     return (
-        <div className="space-y-4 max-w-2xl mx-auto">
+        <div className="space-y-4 w-200 self-center mx-auto">
+            {/* posts.map loops over the array posts */}
             {posts.map((post) => (
                 <Post key={post.id} {...post} />
             ))}

@@ -3,26 +3,25 @@
 import React from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
+import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from '@heroicons/react/24/outline';
 
-import { type Post as PostType } from '@/lib/api';
+import { type Post as PostType, likePost } from '@/lib/api';
+
 
 type PostProps = PostType;
 
-export default function Post({ id, text, photo, video, visibility, likes, createdAt, user }: PostProps) {
-    //created At returns "created_at": "2025-06-12T22:44:11.795118584+03:00"
-    // We need to convert it to a Date object for date-fns to work with it
-    console.log('createdAt:', createdAt);
-    console.log(new Date(createdAt));
-    console.log('PostProps:', {
-        id,
-        text,
-        photo,
-        video,
-        visibility,
-        likes,
-        createdAt,
-        user
-    });
+export default function Post({ id, content, image, gif, privacy, likes, created_at, user }: PostProps) {
+
+    // console.log('PostProps:', {
+    //     id,
+    //     content,
+    //     image,
+    //     gif,
+    //     privacy,
+    //     likes,
+    //     created_at,
+    //     user
+    // });
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
             {/* User info section */}
@@ -48,23 +47,21 @@ export default function Post({ id, text, photo, video, visibility, likes, create
                 <div>
                     <h3 className="font-semibold text-gray-900 dark:text-white">{user.username}</h3>
                     <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
-                        {/* date needs fixing */}
-                        {/* <span>{formatDistanceToNow(new Date(createdAt), {addSuffix: true})} ago</span> */}
-                        <span>Created At: {createdAt}</span>
+                        <span>{formatDistanceToNow(new Date(created_at), {addSuffix: true})} ago</span>
                         <span className="mx-1">•</span>
-                        <span className="capitalize">{visibility}</span>
+                        <span className="capitalize">{privacy}</span>
                     </div>
                 </div>
             </div>
 
             {/* Post content */}
-            <p className="text-gray-800 dark:text-gray-200 mb-4 whitespace-pre-wrap">{text}</p>
+            <p className="text-gray-800 dark:text-gray-200 mb-4 whitespace-pre-wrap">{content}</p>
 
             {/* Media section */}
-            {photo && (
+            {image && (
                 <div className="mb-4 rounded-lg overflow-hidden">
                     <Image
-                        src={photo}
+                        src={image}
                         alt="Post image"
                         width={500}
                         height={300}
@@ -72,30 +69,27 @@ export default function Post({ id, text, photo, video, visibility, likes, create
                     />
                 </div>
             )}
-            {video && (
+            {gif && (
                 <div className="mb-4 rounded-lg overflow-hidden">
                     <video
                         controls
                         className="w-full"
-                        src={video}
+                        src={gif}
                     />
                 </div>
             )}
 
-            {/* Interaction section */}
-            <div className="flex items-center text-gray-500 dark:text-gray-400">
-                <button className="flex items-center hover:text-blue-500 transition-colors">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-5 w-5 mr-1"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                    >
-                        <path
-                            d="M2 10.5a1.5 1.5 0 113 0v6a1.5 1.5 0 01-3 0v-6zM6 10.333v5.43a2 2 0 001.106 1.79l.05.025A4 4 0 008.943 18h5.416a2 2 0 001.962-1.608l1.2-6A2 2 0 0015.56 8H12V4a2 2 0 00-2-2 1 1 0 00-1 1v.667a4 4 0 01-.8 2.4L6.8 7.933a4 4 0 00-.8 2.4z"
-                        />
-                    </svg>
+            {/* interaction divs */}
+            <div className="flex items-center text-gray-500 dark:text-gray-400 content-between gap-4">
+                <button  className="flex items-center hover:text-blue-500 transition-colors">
+                    <HandThumbUpIcon className="h-5 w-5 mr-1" />
                     <span>{likes}</span>
+                </button>
+                <button className="hover:text-blue-500 transition-colors">
+                    <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />
+                </button>
+                <button className="hover:text-blue-500 transition-colors">
+                    <ShareIcon className="inline h-5 w-5 ml-1" />
                 </button>
             </div>
         </div>
