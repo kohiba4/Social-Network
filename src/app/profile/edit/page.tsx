@@ -13,7 +13,7 @@ export default function EditProfilePage() {
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
-    nickname: '',
+    Username: '',
     about: '',
     isPrivate: false,
   });
@@ -45,7 +45,7 @@ export default function EditProfilePage() {
         setFormData({
           firstName: data.firstName || '',
           lastName: data.lastName || '',
-          nickname: data.nickname || '',
+          Username: data.Username || '',
           about: data.about || '',
           isPrivate: data.isPrivate || false,
         });
@@ -88,7 +88,7 @@ export default function EditProfilePage() {
       const formDataToSend = new FormData();
       formDataToSend.append('firstName', formData.firstName);
       formDataToSend.append('lastName', formData.lastName);
-      formDataToSend.append('nickname', formData.nickname);
+      formDataToSend.append('Username', formData.Username);
       formDataToSend.append('about', formData.about);
       formDataToSend.append('isPrivate', formData.isPrivate.toString());
       
@@ -199,15 +199,15 @@ export default function EditProfilePage() {
             </div>
           </div>
 
-          {/* Nickname */}
+          {/* Username */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Nickname
+              Username
             </label>
             <input
               type="text"
-              name="nickname"
-              value={formData.nickname}
+              name="Username"
+              value={formData.Username}
               onChange={handleInputChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />

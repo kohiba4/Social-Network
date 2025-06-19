@@ -305,7 +305,7 @@ func getUserProfile(userID int) (*models.User, error) {
 	db := sqlite.DB
 
 	query := `
-        SELECT id, email, firstName, lastName, dateOfBirth, avatar, nickname, about, isPrivate, createdAt
+        SELECT id, email, firstName, lastName, dob, profile_picture, username, about, isPrivate, createdAt
         FROM users WHERE id = ?`
 
 	var user models.User

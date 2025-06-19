@@ -1,22 +1,22 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useSession } from 'next-auth/react';
-import Image from 'next/image';
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import Image from "next/image";
 
 interface ProfileData {
   id: number;
   firstName: string;
   lastName: string;
-  avatar: string;
-  nickname: string;
+  pfp: string;
+  username: string;
   about: string;
   isPrivate: boolean;
   isFollowing?: boolean;
   canView: boolean;
   email?: string;
-  dateOfBirth?: string;
+  dob?: string;
   createdAt: string;
 }
 
@@ -25,7 +25,7 @@ export default function ProfilePage() {
   const { data: session } = useSession();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const profileId = params.id as string;
   const isOwnProfile = session?.user?.id === profileId;
@@ -36,19 +36,24 @@ export default function ProfilePage() {
 
   const fetchProfile = async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/profile/${profileId}`, {
-        credentials: 'include',
-      });
+      console.log("Fetching profile for ID:", profileId);
+      const response = await fetch(
+        `http://localhost:8080/api/profile/${profileId}`,
+        {
+          credentials: "include",
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to fetch profile');
+        throw new Error("Failed to fetch profile");
       }
 
       const data = await response.json();
+      console.log("Profile data received:", data);
       setProfile(data);
     } catch (err) {
-      setError('Failed to load profile');
-      console.error('Error fetching profile:', err);
+      setError("Failed to load profile");
+      console.error("Error fetching profile:", err);
     } finally {
       setLoading(false);
     }
@@ -65,7 +70,9 @@ export default function ProfilePage() {
   if (error || !profile) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="text-red-500 text-xl">{error || 'Profile not found'}</div>
+        <div className="text-red-500 text-xl">
+          {error || "Profile not found"}
+        </div>
       </div>
     );
   }
@@ -93,9 +100,9 @@ export default function ProfilePage() {
         <div className="flex items-start space-x-6">
           {/* Avatar */}
           <div className="flex-shrink-0">
-            {profile.avatar ? (
+            {profile.pfp ? (
               <Image
-                src={`http://localhost:8080/${profile.avatar}`}
+                src={`http://localhost:8080/${profile.pfp}`}
                 alt={`${profile.firstName} ${profile.lastName}`}
                 width={120}
                 height={120}
@@ -104,7 +111,8 @@ export default function ProfilePage() {
             ) : (
               <div className="w-30 h-30 bg-gray-300 rounded-full flex items-center justify-center">
                 <span className="text-gray-600 text-4xl">
-                  {profile.firstName[0]}{profile.lastName[0]}
+                  {profile.firstName[0]}
+                  {profile.lastName[0]}
                 </span>
               </div>
             )}
@@ -117,8 +125,8 @@ export default function ProfilePage() {
                 <h1 className="text-3xl font-bold">
                   {profile.firstName} {profile.lastName}
                 </h1>
-                {profile.nickname && (
-                  <p className="text-gray-600 text-lg">@{profile.nickname}</p>
+                {profile.username && (
+                  <p className="text-gray-600 text-lg">@{profile.username}</p>
                 )}
               </div>
 
@@ -126,16 +134,14 @@ export default function ProfilePage() {
               <div className="flex space-x-2">
                 {isOwnProfile ? (
                   <button
-                    onClick={() => window.location.href = '/profile/edit'}
+                    onClick={() => (window.location.href = "/profile/edit")}
                     className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
                   >
                     Edit Profile
                   </button>
                 ) : (
-                  <button
-                    className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600"
-                  >
-                    {profile.isFollowing ? 'Unfollow' : 'Follow'}
+                  <button className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600">
+                    {profile.isFollowing ? "Unfollow" : "Follow"}
                   </button>
                 )}
               </div>
@@ -154,9 +160,11 @@ export default function ProfilePage() {
               <div className="mb-4 p-4 bg-gray-50 rounded-md">
                 <h3 className="font-semibold mb-2">Private Information</h3>
                 <p className="text-sm text-gray-600">Email: {profile.email}</p>
-                <p className="text-sm text-gray-600">Date of Birth: {profile.dateOfBirth}</p>
                 <p className="text-sm text-gray-600">
-                  Profile: {profile.isPrivate ? 'Private' : 'Public'}
+                  Date of Birth: {profile.dob}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Profile: {profile.isPrivate ? "Private" : "Public"}
                 </p>
               </div>
             )}

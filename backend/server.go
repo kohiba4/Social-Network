@@ -11,28 +11,7 @@ import (
 
 const serverPort = ":8080"
 
-// func initDatabase() error {
-// 	sqlite.InitDB()
-
-// 	queries, err := os.ReadFile(sqlFilePath)
-// 	if err != nil {
-// 		return fmt.Errorf("failed to read SQL file: %w", err)
-// 	}
-
-// 	_, err = sqlite.DB.Exec(string(queries))
-// 	if err != nil {
-// 		return fmt.Errorf("failed to execute SQL queries: %w", err)
-// 	}
-
-// 	return nil
-// }
-
 func main() {
-	// if err := initDatabase(); err != nil {
-	// 	log.Fatalf("Failed to initialize database: %v", err)
-	// }
-	// log.Println("Database initialized successfully!")
-
 	if err := sqlite.InitDB(); err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
 	}

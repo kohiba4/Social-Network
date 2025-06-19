@@ -173,6 +173,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 	log.Printf("User registered successfully: %s", newUser.Username)
+	log.Printf("User ID: %d", newUser.ID)
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
