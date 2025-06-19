@@ -41,4 +41,4 @@ yarn-error.log*
 next-env.d.ts
 
 #backend database
-backend/db/social_network.db
+/backend/db/social_network.db
