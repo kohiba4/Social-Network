@@ -7,7 +7,6 @@ import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from '@heroico
 
 import { type Post as PostType, likePost } from '@/lib/api';
 
-
 type PostProps = PostType;
 
 export default function Post({ id, content, image, gif, privacy, likes, created_at, user }: PostProps) {
@@ -81,7 +80,7 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
 
             {/* interaction divs */}
             <div className="flex items-center text-gray-500 dark:text-gray-400 content-between gap-4">
-                <button  className="flex items-center hover:text-blue-500 transition-colors">
+                <button onClick={(postId => likePost(id))} className="flex items-center hover:text-blue-500 transition-colors">
                     <HandThumbUpIcon className="h-5 w-5 mr-1" />
                     <span>{likes}</span>
                 </button>

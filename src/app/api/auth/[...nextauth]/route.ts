@@ -7,7 +7,7 @@ const handler = NextAuth({
       if (user) {
         // This runs when user signs in. Add custom fields to token
         token.id = user.user.id;
-        token.username = user.user.username;
+        token.name = user.user.username;
         token.email = user.user.email;
         token.firstName = user.user.firstName;
         token.lastName = user.user.lastName;

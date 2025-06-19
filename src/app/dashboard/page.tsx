@@ -35,6 +35,7 @@ export default function Page() {
         }
     };
 
+    //get the user session which will be used to get the user id
     const {data: session} = useSession();
     
 
@@ -99,9 +100,13 @@ export default function Page() {
             setError('Post text cannot be empty');
             return;
         }
+        if (!session?.user?.id) {
+            setError('You must be logged in to create a post');
+            return;
+        }
 
         const formData = new FormData();
-        formData.append('userId', session?.user?.id || '');
+        formData.append('userId', session?.user?.id);
         formData.append('text', postText);
         formData.append('privacy', privacy);
         if (postPhoto) {

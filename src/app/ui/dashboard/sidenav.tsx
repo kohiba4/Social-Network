@@ -30,7 +30,7 @@ export default function SideNav() {
         <div className="flex h-[48px] w-full grow items-center justify-center gap-2 rounded-md bg-gray-50 text-black p-3 text-sm font-medium hover:bg-sky-100 hover:text-blue-600 md:flex-none md:justify-start md:p-2 md:px-3">
           {session?.user? (
             <>
-              <p className="hidden md:block">{session.user.name}</p>
+              {/* <p className="hidden md:block">{session.user.name}</p> */}
               {/* <p >{session?.user?.name}</p> */}
               
               <button className="flex h-[48px] w-full grow items-center justify-center gap-2 rounded-md bg-gray-50 text-black p-3 text-sm font-medium hover:bg-sky-100 hover:text-blue-600 md:flex-none md:justify-start md:p-2 md:px-3" onClick={() => signOut()}>

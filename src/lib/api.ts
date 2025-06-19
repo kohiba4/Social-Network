@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useSession } from "next-auth/react";
 
 export type Post = {
     id: number;
@@ -49,8 +50,12 @@ export async function createPost(formData: FormData): Promise<void> {
 }
 
 export async function likePost(postId: number): Promise<void> {
+    const {data: session} = useSession();
+    //getting the user id from the session
+    const userId = session?.user?.id;
     try {
-        const response = await axios.post(`http://localhost:8080/api/posts/${postId}/like`);
+        //get the user id > check if the user already liked > if yes remove > if not add
+        const response = await axios.post(`http://localhost:8080/api/posts/${postId}/${userId}/like`);
         if (response.status !== 200) {
             throw new Error(`Error liking post: ${response.statusText}`);
         }
