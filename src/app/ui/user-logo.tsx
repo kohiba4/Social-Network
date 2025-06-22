@@ -1,14 +1,15 @@
 import { UserCircleIcon } from '@heroicons/react/24/outline';
-import { lusitana } from '@/app/ui/fonts';
+import { useSession } from 'next-auth/react';
 
 export default function UserLogo() {
+  const { data: session } = useSession();
   return (
     <div
-      className={`${lusitana.className} flex flex-row items-center leading-none text-white`}
+      className={` gap-2 flex flex-row items-center leading-none text-black`}
     >
       {/* place holder till we implement user pfp */}
-      <UserCircleIcon className="h-12 w-12" />
-      <p className="text-[44px]">"pfp"</p>
+      <UserCircleIcon className="h-10 w-10 " />
+      <p>{session?.user?.name}</p>
     </div>
   );
 }

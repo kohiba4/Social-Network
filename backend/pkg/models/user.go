@@ -15,15 +15,15 @@ type User struct {
 	Gender       string `json:"gender"`
 	Email        string `json:"email"`
 	About        string `json:"about"`
-	Pfp          string `json:"profile_picture"`
-	PasswordHash string `json:"-"` // "-" to never send it in JSON responses
+	Pfp          string `json:"pfp"`
+	PasswordHash string `json:"-"`
 	CreatedAt    string `json:"created_at"`
 	IsPrivate    bool   `json:"is_private"`
 }
 
 func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 	query := `
-        SELECT id, username, dob, firstName, lastName, gender, email, about, profile_picture, created_at, is_private, password_hash
+        SELECT id, username, dob, firstName, lastName, gender, email, about, pfp, created_at, is_private, password_hash
         FROM users
         WHERE email = ?`
 

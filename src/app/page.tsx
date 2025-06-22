@@ -1,6 +1,7 @@
 import { on } from "events";
 import React from "react";
 import { useState } from "react";
+import Link from 'next/link';
 
 function Header({ title }: { title?: string }) {
   return <h1>{title ? title : 'Default title'}</h1>;

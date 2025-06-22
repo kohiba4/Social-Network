@@ -175,6 +175,12 @@ export default function LoginPage() {
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                 </select>
+                <textarea
+                    placeholder="About you"
+                    value={about}
+                    onChange={(e) => setAbout(e.target.value)}
+                    className="border p-2 rounded"
+                />
                 <input
                     type='email'
                     placeholder='email'

@@ -9,21 +9,15 @@ import {
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react"; // ✅ Add this import
+import { useSession } from "next-auth/react";
 import clsx from "clsx";
 
 export default function NavLinks() {
   const pathname = usePathname();
-  const { data: session } = useSession(); // ✅ Move session inside component
+  const { data: session } = useSession();
 
-  // ✅ Move links array inside component to access session
   const links = [
     { name: "Home", href: "/dashboard", icon: HomeIcon },
-    { 
-      name: "My Profile", 
-      href: session?.user?.id ? `/profile/${session.user.id}` : "/profile/me", 
-      icon: UserIcon 
-    },
     {
       name: "Groups",
       href: "/groups",

@@ -1,14 +1,12 @@
 "use client";
-//for layout UI components/elements that are shared across all pages
-import type { Metadata } from "next";
-// import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SideNav from '@/app/ui/dashboard/sidenav';
 import { SessionProvider } from "next-auth/react";
 import { ReactNode } from "react";
+import { Session } from "next-auth";
 interface Props {
   children: ReactNode;
-  session: any;
+  session: Session | null;
 }
 
 export default function RootLayout({ children, session }: Props ) {
