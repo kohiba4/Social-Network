@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
 import PostList from "@/components/postList";
+import PostForm from "@/components/postForm";
 import { fetchPosts, createPost, fetchPostLikes, type Post } from "@/lib/api";
 
 export default function Page() {
@@ -158,68 +159,13 @@ export default function Page() {
                 {/* will have img src of user pfp */}
                 
             </div>
-            <form id="addPost-form" onSubmit={handlePostSubmit} className="flex flex-col gap-4 w-200 self-center">
-                <input
-                    type="text"
-                    id="addPost-text"
-                    placeholder="What's on your mind?"
-                    value={postText}
-                    onChange={(e) => setPostText(e.target.value)}
-                    className="border p-2 rounded-xl "
-                />
-                <div className="flex gap-4">
-                    <button type="button" onClick={() => setShowImageInput(!showImageInput)}>
-                        {showImageInput ? "Remove Image" : "Add Image"}
-                    </button>
-                    <button type="button" onClick={() => setShowVideoInput(!showVideoInput)}>
-                        {showVideoInput ? "Remove Gif" : "Add Gif"}
-                    </button>
-                </div>
-                    {showImageInput && (
-                        <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                    setPostPhoto(e.target.files[0]);
-                                }
-                            }}
-                            className="border p-2 rounded-xl w-full"
-                        />
-                    )}
-                    {showVideoInput && (
-                        <input
-                            type="file"
-                            //this will accept gif files
-                            accept="image/gif"
-                            onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                    setPostVideo(e.target.files[0]);
-                                }
-                            }}
-                            className="border p-2 rounded-xl w-full"
-                        />
-                    )}
-                <div style = {groupBadgeStyles} >
-                    <label className="block mb-2">Post Privacy</label>
-                    <Select
-                        className="basic-single"
-                        classNamePrefix="select"
-                        options={privacyOptions}
-                        name="privacy"
-                        onChange={(option) => setPrivacy(option?.value || 'public')}
-                        value={privacyOptions.find(option => option.value === privacy)}
-                        styles={customStyles}
-                        isSearchable={false}
-                    />
-                </div>
 
-                {/* should this be one input? cuz both are of image types? */}
-                {error && <p className="text-red-500">{error}</p>}
-                <button type="submit" className="bg-blue-500 text-white p-2 rounded-xl">
-                    Post
-                </button>
-            </form>
+            <div>
+                <PostForm onPostCreated={loadPosts}>
+                    {/* load posts after form submission */}
+
+                </PostForm>
+            </div>
 
             {/* displaying all posts */}
             <div className="mt-8">
