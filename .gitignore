@@ -42,6 +42,4 @@ next-env.d.ts
 
 #backend database
 /backend/db/social_network.db
-/home/weed/social-network/backend/db/social_network.db
-/db/social_network.db
-/social_network.db
+backend/db/social_network.db
