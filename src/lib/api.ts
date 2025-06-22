@@ -1,5 +1,9 @@
 import axios from 'axios';
-import { useSession } from "next-auth/react";
+
+interface LikeResponse {
+    message: string;
+    liked: boolean;
+}
 
 export type Post = {
     id: number;
@@ -17,9 +21,14 @@ export type Post = {
     }
 };
 
+export type PostLikes = {
+    postId: number;
+    count: number;
+}
+
 export async function fetchPosts(): Promise<Post[]> {
     try {
-        const response = await axios.get<Post[]>('http://localhost:8080/api/postFetch');
+        const response = await axios.get<Post[]>('/api/posts');
         if (response.status !== 200) {
             throw new Error(`Error fetching posts: ${response.statusText}`);
         }
@@ -30,12 +39,25 @@ export async function fetchPosts(): Promise<Post[]> {
     }
 }
 
+export async function fetchPostLikes(): Promise<PostLikes[]> {
+    try {
+        const response = await axios.get<PostLikes[]>('/api/posts/likes');
+        if (response.status !== 200) {
+            throw new Error(`Error fetching post likes: ${response.statusText}`);
+        }
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching post likes:', error);
+        throw new Error('Failed to fetch post likes. Please try again later.');
+    }
+}
+
 export async function createPost(formData: FormData): Promise<void> {
     // log the data being sent for debugging
     // console.log('Creating post with data:', Object.fromEntries(formData.entries()));
     
     try {
-        const response = await axios.post('http://localhost:8080/api/posts', formData, {
+        const response = await axios.post('/api/posts', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
             },
@@ -49,16 +71,19 @@ export async function createPost(formData: FormData): Promise<void> {
     }
 }
 
-export async function likePost(postId: number): Promise<void> {
-    const {data: session} = useSession();
-    //getting the user id from the session
-    const userId = session?.user?.id;
+export async function likePost(postId: number, userId: string): Promise<{ liked: boolean }> {
+    console.log('Liking post:', { postId, userId });
     try {
-        //get the user id > check if the user already liked > if yes remove > if not add
-        const response = await axios.post(`http://localhost:8080/api/posts/${postId}/${userId}/like`);
-        if (response.status !== 200) {
-            throw new Error(`Error liking post: ${response.statusText}`);
+        const response = await axios.post<LikeResponse>(
+            `http://localhost:8080/api/posts/${postId}/${userId}/like`,
+            null //no body
+        );
+
+        if (!response.data) {
+            throw new Error('No response data received');
         }
+
+        return { liked: response.data.liked };
     } catch (error) {
         console.error('Error liking post:', error);
         throw new Error('Failed to like post. Please try again later.');

@@ -23,6 +23,8 @@ func main() {
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 	router.HandleFunc("/api/postFetch", handlers.FetchPostsHandler).Methods("GET")
+	router.HandleFunc("/api/postLikes", handlers.FetchLikesHandler).Methods("GET")
+	router.HandleFunc("/api/posts/{postId}/{userId}/like", handlers.LikePostHandler).Methods("POST")
 
 	log.Printf("Server starting on port %s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))

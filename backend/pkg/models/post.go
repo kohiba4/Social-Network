@@ -40,6 +40,19 @@ type PostUser struct {
 	ProfileImage string `json:"profileImage"`
 }
 
+type PostLike struct {
+	ID        int       `json:"id"`
+	PostID    string    `json:"postId"`
+	UserID    string    `json:"userId"`
+	IsLike    bool      `json:"isLike"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type PostLikeCount struct {
+	PostID string `json:"postId"`
+	Count  int    `json:"count"`
+}
+
 func CreatePost(db *sql.DB, post PostResponse) error {
 	query := `
     INSERT INTO posts (user_id, content, image, gif, privacy, created_at)

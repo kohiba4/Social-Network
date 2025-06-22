@@ -1,15 +1,24 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from '@heroicons/react/24/outline';
+import { useSession } from 'next-auth/react'; 
 
 import { type Post as PostType, likePost } from '@/lib/api';
 
-type PostProps = PostType;
+type PostProps = PostType & {
+    likes: number;  // Override the likes from PostType
+};
 
-export default function Post({ id, content, image, gif, privacy, likes, created_at, user }: PostProps) {
+export default function Post({ id, content, image, gif, privacy, likes: initialLikes, created_at, user }: PostProps) {
+    const [likeCount, setLikeCount] = useState(initialLikes || 0);
+
+    useEffect(() => {
+        setLikeCount(initialLikes || 0);
+    }, [initialLikes]);
+    const [isLiking, setIsLiking] = useState(false);
 
     // console.log('PostProps:', {
     //     id,
@@ -21,6 +30,19 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
     //     created_at,
     //     user
     // });
+
+    const { data: session } = useSession();
+    const userId = session?.user?.id!; //! tells TS that userId will not be null or undefined (trust me)
+
+    // useEffect(() => {
+    //     const [fetchedPosts, fetchedLikes] = await Promise.all([
+    //         fetchPosts(),
+    //         fetchPostLikes()
+    //     ]);
+
+    //     setPosts(fetchedPosts);
+    // }
+
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
             {/* User info section */}
@@ -80,9 +102,25 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
 
             {/* interaction divs */}
             <div className="flex items-center text-gray-500 dark:text-gray-400 content-between gap-4">
-                <button onClick={(postId => likePost(id))} className="flex items-center hover:text-blue-500 transition-colors">
-                    <HandThumbUpIcon className="h-5 w-5 mr-1" />
-                    <span>{likes}</span>
+                <button 
+                    onClick={async () => {
+                        if (isLiking) return;
+                        setIsLiking(true);
+                        try {
+                            const result = await likePost(id, userId);
+                            //incrementing and decrementing the count for the frontend
+                            setLikeCount(prev => result.liked ? prev + 1 : prev - 1);
+                        } catch (error) {
+                            console.error('Error liking post:', error);
+                        } finally {
+                            setIsLiking(false);
+                        }
+                    }}
+                    className="flex items-center hover:text-blue-500 transition-colors"
+                    disabled={isLiking}
+                >
+                    <HandThumbUpIcon className={`h-5 w-5 mr-1 ${isLiking ? 'opacity-50' : ''}`} />
+                    <span>{likeCount}</span>
                 </button>
                 <button className="hover:text-blue-500 transition-colors">
                     <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />

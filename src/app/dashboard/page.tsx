@@ -4,10 +4,11 @@ import { useSession } from "next-auth/react";
 import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
 import PostList from "@/components/postList";
-import { fetchPosts, createPost, type Post } from "@/lib/api";
+import { fetchPosts, createPost, fetchPostLikes, type Post } from "@/lib/api";
 
 export default function Page() {
     const [posts, setPosts] = useState<Post[]>([]);
+    const [likesMap, setLikesMap] = useState<Record<number, number>>({});
     const [isLoading, setIsLoading] = useState(true);
     const [postError, setPostError] = useState('');
     const [postText, setPostText] = useState('');
@@ -26,8 +27,18 @@ export default function Page() {
         try {
             setIsLoading(true);
             setPostError('');
-            const fetchedPosts = await fetchPosts();
+            const [fetchedPosts, postLikes] = await Promise.all([
+                fetchPosts(),
+                fetchPostLikes()
+            ]);
             setPosts(fetchedPosts);
+            
+            // Convert array of likes to map of postId -> count
+            const newLikesMap = postLikes.reduce((acc, curr) => {
+                acc[curr.postId] = curr.count;
+                return acc;
+            }, {} as Record<number, number>);
+            setLikesMap(newLikesMap);
         } catch (err: any) {
             setPostError(err.message || 'Failed to load posts');
         } finally {
@@ -216,6 +227,7 @@ export default function Page() {
                     posts={posts}
                     isLoading={isLoading}
                     error={postError}
+                    likesMap={likesMap}
                 />
             </div>
         </div>
