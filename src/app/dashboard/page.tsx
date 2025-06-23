@@ -1,11 +1,10 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import React, { useState, useEffect, CSSProperties } from "react";
-import Select from "react-select";
+import React, { useState, useEffect } from "react";
 import PostList from "@/components/postList";
 import PostForm from "@/components/postForm";
-import { fetchPosts, createPost, fetchPostLikes, type Post } from "@/lib/api";
+import { fetchPosts, fetchPostLikes, type Post } from "@/lib/api";
 
 export default function Page() {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -40,9 +39,6 @@ export default function Page() {
             setIsLoading(false);
         }
     };
-
-    //get the user session which will be used to get the user id
-    const {data: session} = useSession();
     
     return (
         <div id="addPost-container" className="flex flex-col items-center justify-center p-4">

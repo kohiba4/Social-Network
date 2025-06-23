@@ -14,6 +14,10 @@ type PostProps = PostType & {
 
 export default function Post({ id, content, image, gif, privacy, likes: initialLikes, created_at, user }: PostProps) {
     const [likeCount, setLikeCount] = useState(initialLikes || 0);
+    const [showCommentInput, setShowCommentInput] = useState(false);
+    const [commentText, setCommentText] = useState('');
+    const [showMediaInput, setShowMediaInput] = useState(false);
+    const [Media, setMedia] = useState<File | null>(null);
 
     useEffect(() => {
         setLikeCount(initialLikes || 0);
@@ -34,14 +38,9 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     const { data: session } = useSession();
     const userId = session?.user?.id!; //! tells TS that userId will not be null or undefined (trust me)
 
-    // useEffect(() => {
-    //     const [fetchedPosts, fetchedLikes] = await Promise.all([
-    //         fetchPosts(),
-    //         fetchPostLikes()
-    //     ]);
-
-    //     setPosts(fetchedPosts);
-    // }
+    const handleCommentSubmit = (e: React.FormEvent) => {
+        
+    }
 
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
@@ -122,13 +121,60 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                     <HandThumbUpIcon className={`h-5 w-5 mr-1 ${isLiking ? 'opacity-50' : ''}`} />
                     <span>{likeCount}</span>
                 </button>
-                <button className="hover:text-blue-500 transition-colors">
-                    <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />
-                </button>
+                <form onSubmit={handleCommentSubmit}>
+                    <button type='button' onClick={() => setShowCommentInput(!showCommentInput)} className="hover:text-blue-500 transition-colors">
+                        {showCommentInput ? 'Hide Comments' : 'Comments'}
+                        <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />
+                    </button>
+                </form>
                 <button className="hover:text-blue-500 transition-colors">
                     <ShareIcon className="inline h-5 w-5 ml-1" />
                 </button>
             </div>
+                <div>
+                    {showCommentInput && (
+                        <div className="mt-2">
+                            <button type='button' onClick={() => setShowMediaInput(!showMediaInput)} className="hover:text-blue-500 transition-colors pb-2">
+                                {showMediaInput ? 'Hide Media' : 'Add Media'}
+                            </button>
+                            {showMediaInput && (
+                                <div className="mt-2 pb-4">
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            if (e.target.files && e.target.files[0]) {
+                                                setMedia(e.target.files[0]);
+                                                console.log('Media file selected:', e.target.files[0]);
+                                            }
+                                        }}
+                                        className="border p-2 rounded-lg w-full"
+                                    />
+                                </div>
+                            )}
+                            <input
+                                type="text"
+                                value={commentText}
+                                onChange={(e) => setCommentText(e.target.value)}
+                                placeholder="Write a comment..."
+                                className="border p-2 rounded-lg w-full"
+                            />
+                            
+                            <button
+                                onClick={() => {
+                                    //comment submission logic here
+                                    console.log('Comment submitted:', commentText);
+                                    setCommentText('');
+                                    setShowCommentInput(false);
+                                }}
+                                className="mt-2 bg-blue-500 text-white px-4 py-2 rounded-lg"
+                            >
+                                Submit Comment
+                            </button>
+                            {/* show all comments */}
+                        </div>
+                    )}
+                </div>
         </div>
     );
 }

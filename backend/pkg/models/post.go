@@ -2,6 +2,8 @@ package models
 
 import (
 	"database/sql"
+	"log"
+	"social-network/backend/pkg/db/sqlite"
 	"time"
 )
 
@@ -53,6 +55,15 @@ type PostLikeCount struct {
 	Count  int    `json:"count"`
 }
 
+type PostComment struct {
+	ID        int       `json:"id"`
+	PostID    string    `json:"postId"`
+	UserID    string    `json:"userId"`
+	Content   string    `json:"content"`
+	Media     string    `json:"media"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
 func CreatePost(db *sql.DB, post PostResponse) error {
 	query := `
     INSERT INTO posts (user_id, content, image, gif, privacy, created_at)
@@ -63,7 +74,55 @@ func CreatePost(db *sql.DB, post PostResponse) error {
 		post.UserID, post.Content, post.Image, post.Gif, post.Privacy, time.Now(),
 	)
 	if err != nil {
+		log.Printf("Error creating post: %v", err)
 		return err
 	}
 	return nil
+}
+
+func CreateComment(db *sql.DB, comment PostComment) error {
+	query := `
+	INSERT INTO comments (post_id, user_id, content, image, created_at)
+	VALUES (?, ?, ?, ?, ?)`
+
+	_, err := db.Exec(
+		query,
+		comment.PostID, comment.UserID, comment.Content, comment.Media, time.Now(),
+	)
+	if err != nil {
+		log.Printf("Error creating comment: %v", err)
+		return err
+	}
+	return nil
+}
+
+func FetchPosts() ([]Post, error) {
+	query := `
+		SELECT posts.id, posts.user_id, posts.content, posts.privacy, posts.image, posts.gif, posts.likes, posts.created_at,
+		users.id, users.username, users.profile_picture
+		FROM posts
+		INNER JOIN users ON posts.user_id = users.id
+		ORDER BY posts.created_at DESC
+	`
+
+	rows, err := sqlite.DB.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []Post
+	for rows.Next() {
+		var post Post
+		var user PostUser
+
+		if err := rows.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
+			&user.ID, &user.Username, &user.ProfileImage); err != nil {
+			return nil, err
+		}
+
+		post.User = user
+		posts = append(posts, post)
+	}
+	return posts, nil
 }

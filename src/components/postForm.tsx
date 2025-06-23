@@ -68,9 +68,9 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
         }),
     };
 
-    type PostFormProps = {
-        onPostCreated?: () => void;
-    };
+    // type PostFormProps = {
+    //     onPostCreated?: () => void;
+    // };
 
     const handlePostSubmit = async (e : React.FormEvent) => {
         e.preventDefault();

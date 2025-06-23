@@ -71,6 +71,22 @@ export async function createPost(formData: FormData): Promise<void> {
     }
 }
 
+export async function createComment(formData: FormData): Promise<void> {
+    try {
+        const response = await axios.post('/api/comments', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        if (response.status !== 200) {
+            throw new Error(`Error creating comment: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('Error creating comment:', error);
+        throw new Error('Failed to create comment. Please try again later.');
+    }
+}
+
 export async function likePost(postId: number, userId: string): Promise<{ liked: boolean }> {
     console.log('Liking post:', { postId, userId });
     try {

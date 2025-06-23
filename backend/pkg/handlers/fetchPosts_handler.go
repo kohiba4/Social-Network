@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
+	
+    "social-network/backend/pkg/models"
 )
 
 func FetchPostsHandler(w http.ResponseWriter, r *http.Request) {
@@ -16,7 +16,7 @@ func FetchPostsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//calling the function to fetch posts from the database
-	posts, err := fetchPosts()
+	posts, err := models.FetchPosts()
 	if err != nil {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		log.Printf("Error fetching posts: %v", err)
@@ -32,35 +32,4 @@ func FetchPostsHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error encoding posts: %v", err)
 		return
 	}
-}
-
-func fetchPosts() ([]models.Post, error) {
-	query := `
-		SELECT posts.id, posts.user_id, posts.content, posts.privacy, posts.image, posts.gif, posts.likes, posts.created_at,
-		users.id, users.username, users.profile_picture
-		FROM posts
-		INNER JOIN users ON posts.user_id = users.id
-		ORDER BY posts.created_at DESC
-	`
-
-	rows, err := sqlite.DB.Query(query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var posts []models.Post
-	for rows.Next() {
-		var post models.Post
-		var user models.PostUser
-
-		if err := rows.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
-			&user.ID, &user.Username, &user.ProfileImage); err != nil {
-			return nil, err
-		}
-
-		post.User = user
-		posts = append(posts, post)
-	}
-	return posts, nil
 }

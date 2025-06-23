@@ -155,6 +155,7 @@ func GetPostLikesHandler() ([]models.PostLikeCount, error) {
 	return likesCounts, nil
 }
 
+//function to write JSON error response
 func writeJSONError(w http.ResponseWriter, status int, message string) {
     w.Header().Set("Content-Type", "application/json")
     w.WriteHeader(status)
