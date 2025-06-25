@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { log } from 'console';
 
 interface LikeResponse {
     message: string;
@@ -72,8 +73,9 @@ export async function createPost(formData: FormData): Promise<void> {
 }
 
 export async function createComment(formData: FormData): Promise<void> {
+    console.log('Creating comment with data:', Object.fromEntries(formData.entries()));
     try {
-        const response = await axios.post('/api/comments', formData, {
+        const response = await axios.post('/api/posts/comment', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
             },

@@ -11,6 +11,7 @@ import (
 
 func CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 
+	log.Println("CreateCommentHandler called")
 	if err := r.ParseMultipartForm(10 << 20); err != nil { // 10MB limit
 		http.Error(w, "Failed to parse multipart form data", http.StatusBadRequest)
 		log.Printf("Multipart form parsing error: %v", err)

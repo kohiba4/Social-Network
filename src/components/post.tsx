@@ -6,7 +6,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from '@heroicons/react/24/outline';
 import { useSession } from 'next-auth/react'; 
 
-import { type Post as PostType, likePost } from '@/lib/api';
+import { type Post as PostType, createComment, likePost } from '@/lib/api';
+import { create } from 'axios';
 
 type PostProps = PostType & {
     likes: number;  // Override the likes from PostType
@@ -17,7 +18,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     const [showCommentInput, setShowCommentInput] = useState(false);
     const [commentText, setCommentText] = useState('');
     const [showMediaInput, setShowMediaInput] = useState(false);
-    const [Media, setMedia] = useState<File | null>(null);
+    const [media, setMedia] = useState<File | null>(null);
 
     useEffect(() => {
         setLikeCount(initialLikes || 0);
@@ -38,8 +39,32 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     const { data: session } = useSession();
     const userId = session?.user?.id!; //! tells TS that userId will not be null or undefined (trust me)
 
-    const handleCommentSubmit = (e: React.FormEvent) => {
-        
+    const handleCommentSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        //add error and validation
+
+
+        console.log('Submitting comment:', commentText, 'with media:', media, "id:", id, "userId:", userId);
+        const formData = new FormData();
+        formData.append("userId", userId);
+        formData.append("postId", id.toString());
+        formData.append("text", commentText);
+        if (media) {
+            formData.append("media", media);
+        }
+
+        try {
+            await createComment(formData);
+
+            setCommentText('');
+            setMedia(null);
+            setShowCommentInput(false);
+            console.log('Comment submitted successfully');
+
+        } catch (error: any) {
+            console.error('Error submitting comment:', error);
+            
+        }
     }
 
     return (
@@ -126,55 +151,50 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                         {showCommentInput ? 'Hide Comments' : 'Comments'}
                         <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />
                     </button>
+                    <div>
+                        {showCommentInput && (
+                            <div className="mt-2">
+                                <button type='button' onClick={() => setShowMediaInput(!showMediaInput)} className="hover:text-blue-500 transition-colors pb-2">
+                                    {showMediaInput ? 'Hide Media' : 'Add Media'}
+                                </button>
+                                {showMediaInput && (
+                                    <div className="mt-2 pb-4">
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={(e) => {
+                                                if (e.target.files && e.target.files[0]) {
+                                                    setMedia(e.target.files[0]);
+                                                    console.log('Media file selected:', e.target.files[0]);
+                                                }
+                                            }}
+                                            className="border p-2 rounded-lg w-full"
+                                        />
+                                    </div>
+                                )}
+                                <input
+                                    type="text"
+                                    value={commentText}
+                                    onChange={(e) => setCommentText(e.target.value)}
+                                    placeholder="Write a comment..."
+                                    className="border p-2 rounded-lg w-full"
+                                />
+                                
+                                <button
+                                    type='submit'
+                                    className="mt-2 bg-blue-500 text-white px-4 py-2 rounded-lg"
+                                >
+                                    Submit Comment
+                                </button>
+                                {/* show all comments */}
+                            </div>
+                        )}
+                    </div>
                 </form>
                 <button className="hover:text-blue-500 transition-colors">
                     <ShareIcon className="inline h-5 w-5 ml-1" />
                 </button>
             </div>
-                <div>
-                    {showCommentInput && (
-                        <div className="mt-2">
-                            <button type='button' onClick={() => setShowMediaInput(!showMediaInput)} className="hover:text-blue-500 transition-colors pb-2">
-                                {showMediaInput ? 'Hide Media' : 'Add Media'}
-                            </button>
-                            {showMediaInput && (
-                                <div className="mt-2 pb-4">
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={(e) => {
-                                            if (e.target.files && e.target.files[0]) {
-                                                setMedia(e.target.files[0]);
-                                                console.log('Media file selected:', e.target.files[0]);
-                                            }
-                                        }}
-                                        className="border p-2 rounded-lg w-full"
-                                    />
-                                </div>
-                            )}
-                            <input
-                                type="text"
-                                value={commentText}
-                                onChange={(e) => setCommentText(e.target.value)}
-                                placeholder="Write a comment..."
-                                className="border p-2 rounded-lg w-full"
-                            />
-                            
-                            <button
-                                onClick={() => {
-                                    //comment submission logic here
-                                    console.log('Comment submitted:', commentText);
-                                    setCommentText('');
-                                    setShowCommentInput(false);
-                                }}
-                                className="mt-2 bg-blue-500 text-white px-4 py-2 rounded-lg"
-                            >
-                                Submit Comment
-                            </button>
-                            {/* show all comments */}
-                        </div>
-                    )}
-                </div>
         </div>
     );
 }
