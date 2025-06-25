@@ -1,18 +1,22 @@
-const Skeleton = ({ className }: { className?: string }) => (
-  <div aria-live="polite" aria-busy="true" className={className}>
-    <span className="inline-flex w-full animate-pulse select-none rounded-md bg-gray-300 leading-none">
-        
-    </span>
-    <br />
-  </div>
-)
+import React from 'react';
 
-const SVGSkeleton = ({ className }: { className?: string }) => (
-  <svg
-    className={
-      className + " animate-pulse rounded bg-gray-300"
-    }
-  />
-)
+interface SkeletonProps {
+    className?: string;
+}
 
-export { Skeleton, SVGSkeleton }
+export function Skeleton({ className = "" }: SkeletonProps) {
+    return (
+        <div 
+            className={`animate-pulse bg-gray-300 dark:bg-gray-700 rounded ${className}`}
+            style={{ height: '1rem' }} // Default height
+        />
+    );
+}
+
+export function SVGSkeleton({ className = "" }: SkeletonProps) {
+    return (
+        <div 
+            className={`animate-pulse bg-gray-300 dark:bg-gray-700 rounded ${className}`}
+        />
+    );
+}

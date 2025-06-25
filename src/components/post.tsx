@@ -67,7 +67,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                 <div>
                     <h3 className="font-semibold text-gray-900 dark:text-white">{user.username}</h3>
                     <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
-                        <span>{formatDistanceToNow(new Date(created_at), {addSuffix: true})} ago</span>
+                        <span>{formatDistanceToNow(new Date(created_at), {addSuffix: true})} </span>
                         <span className="mx-1">•</span>
                         <span className="capitalize">{privacy}</span>
                     </div>
