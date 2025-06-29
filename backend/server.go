@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/handlers"
 
@@ -22,6 +23,7 @@ func main() {
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
+	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
 
 	log.Printf("Server starting on port %s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))
@@ -33,7 +35,7 @@ func enableCORS(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
-		if r.Method == http.MethodOptions {
+		if r.Method == http.MethodOptions || r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
