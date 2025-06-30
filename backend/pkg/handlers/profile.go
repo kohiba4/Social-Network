@@ -104,12 +104,34 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	// Get current user ID from session
-	userID := r.Context().Value("userID").(int)
+	// Get current user ID from query parameter or header (temporary for testing)
+	var userID int
+	var err error
+	
+	userIDStr := r.URL.Query().Get("userId")
+	if userIDStr == "" {
+		userIDStr = r.Header.Get("X-User-ID")
+	}
+	
+	if userIDStr != "" {
+		userID, err = strconv.Atoi(userIDStr)
+		if err != nil {
+			http.Error(w, "Invalid user ID", http.StatusBadRequest)
+			return
+		}
+	} else {
+		// Try to get from authentication context if available
+		if contextUserID := r.Context().Value("userID"); contextUserID != nil {
+			userID = contextUserID.(int)
+		} else {
+			http.Error(w, "User ID required", http.StatusBadRequest)
+			return
+		}
+	}
 
 	// Parse multipart form (for potential avatar upload)
-	err := r.ParseMultipartForm(10 << 20) // 10 MB
-	if err != nil {
+	parseErr := r.ParseMultipartForm(10 << 20) // 10 MB
+	if parseErr != nil {
 		http.Error(w, "Error parsing form", http.StatusBadRequest)
 		return
 	}
@@ -352,13 +374,13 @@ func updateUserProfile(userID int, firstName, lastName, nickname, about, avatarP
 	if avatarPath != "" {
 		query = `
             UPDATE users 
-            SET firstName = ?, lastName = ?, nickname = ?, about = ?, avatar = ?, isPrivate = ?
+            SET firstName = ?, lastName = ?, username = ?, about = ?, profile_picture = ?, is_private = ?
             WHERE id = ?`
 		args = []interface{}{firstName, lastName, nickname, about, avatarPath, isPrivate, userID}
 	} else {
 		query = `
             UPDATE users 
-            SET firstName = ?, lastName = ?, nickname = ?, about = ?, isPrivate = ?
+            SET firstName = ?, lastName = ?, username = ?, about = ?, is_private = ?
             WHERE id = ?`
 		args = []interface{}{firstName, lastName, nickname, about, isPrivate, userID}
 	}

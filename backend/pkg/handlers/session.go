@@ -20,6 +20,22 @@ func CreateSession(userID int) (string, error) {
 	return sessionID, err
 }
 
+// func GetUserFromSession(sessionID string) (*models.User, error) {
+//     // Validate session token
+//     // Check expiration
+//     // Return user data
+// 	var user models.User
+// 	err := sqlite.DB.QueryRow(`
+// 		SELECT u.id, u.username, u.email
+// 		FROM users u
+// 		JOIN sessions s ON u.id = s.user_id
+// 		WHERE s.session_token = ?`, sessionID).Scan(&user.ID, &user.Username, &user.Email)
+// 	if err != nil {
+// 		return nil, fmt.Errorf("invalid session token: %w", err)
+// 	}
+// 	return &user, nil
+// }
+
 func ValidateSession(sessionToken string) (int, error) {
 	var userID int
 	var expiresAt time.Time

@@ -20,21 +20,27 @@ func main() {
 	router := mux.NewRouter()
 	router.Use(enableCORS)
 
+	// Serve static files (uploaded images)
+	router.PathPrefix("/pkg/db/images/").Handler(http.StripPrefix("/pkg/db/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
+
 	router.HandleFunc("/ping", healthCheckHandler).Methods("GET")
 
-	router.HandleFunc("/api/login", handlers.LoginHandler)
-	router.HandleFunc("/api/register", handlers.RegisterHandler)
-	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
-	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST")
+	// Public routes (no authentication required)
+	router.HandleFunc("/api/login", handlers.LoginHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/register", handlers.RegisterHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
+	
+	// Temporarily make profile routes public for testing
+	router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
+	router.HandleFunc("/api/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
 
+	// Protected routes (authentication required)
 	protected := router.PathPrefix("/api").Subrouter()
 	protected.Use(handlers.SessionMiddleware)
-	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST")
-	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET")
-	protected.HandleFunc("/profile/edit", handlers.EditProfileHandler).Methods("PUT")
-	protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET")
-	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET")
-	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST")
+	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
 
 	log.Printf("http://localhost%s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))
@@ -42,14 +48,19 @@ func main() {
 
 func enableCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		// Set CORS headers
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control, X-File-Name, X-User-ID")
+		w.Header().Set("Access-Control-Expose-Headers", "Authorization")
 
+		// Handle preflight OPTIONS request
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+
 		next.ServeHTTP(w, r)
 	})
 }

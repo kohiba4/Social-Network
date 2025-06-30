@@ -32,29 +32,42 @@ const handler = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const res = await fetch("http://localhost:8080/api/login", {
-          method: "POST",
-          headers: { 
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            email: credentials?.email,
-            password: credentials?.password,
-          }),
-        });
+        console.log("🔐 Login attempt:", { email: credentials?.email });
+        
+        try {
+          const res = await fetch("http://localhost:8080/api/login", {
+            method: "POST",
+            headers: { 
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              email: credentials?.email,
+              password: credentials?.password,
+            }),
+          });
 
-        // if (!res.ok) {
-        //   throw new Error("Invalid credentials");
-        // }
+          console.log("📡 Backend response status:", res.status);
+          console.log("📡 Backend response ok:", res.ok);
 
-        const user = await res.json();
-        if (user) {
-          console.log("User Info:", user);
-          //how we access the user id, user.user because the user object is nested first user is the user 
-          // const and 2nd user is the user object from the api response
-          console.log("User Info:", user.user.id);
-          return user;
-        } else {
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("❌ Backend error response:", errorText);
+            return null;
+          }
+
+          const data = await res.json();
+          console.log("✅ Backend response data:", data);
+          
+          // Check if we have valid user data structure
+          if (data && data.user && data.user.id) {
+            console.log("✅ Valid user found:", data.user);
+            return data;
+          } else {
+            console.error("❌ Invalid response structure:", data);
+            return null;
+          }
+        } catch (error) {
+          console.error("💥 Network error:", error);
           return null;
         }
       },
@@ -66,7 +79,7 @@ const handler = NextAuth({
   },
 
   pages: {
-    signIn: "login", //login page
+    signIn: "/api/auth/login", //login page
   },
 });
 
