@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"social-network/backend/pkg/db/sqlite"
+	"strings"
 	"time"
 )
 
@@ -56,13 +57,13 @@ type PostLikeCount struct {
 }
 
 type PostComment struct {
-	ID               int       `json:"id"`
-	PostID           string    `json:"postId"`
-	UserID           string    `json:"userId"`
-	Content          string    `json:"content"`
-	Media            string    `json:"media"`
-	CreatedAt        time.Time `json:"createdAt"`
-	User             PostUser  `json:"user"`
+	ID        int       `json:"id"`
+	PostID    string    `json:"postId"`
+	UserID    string    `json:"userId"`
+	Content   string    `json:"content"`
+	Media     string    `json:"media"`
+	CreatedAt time.Time `json:"createdAt"`
+	User      PostUser  `json:"user"`
 }
 
 func CreatePost(db *sql.DB, post PostResponse) error {
@@ -121,6 +122,10 @@ func FetchPosts() ([]Post, error) {
 			&user.ID, &user.Username, &user.ProfileImage); err != nil {
 			return nil, err
 		}
+		//strip the backend prefix from the image cuz we're serving it as /images/... only
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+
+		// log.Print(user.ProfileImage)
 
 		post.User = user
 		posts = append(posts, post)
@@ -152,6 +157,10 @@ func FetchComments(db *sql.DB, postId string) ([]PostComment, error) {
 			log.Printf("Error scanning comment: %v", err)
 			return nil, err
 		}
+
+		//strip the backend prefix from the image cuz we're serving it as /images/... only
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+
 		comment.User = user
 		comments = append(comments, comment)
 	}

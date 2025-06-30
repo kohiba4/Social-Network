@@ -89,6 +89,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     }
   }, [showCommentInput, id])
 
+  console.log("http://localhost:8080"+user.profileImage)
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
       {/* User info section */}
@@ -97,10 +98,14 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
           {user.profileImage ? (
             <Image
               // hardcoded image, needs fixing
-              src="/backend/pkg/db/images/1750187003571250752.jpg"
+              // src="http://localhost:8080/images/1.gif"
+              src= {"http://localhost:8080"+user.profileImage}
               alt={`${user.username}'s profile`}
               width={40}
               height={40}
+              style={{
+                  objectFit: 'cover', // cover, contain, none
+              }}
               className="object-cover"
             />
           ) : (
@@ -223,6 +228,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                     <div className="space-y-4">
                       <h4 className="font-semibold text-gray-900 dark:text-white">Comments ({comments.length})</h4>
                       {comments.map((comment) => (
+                        console.log("comment user image",comment.user?.profileImage),
                         <div
                           key={comment.id}
                           className="flex items-start space-x-3 bg-gray-50 dark:bg-gray-700 rounded-lg p-3"
@@ -231,7 +237,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                           <div className="h-8 w-8 rounded-full overflow-hidden flex-shrink-0">
                             {comment.user?.profileImage ? (
                               <Image
-                                src={comment.user.profileImage || "/placeholder.svg"}
+                                src={"http://localhost:8080"+comment.user.profileImage || "/placeholder.svg"}
                                 alt={`${comment.user.username}'s profile`}
                                 width={32}
                                 height={32}
