@@ -1,5 +1,22 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
+
+export async function GET(
+  req: NextRequest,
+  context: { params: { postId: string } }
+) {
+  const postId = context.params.postId;
+  console.log('Fetching comments for postId in the route.ts:', postId);
+
+  try {
+    const response = await axios.get(`http://localhost:8080/api/posts/${postId}/comments`);
+    console.log("comment fetching:", response.data);
+    return NextResponse.json(response.data);
+  } catch (error) {
+    console.error('Error fetching comments:', error);
+    return NextResponse.json({ error: 'Failed to fetch comments' }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
     console.log('Received request to create comment api/posts/comment/route.ts');

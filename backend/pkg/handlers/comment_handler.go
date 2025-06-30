@@ -7,6 +7,8 @@ import (
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
 	"time"
+
+	"github.com/gorilla/mux"
 )
 
 func CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
@@ -58,4 +60,33 @@ func CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Response encoding error: %v", err)
 		return
 	}
+}
+
+func FetchCommentsHandler(w http.ResponseWriter, r *http.Request) {
+	log.Println("FetchCommentsHandler called")
+	log.Print("postId:", r.URL.Path)
+	vars := mux.Vars(r)
+	postID := vars["postId"]
+	log.Print("postId:", postID)
+
+	if postID == "" {
+		http.Error(w, "Post ID is required", http.StatusBadRequest)
+		log.Println("FetchCommentsHandler called with empty postID")
+		return
+	}
+
+	comments, err := models.FetchComments(sqlite.DB, postID)
+	if err != nil {
+		http.Error(w, "Failed to fetch comments: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Error fetching comments for post %s: %v", postID, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(comments); err != nil {
+		http.Error(w, "Failed to encode response: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Response encoding error: %v", err)
+		return
+	}
+	log.Printf("Fetched %d comments for post %s", len(comments), postID)
 }

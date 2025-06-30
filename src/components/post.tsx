@@ -6,8 +6,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from '@heroicons/react/24/outline';
 import { useSession } from 'next-auth/react'; 
 
-import { type Post as PostType, createComment, likePost } from '@/lib/api';
-import { create } from 'axios';
+import { type Post as PostType, type Comment, createComment, fetchComments, likePost } from '@/lib/api';
 
 type PostProps = PostType & {
     likes: number;  // Override the likes from PostType
@@ -19,22 +18,23 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     const [commentText, setCommentText] = useState('');
     const [showMediaInput, setShowMediaInput] = useState(false);
     const [media, setMedia] = useState<File | null>(null);
+    const [comments, setComments] = useState<Comment[]>([]);
+    const [isLoadingComments, setIsLoadingComments] = useState(false);
 
     useEffect(() => {
         setLikeCount(initialLikes || 0);
     }, [initialLikes]);
     const [isLiking, setIsLiking] = useState(false);
 
-    // console.log('PostProps:', {
-    //     id,
-    //     content,
-    //     image,
-    //     gif,
-    //     privacy,
-    //     likes,
-    //     created_at,
-    //     user
-    // });
+    console.log('PostProps:', {
+        id,
+        content,
+        image,
+        gif,
+        privacy,
+        created_at,
+        user,
+    });
 
     const { data: session } = useSession();
     const userId = session?.user?.id!; //! tells TS that userId will not be null or undefined (trust me)
@@ -66,6 +66,28 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
             
         }
     }
+
+    const handleFetchComments = async () => {
+        setIsLoadingComments(true);
+        try {
+            const response = await fetchComments(id);
+            console.log("comment respone" + response)
+            setComments(response);
+        }
+        catch (error: any) {
+            console.error('Error fetching comments:', error);
+        }
+        finally {
+            setIsLoadingComments(false);
+        }
+    }
+
+    // Fetch comments when the comment section is expanded
+    useEffect(() => {
+        if (showCommentInput) {
+            handleFetchComments();
+        }
+    }, [showCommentInput, id]);
 
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
@@ -147,7 +169,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                     <span>{likeCount}</span>
                 </button>
                 <form onSubmit={handleCommentSubmit}>
-                    <button type='button' onClick={() => setShowCommentInput(!showCommentInput)} className="hover:text-blue-500 transition-colors">
+                    <button type='button' onClick={() => setShowCommentInput(!showCommentInput)}  className="hover:text-blue-500 transition-colors">
                         {showCommentInput ? 'Hide Comments' : 'Comments'}
                         <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />
                     </button>
@@ -186,7 +208,9 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                                 >
                                     Submit Comment
                                 </button>
+                                
                                 {/* show all comments */}
+                                
                             </div>
                         )}
                     </div>

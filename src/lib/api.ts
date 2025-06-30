@@ -1,5 +1,16 @@
 import axios from 'axios';
-import { log } from 'console';
+
+export type Comment = {
+  id: number;
+  content: string;
+  media?: string;
+  created_at: string;
+  user?: { //question mark?
+    id: number;
+    username: string;
+    profileImage?: string;
+  };
+};
 
 interface LikeResponse {
     message: string;
@@ -75,7 +86,7 @@ export async function createPost(formData: FormData): Promise<void> {
 export async function createComment(formData: FormData): Promise<void> {
     console.log('Creating comment with data:', Object.fromEntries(formData.entries()));
     try {
-        const response = await axios.post('/api/posts/comment', formData, {
+        const response = await axios.post('/api/posts/comments', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
             },
@@ -86,6 +97,21 @@ export async function createComment(formData: FormData): Promise<void> {
     } catch (error) {
         console.error('Error creating comment:', error);
         throw new Error('Failed to create comment. Please try again later.');
+    }
+}
+
+export async function fetchComments(postId: number): Promise<Comment[]> {
+    try {
+        console.log('Fetching comments for post:', postId);
+        const response = await axios.get<any[]>(`/api/posts/${postId}/comments`);
+        if (response.status !== 200) {
+            throw new Error(`Error fetching comments for post ${postId}: ${response.statusText}`);
+        }
+        console.log("response comment" + response.data)
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching comments:', error);
+        throw new Error(`Failed to fetch comments for post ${postId}. Please try again later.`);
     }
 }
 

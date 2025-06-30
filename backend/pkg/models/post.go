@@ -56,12 +56,13 @@ type PostLikeCount struct {
 }
 
 type PostComment struct {
-	ID        int       `json:"id"`
-	PostID    string    `json:"postId"`
-	UserID    string    `json:"userId"`
-	Content   string    `json:"content"`
-	Media     string    `json:"media"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID               int       `json:"id"`
+	PostID           string    `json:"postId"`
+	UserID           string    `json:"userId"`
+	Content          string    `json:"content"`
+	Media            string    `json:"media"`
+	CreatedAt        time.Time `json:"createdAt"`
+	User             PostUser  `json:"user"`
 }
 
 func CreatePost(db *sql.DB, post PostResponse) error {
@@ -125,4 +126,38 @@ func FetchPosts() ([]Post, error) {
 		posts = append(posts, post)
 	}
 	return posts, nil
+}
+
+func FetchComments(db *sql.DB, postId string) ([]PostComment, error) {
+	query := `
+		SELECT c.id, c.post_id, c.user_id, c.content, c.image, c.created_at,
+			u.username, u.profile_picture
+		FROM comments c
+		JOIN users u ON c.user_id = u.id
+		WHERE c.post_id = ?
+		ORDER BY c.created_at DESC
+	`
+	rows, err := sqlite.DB.Query(query, postId)
+	if err != nil {
+		log.Printf("Error fetching comments for post %s: %v", postId, err)
+		return nil, err
+	}
+	defer rows.Close()
+
+	var comments []PostComment
+	var user PostUser
+	for rows.Next() {
+		var comment PostComment
+		if err := rows.Scan(&comment.ID, &comment.PostID, &comment.UserID, &comment.Content, &comment.Media, &comment.CreatedAt, &user.Username, &user.ProfileImage); err != nil {
+			log.Printf("Error scanning comment: %v", err)
+			return nil, err
+		}
+		comment.User = user
+		comments = append(comments, comment)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("Error iterating over comments: %v", err)
+		return nil, err
+	}
+	return comments, nil
 }
