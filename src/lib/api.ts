@@ -4,7 +4,7 @@ export type Comment = {
   id: number;
   content: string;
   media?: string;
-  created_at: string;
+  createdAt: string;
   user?: { //question mark?
     id: number;
     username: string;
