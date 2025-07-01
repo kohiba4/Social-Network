@@ -224,7 +224,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                     <div className="flex justify-center py-4">
                       <div className="text-gray-500 dark:text-gray-400">Loading comments...</div>
                     </div>
-                  ) : comments.length > 0 ? (
+                  ) : comments && comments.length > 0 ?  (
                     <div className="space-y-4">
                       <h4 className="font-semibold text-gray-900 dark:text-white">Comments ({comments.length})</h4>
                       {comments.map((comment) => (
