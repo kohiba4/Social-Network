@@ -38,6 +38,17 @@ export type PostLikes = {
     count: number;
 }
 
+export type followers = {
+    id: number;
+    follower_id: number;
+    following_id: number;
+    user: {
+        id: number;
+        username: string;
+        profileImage?: string;
+    }
+}
+
 export async function fetchPosts(): Promise<Post[]> {
     try {
         const response = await axios.get<Post[]>('/api/posts');
@@ -131,5 +142,18 @@ export async function likePost(postId: number, userId: string): Promise<{ liked:
     } catch (error) {
         console.error('Error liking post:', error);
         throw new Error('Failed to like post. Please try again later.');
+    }
+}
+
+export async function fetchFollowers(userId: string): Promise<followers[]> {
+    try {
+        const response = await axios.get<any[]>(`/api/user/${userId}/followers`);
+        if (response.status !== 200) {
+            throw new Error(`Error fetching followers for user ${userId}: ${response.statusText}`);
+        }
+        return response.data
+    } catch (error) {
+        throw new Error(`Failed to fetch followers for user ${userId}. Please try again later.`);
+
     }
 }

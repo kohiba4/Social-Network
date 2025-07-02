@@ -27,8 +27,9 @@ func main() {
 	router.HandleFunc("/api/posts/{postId}/{userId}/like", handlers.LikePostHandler).Methods("POST")
 	router.HandleFunc("/api/comments", handlers.CreateCommentHandler).Methods("POST")
 	router.HandleFunc("/api/posts/{postId}/comments", handlers.FetchCommentsHandler)
+	router.HandleFunc("/api/user/{userId}/followers", handlers.FetchFollowers)
 
-	router.PathPrefix("/images/").Handler(http.StripPrefix("/images/", http.FileServer(http.Dir("./pkg/db/images/"))))	
+	router.PathPrefix("/images/").Handler(http.StripPrefix("/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
 
 	log.Printf("Server starting on port %s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))

@@ -20,6 +20,13 @@ type User struct {
 	IsPrivate    bool   `json:"is_private"`
 }
 
+type UserFollowers struct {
+	ID          int      `json:"id"`
+	FollowerID  string   `json:"follower_id"`  // ID of the user who is following
+	FollowingID string   `json:"following_id"` // ID of the user being followed
+	User        PostUser `json:"user"`
+}
+
 func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 	query := `
         SELECT id, username, dob, firstName, lastName, gender, email, about, profile_picture, created_at, is_private, password_hash
@@ -59,4 +66,29 @@ func CreateUser(db *sql.DB, user *User) error {
 		return fmt.Errorf("failed to create user: %v", err)
 	}
 	return nil
+}
+
+func GetFollowers(db *sql.DB, userID string) ([]UserFollowers, error) {
+	query := `
+		SELECT f.id, f.follower_id, f.following_id, u.id ,u.username, u.profile_picture
+		FROM followers f
+		JOIN users u ON f.follower_id = u.id
+		WHERE following_id = 1`
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch followers: %v", err)
+	}
+	defer rows.Close()
+
+	var followers []UserFollowers
+	var user PostUser
+	for rows.Next() {
+		var follower UserFollowers
+		if err := rows.Scan(&follower.ID, &follower.FollowerID, &follower.FollowingID, &user.ID, &user.Username, &user.ProfileImage); err != nil {
+			return nil, fmt.Errorf("failed to scan follower: %v", err)
+		}
+		follower.User = user
+		followers = append(followers, follower)
+	}
+	return followers, nil
 }

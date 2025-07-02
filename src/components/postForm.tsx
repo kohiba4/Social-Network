@@ -1,13 +1,20 @@
 import { useSession } from 'next-auth/react';
 import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
-import { createPost } from "@/lib/api";
+import { createPost, fetchFollowers } from "@/lib/api";
 
 export default function PostForm({ onPostCreated }: { onPostCreated?: () => void }) {
 
     const [postError, setPostError] = useState('');
     const [postText, setPostText] = useState('');
     const [privacy, setPrivacy] = useState('public');
+    const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]); //to store multiple values (the followers)
+    const [followers, setFollowers] = useState<{
+        id: number;
+        follower_id: number;
+        following_id: number;
+        user: { id: number; username: string; profileImage?: string | undefined };
+    }[]>([]);
     const [postPhoto, setPostPhoto] = useState<File | null>(null);
     const [postVideo, setPostVideo] = useState<File | null>(null);
     const [showImageInput, setShowImageInput] = useState(false);
@@ -120,6 +127,29 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
             setError(error?.message || 'Failed to create post. Please try again.');
         }
     }
+
+    useEffect(() => {
+    const fetchUserFollowers = async () => {
+        try {
+            const userId = session?.user?.id;
+            if (!userId) return;
+            const data = await fetchFollowers(userId);
+            setFollowers(data);
+        } catch (err) {
+            console.error("Failed to fetch followers", err);
+        }
+    };
+
+        if (privacy === 'private') {
+            fetchUserFollowers();
+        }
+    }, [privacy, session]);
+
+    const followerOptions = followers.map(f => ({
+    value: f.follower_id,
+    label: f.user.username,
+    }));
+
     
     return (
         <div id="addPost-container" className="flex flex-col items-center justify-center p-4">
@@ -181,9 +211,28 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
                         styles={customStyles}
                         isSearchable={false}
                     />
+
+                    {privacy === 'private' && (
+                    <>
+                        <label className="block mt-4 mb-2">Choose Followers</label>
+                        <Select
+                        isMulti
+                        name="followers"
+                        options={followerOptions}
+                        className="basic-multi-select"
+                        classNamePrefix="select"
+                        onChange={(selectedOptions) =>
+                            setSelectedFollowers(selectedOptions.map((opt) => opt.value))
+                        }
+                        value={followerOptions.filter(opt => selectedFollowers.includes(opt.value))}
+                        styles={customStyles}
+                        isSearchable={false}
+                        />
+                    </>
+                    )}
                 </div>
 
-                {/* should this be one input? cuz both are of image types? */}
+                {/* should this be   one input? cuz both are of image types? */}
                 {error && <p className="text-red-500">{error}</p>}
                 <button type="submit" className="bg-blue-500 text-white p-2 rounded-xl">
                     Post

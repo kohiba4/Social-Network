@@ -1,0 +1,35 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"social-network/backend/pkg/db/sqlite"
+	"social-network/backend/pkg/models"
+
+	"github.com/gorilla/mux"
+)
+
+func FetchFollowers(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	vars := mux.Vars(r)
+	userID := vars["userId"]
+	if userID == "" {
+		http.Error(w, "User ID is required", http.StatusBadRequest)
+		return
+	}
+
+	followers, err := models.GetFollowers(sqlite.DB, userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch followers", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(followers); err != nil {
+		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
+		return
+	}
+}
