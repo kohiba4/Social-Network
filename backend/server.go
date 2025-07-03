@@ -23,6 +23,7 @@ func main() {
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 	router.HandleFunc("/api/postFetch", handlers.FetchPostsHandler).Methods("GET")
+	router.HandleFunc("/api/posts/{userId}/postFetch", handlers.FetchUserPostsHandler).Methods("GET")
 	router.HandleFunc("/api/postLikes", handlers.FetchLikesHandler).Methods("GET")
 	router.HandleFunc("/api/posts/{postId}/{userId}/like", handlers.LikePostHandler).Methods("POST")
 	router.HandleFunc("/api/comments", handlers.CreateCommentHandler).Methods("POST")

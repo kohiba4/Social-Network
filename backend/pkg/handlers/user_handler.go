@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
+	"social-network/backend/pkg/services"
 
 	"github.com/gorilla/mux"
 )
@@ -22,7 +22,7 @@ func FetchFollowers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	followers, err := models.GetFollowers(sqlite.DB, userID)
+	followers, err := services.GetFollowers(sqlite.DB, userID)
 	if err != nil {
 		http.Error(w, "Failed to fetch followers", http.StatusInternalServerError)
 		return

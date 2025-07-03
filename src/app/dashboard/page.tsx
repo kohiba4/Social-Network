@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import PostList from "@/components/postList";
 import PostForm from "@/components/postForm";
-import { fetchPosts, fetchPostLikes, type Post } from "@/lib/api";
+import { fetchPosts, fetchPostLikes, fetchUserPosts, type Post } from "@/lib/api";
 import ScrollToTopButton from '@/components/ScrollButton';
+import { useSession } from "next-auth/react";
 
 export default function Page() {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -18,12 +19,15 @@ export default function Page() {
         loadPosts();
     }, []);
 
+    const { data: session } = useSession()
+    const userId = session?.user?.id!
+
     const loadPosts = async () => {
         try {
             setIsLoading(true);
             setPostError('');
             const [fetchedPosts, postLikes] = await Promise.all([
-                fetchPosts(),
+                fetchUserPosts(userId),
                 fetchPostLikes()
             ]);
             setPosts(fetchedPosts);
@@ -56,14 +60,6 @@ export default function Page() {
             </div>
 
             {/* displaying all posts */}
-            <div className="mt-8">
-                <PostList
-                    posts={posts}
-                    isLoading={isLoading}
-                    error={postError}
-                    likesMap={likesMap}
-                />
-            </div>
             <div className="mt-8">
                 <PostList
                     posts={posts}

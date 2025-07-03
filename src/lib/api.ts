@@ -62,6 +62,23 @@ export async function fetchPosts(): Promise<Post[]> {
     }
 }
 
+export async function fetchUserPosts(userId: string): Promise<Post[]> {
+    try {
+        //had to move it to a diff file cuz can't have two different dynamic segments in the same parent file
+        //src/app/api/posts/[postId]/comments/route.ts
+        //src/app/api/posts/[userId]/followers/route.ts
+
+        const response = await axios.get<Post[]>(`/api/user/${userId}/postFetch`);
+        if (response.status !== 200) {
+            throw new Error(`Error fetching posts: ${response.statusText}`);
+        }
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching posts:', error);
+        throw new Error('Failed to fetch posts. Please try again later.');
+    }
+}
+
 export async function fetchPostLikes(): Promise<PostLikes[]> {
     try {
         const response = await axios.get<PostLikes[]>('/api/posts/likes');

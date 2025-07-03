@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
+	"social-network/backend/pkg/services"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -46,7 +47,7 @@ func CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 		defer file.Close()
 	}
 
-	if err := models.CreateComment(sqlite.DB, *commentReq); err != nil {
+	if err := services.CreateComment(sqlite.DB, *commentReq); err != nil {
 		http.Error(w, "Failed to create comment: "+err.Error(), http.StatusInternalServerError)
 		log.Printf("Comment creation error: %v", err)
 		return
@@ -75,7 +76,7 @@ func FetchCommentsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	comments, err := models.FetchComments(sqlite.DB, postID)
+	comments, err := services.FetchComments(sqlite.DB, postID)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments: "+err.Error(), http.StatusInternalServerError)
 		log.Printf("Error fetching comments for post %s: %v", postID, err)
