@@ -1,10 +1,10 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import PostList from "@/components/postList";
 import PostForm from "@/components/postForm";
 import { fetchPosts, fetchPostLikes, type Post } from "@/lib/api";
+import ScrollToTopButton from '@/components/ScrollButton';
 
 export default function Page() {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -12,7 +12,8 @@ export default function Page() {
     const [isLoading, setIsLoading] = useState(true);
     const [postError, setPostError] = useState('');
     const [error, setError] = useState('');
-
+    const scrollRef = useRef<HTMLDivElement>(null!) //! telling it it will start as null but will be assigned later
+    
     useEffect(() => {
         loadPosts();
     }, []);
@@ -47,7 +48,8 @@ export default function Page() {
                 
             </div>
 
-            <div>
+            {/* ref for the scroll */}
+            <div ref={scrollRef}>
                 <PostForm onPostCreated={loadPosts}>
                     {/* load posts after form submission */}
                 </PostForm>
@@ -62,6 +64,15 @@ export default function Page() {
                     likesMap={likesMap}
                 />
             </div>
+            <div className="mt-8">
+                <PostList
+                    posts={posts}
+                    isLoading={isLoading}
+                    error={postError}
+                    likesMap={likesMap}
+                />
+            </div>
+            <ScrollToTopButton targetRef={scrollRef} />
         </div>
     );
 }

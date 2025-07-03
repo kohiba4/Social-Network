@@ -80,14 +80,16 @@ export default function PostList({ posts, isLoading, error, likesMap }: PostList
     }
 
     return (
-        <div className="space-y-4 w-200 self-center mx-auto">
-            {posts.map((post) => (
-                <Post
-                    key={post.id}
-                    {...post}
-                    likes={likesMap?.[post.id] ?? 0}
-                />
-            ))}
+        <div className="relative">
+            <div className="space-y-4 w-200 self-center mx-auto">
+                {posts.map((post) => (
+                    <Post
+                        key={post.id}
+                        {...post}
+                        likes={likesMap?.[post.id] ?? 0}
+                    />
+                ))}
+            </div>
         </div>
     );
 }

@@ -150,7 +150,6 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
     label: f.user.username,
     }));
 
-    
     return (
         <div id="addPost-container" className="flex flex-col items-center justify-center p-4">
             <div id="pfp">
