@@ -1,40 +1,18 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/handlers"
 
 	"github.com/gorilla/mux"
 )
 
-const (
-	dbFilePath  = "./db/social_network.db"
-	sqlFilePath = "./pkg/db/sqlite/db.sql"
-	serverPort  = ":8080"
-)
-
-func initDatabase() error {
-	sqlite.InitDB(dbFilePath)
-
-	queries, err := os.ReadFile(sqlFilePath)
-	if err != nil {
-		return fmt.Errorf("failed to read SQL file: %w", err)
-	}
-
-	_, err = sqlite.DB.Exec(string(queries))
-	if err != nil {
-		return fmt.Errorf("failed to execute SQL queries: %w", err)
-	}
-
-	return nil
-}
+const serverPort = ":8080"
 
 func main() {
-	if err := initDatabase(); err != nil {
+	if err := sqlite.InitDB(); err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
 	}
 	log.Println("Database initialized successfully!")
