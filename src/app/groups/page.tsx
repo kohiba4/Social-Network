@@ -1,92 +1,128 @@
-'use client';
+"use client";
 
-import { useSession } from 'next-auth/react';
-import { useState } from 'react';
+import { useSession } from "next-auth/react";
+import { useState, useEffect } from "react";
 
 export default function Page() {
   const { data: session } = useSession();
-  const userId = session?.user?.id || '';
+  const userId = session?.user?.id || "";
 
+  const [groups, setGroups] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('General Discussion'); // Default category
-  const [message, setMessage] = useState('');
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("General Discussion");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    fetchGroups();
+  }, []);
+
+  const fetchGroups = async () => {
+    const res = await fetch("http://localhost:8080/api/groups");
+    const data = await res.json();
+    setGroups(data);
+  };
 
   const handleCreateGroup = async () => {
     if (!userId) {
-      alert('You must be logged in to create a group');
+      alert("You must be logged in to create a group");
       return;
     }
 
-    const res = await fetch('http://localhost:8080/api/groups', {  // Updated URL
-      method: 'POST',
+    const res = await fetch("http://localhost:8080/api/groups", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         title,
         description,
         creator_id: userId,
-        category, // Send category along with other fields
+        category,
       }),
     });
 
     const data = await res.json();
 
     if (res.ok) {
-      setMessage('Group created successfully!');
+      setMessage("Group created successfully!");
       setShowForm(false);
-      setTitle('');
-      setDescription('');
-      setCategory('General Discussion');  // Reset category
+      setTitle("");
+      setDescription("");
+      setCategory("General Discussion");
+      fetchGroups(); // Refresh list
     } else {
-      setMessage(data.error || 'Something went wrong');
+      setMessage(data.error || "Something went wrong");
     }
   };
 
   return (
-    <div>
-      <h1>Groups</h1>
-      {session ? (
-        <>
-          <p>Welcome, </p>
-          <button onClick={() => setShowForm(!showForm)}>
-            {showForm ? 'Cancel' : 'Create Group'}
-          </button>
-
-          {showForm && (
-            <div>
-              <input
-                placeholder="Group Title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <br />
-              <textarea
-                placeholder="Group Description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-              <br />
-              {/* Add category dropdown */}
-              <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="General Discussion">General Discussion</option>
-                <option value="Technology">Technology</option>
-                <option value="Sports">Sports</option>
-                <option value="Music">Music</option>
-                <option value="Education">Education</option>
-              </select>
-              <br />
-              <button onClick={handleCreateGroup}>Submit</button>
+    <div className="flex gap-8 p-6">
+      {/* LEFT: All Groups */}
+      <div className="flex-1">
+        <h1 className="text-2xl font-bold mb-4">Groups</h1>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {groups.map((group: any) => (
+            <div key={group.id} className="p-4 border rounded shadow">
+              <h2 className="text-lg font-semibold">{group.title}</h2>
+              <p className="text-sm text-gray-500">{group.category}</p>
+              <p>{group.description}</p>
             </div>
-          )}
+          ))}
+        </div>
+      </div>
 
-          {message && <p>{message}</p>}
-        </>
-      ) : (
-        <p>Please sign in to create groups.</p>
-      )}
+      {/* RIGHT: Create Group Form */}
+      <div className="w-full max-w-sm">
+        {session ? (
+          <>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="mb-4 bg-blue-600 text-white px-4 py-2 rounded w-full"
+            >
+              {showForm ? "Cancel" : "Create Group"}
+            </button>
+
+            {showForm && (
+              <div className="space-y-4">
+                <input
+                  className="w-full p-2 border rounded"
+                  placeholder="Group Title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+                <textarea
+                  className="w-full p-2 border rounded"
+                  placeholder="Group Description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+                <select
+                  className="w-full p-2 border rounded"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="General Discussion">General Discussion</option>
+                  <option value="Technology">Technology</option>
+                  <option value="Sports">Sports</option>
+                  <option value="Music">Music</option>
+                  <option value="Education">Education</option>
+                </select>
+                <button
+                  className="bg-green-600 text-white px-4 py-2 rounded w-full"
+                  onClick={handleCreateGroup}
+                >
+                  Submit
+                </button>
+              </div>
+            )}
+            {message && <p className="mt-4 text-green-600">{message}</p>}
+          </>
+        ) : (
+          <p className="text-gray-500">Please sign in to create groups.</p>
+        )}
+      </div>
     </div>
   );
 }
