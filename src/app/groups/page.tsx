@@ -2,12 +2,20 @@
 
 import { useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
+import Link from "next/link";
+
+interface Group {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+}
 
 export default function Page() {
   const { data: session } = useSession();
   const userId = session?.user?.id || "";
 
-  const [groups, setGroups] = useState([]);
+  const [groups, setGroups] = useState<Group[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -19,9 +27,13 @@ export default function Page() {
   }, []);
 
   const fetchGroups = async () => {
-    const res = await fetch("http://localhost:8080/api/groups");
-    const data = await res.json();
-    setGroups(data);
+    try {
+      const res = await fetch("http://localhost:8080/api/groups");
+      const data = await res.json();
+      setGroups(data);
+    } catch (err) {
+      console.error("Failed to fetch groups", err);
+    }
   };
 
   const handleCreateGroup = async () => {
@@ -51,7 +63,7 @@ export default function Page() {
       setTitle("");
       setDescription("");
       setCategory("General Discussion");
-      fetchGroups(); // Refresh list
+      fetchGroups(); // Refresh the group list
     } else {
       setMessage(data.error || "Something went wrong");
     }
@@ -62,12 +74,24 @@ export default function Page() {
       {/* LEFT: All Groups */}
       <div className="flex-1">
         <h1 className="text-2xl font-bold mb-4">Groups</h1>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {groups.map((group: any) => (
-            <div key={group.id} className="p-4 border rounded shadow">
-              <h2 className="text-lg font-semibold">{group.title}</h2>
-              <p className="text-sm text-gray-500">{group.category}</p>
-              <p>{group.description}</p>
+        <div className="space-y-4">
+          {groups.map((group) => (
+            <div
+              key={group.id}
+              className="flex justify-between items-start border rounded px-4 py-3 shadow-sm bg-white"
+            >
+              <div>
+                <h2 className="text-lg font-semibold">{group.title}</h2>
+                <p className="text-sm text-gray-500">{group.category}</p>
+                <p className="text-gray-700 mt-1">{group.description}</p>
+              </div>
+              <div className="ml-4 mt-1">
+                <Link href={`/groups/${group.id}`}>
+                  <button className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 text-sm">
+                    View
+                  </button>
+                </Link>
+              </div>
             </div>
           ))}
         </div>

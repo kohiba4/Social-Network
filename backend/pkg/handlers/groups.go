@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strconv"
 
 	db "social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
+
+	"github.com/gorilla/mux"
 )
 
 type CreateGroupRequest struct {
@@ -14,6 +17,44 @@ type CreateGroupRequest struct {
 	Description string `json:"description"`
 	CreatorID   int    `json:"creator_id"`
 	Category    string `json:"category"`
+}
+
+// GET /api/groups/{id}
+func GetGroupByIDHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	groupID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	group, err := models.GetGroupByID(db.DB, groupID)
+	if err != nil {
+		http.Error(w, "Group not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(group)
+}
+
+// GET /api/groups/{id}/posts
+func GetGroupPostsHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	groupID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	posts, err := models.GetPostsByGroupID(db.DB, groupID)
+	if err != nil {
+		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(posts)
 }
 
 // GetAllGroupsHandler handles GET requests for all groups

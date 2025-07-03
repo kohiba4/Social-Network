@@ -23,10 +23,13 @@ func main() {
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
-	
+
 	// Groups
 	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups", handlers.GetAllGroupsHandler).Methods("GET", "OPTIONS")
+	router.HandleFunc("/api/groups/{id}", handlers.GetGroupByIDHandler).Methods("GET")
+router.HandleFunc("/api/groups/{id}/posts", handlers.GetGroupPostsHandler).Methods("GET")
+
 
 
 	log.Printf("Server starting on port %s", serverPort)
