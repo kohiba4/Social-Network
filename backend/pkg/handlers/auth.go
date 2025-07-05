@@ -19,7 +19,8 @@ import (
 
 func saveFile(file io.Reader, filename string) (string, error) {
 	// Create the images directory if it doesn't exist
-	imagesDir := "pkg/db/images"
+	// imagesDir := "pkg/db/images"
+	imagesDir := "backend/pkg/db/images/"
 	if err := os.MkdirAll(imagesDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create images directory: %v", err)
 	}
@@ -73,6 +74,9 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	newUserPfp := strings.TrimPrefix(user.Pfp, "backend/pkg/db")
+
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"message": "Login successful",
@@ -82,6 +86,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
+			"pfp": newUserPfp,
 		},
 	})
 }

@@ -167,11 +167,11 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
                 />
                 <div className="flex gap-4">
                     <button type="button" onClick={() => setShowImageInput(!showImageInput)}>
-                        {showImageInput ? "Remove Image" : "Add Image"}
+                        {showImageInput ? "Remove Media" : "Add Media"}
                     </button>
-                    <button type="button" onClick={() => setShowVideoInput(!showVideoInput)}>
+                    {/* <button type="button" onClick={() => setShowVideoInput(!showVideoInput)}>
                         {showVideoInput ? "Remove Gif" : "Add Gif"}
-                    </button>
+                    </button> */}
                 </div>
                     {showImageInput && (
                         <input

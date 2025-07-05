@@ -11,6 +11,7 @@ const handler = NextAuth({
         token.email = user.user.email;
         token.firstName = user.user.firstName;
         token.lastName = user.user.lastName;
+        token.pfp = user.user.pfp || null; // Handle profile picture
       }
       return token;
     },
@@ -18,6 +19,7 @@ const handler = NextAuth({
       // Add custom fields to session
       if (session.user) {
         session.user.id = token.id;
+        session.user.pfp = (token.pfp as string) || null; // Handle profile picture
       }
       console.log("Session Info:", session);
       return session;

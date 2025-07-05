@@ -141,7 +141,10 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 			return nil, err
 		}
 		//strip the backend prefix from the image cuz we're serving it as /images/... only
-		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		log.Print("user pfp", user.ProfileImage)
+		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
+		log.Print("post image", post.Image)
 
 		// log.Print(user.ProfileImage)
 
@@ -158,7 +161,9 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 			return nil, err
 		}
 		//strip the backend prefix from the image cuz we're serving it as /images/... only
-		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
+
 
 		// log.Print(user.ProfileImage)
 
@@ -175,7 +180,9 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 			return nil, err
 		}
 		//strip the backend prefix from the image cuz we're serving it as /images/... only
-		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
+
 
 		// log.Print(user.ProfileImage)
 
@@ -217,7 +224,9 @@ func FetchComments(db *sql.DB, postId string) ([]models.PostComment, error) {
 		}
 
 		//strip the backend prefix from the image cuz we're serving it as /images/... only
-		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		comment.Media = strings.TrimPrefix(comment.Media, "backend/pkg/db")
+
 
 		comment.User = user
 		comments = append(comments, comment)

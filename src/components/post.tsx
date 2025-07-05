@@ -89,7 +89,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     }
   }, [showCommentInput, id])
 
-  console.log("http://localhost:8080"+user.profileImage)
+  console.log(user.profileImage)
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
       {/* User info section */}
@@ -99,7 +99,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
             <Image
               // hardcoded image, needs fixing
               // src="http://localhost:8080/images/1.gif"
-              src= {"http://localhost:8080"+user.profileImage}
+              src= {"http://localhost:8080/"+user.profileImage}
               alt={`${user.username}'s profile`}
               width={40}
               height={40}
@@ -131,11 +131,11 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
       {image && (
         <div className="mb-4 rounded-lg overflow-hidden">
           <Image
-            src={image || "/placeholder.svg"}
+            src={"http://localhost:8080/"+image }
             alt="Post image"
-            width={500}
-            height={300}
-            className="object-cover w-full"
+            width={250}
+            height={250}
+            className="object-cover "
           />
         </div>
       )}
@@ -238,7 +238,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                           <div className="h-8 w-8 rounded-full overflow-hidden flex-shrink-0">
                             {comment.user?.profileImage ? (
                               <Image
-                                src={"http://localhost:8080"+comment.user.profileImage || "/placeholder.svg"}
+                                src={"http://localhost:8080/"+comment.user.profileImage || "/placeholder.svg"}
                                 alt={`${comment.user.username}'s profile`}
                                 width={32}
                                 height={32}
@@ -275,7 +275,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                             {comment.media && (
                               <div className="mt-2">
                                 <Image
-                                  src={comment.media || "/placeholder.svg"}
+                                  src={"/placeholder.svg"}
                                   alt="Comment media"
                                   width={200}
                                   height={150}
