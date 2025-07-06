@@ -1,0 +1,9 @@
+- followers, following,posts count on user profile ✓
+- users profile list (not logged in) ✓
+- users profile list (while logged in)
+- turn current profile page into a reusable component
+- other users profile page (with follow button)
+
+- follow button pop up (not logged in)
+- follow button logic (logged in)
+-notifications

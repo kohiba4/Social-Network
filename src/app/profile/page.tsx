@@ -3,6 +3,7 @@ import { useSession } from "next-auth/react";
 import UserLogo from "@/app/ui/user-logo";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import UserProfileView from "@/components/ProfileComponent";
 import { UserCircleIcon, PencilIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import Image from "next/image";
 
@@ -16,6 +17,9 @@ interface ProfileData {
   pfp: string;
   isPrivate: boolean;
   createdAt: string;
+  followers: number;
+  following: number;
+    posts: number;
 }
 
 export default function Page() {
@@ -110,12 +114,22 @@ export default function Page() {
   const userAbout = profileData?.about || '';
   const username = profileData?.username || '';
   const joinDate = profileData?.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : '';
+  const following = profileData?.following || 0;
+  const followers = profileData?.followers || 0;
+  const posts = profileData?.posts || 0;
 
   // Get initials for fallback
   const getInitials = (name: string) => {
     if (!name) return '';
     return name.split(' ').map(n => n.charAt(0).toUpperCase()).join('').slice(0, 2);
   };
+
+  // return <UserProfileView
+  // profile={profileData}
+  // isOwnProfile={true}
+  // isUploading={isUploading}
+  // onUploadImage={handleImageUpload}
+  // onEditProfile={() => router.push('/profile/edit')}/>
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -204,11 +218,15 @@ export default function Page() {
                 <div className="text-gray-500">Profile Views</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg text-gray-900">892</div>
+                <div className="font-bold text-lg text-gray-900">{followers}</div>
+                <div className="text-gray-500">Followers</div>
+              </div>
+              <div className="text-center">
+                <div className="font-bold text-lg text-gray-900">{following}</div>
                 <div className="text-gray-500">Following</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg text-gray-900">1.2k</div>
+                <div className="font-bold text-lg text-gray-900">{posts}</div>
                 <div className="text-gray-500">Posts</div>
               </div>
             </div>

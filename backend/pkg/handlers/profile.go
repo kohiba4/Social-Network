@@ -18,22 +18,6 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// ProfileResponse represents profile data for API responses
-type ProfileResponse struct {
-	ID          int    `json:"id"`
-	Email       string `json:"email,omitempty"` // Only show to profile owner
-	FirstName   string `json:"firstName"`
-	LastName    string `json:"lastName"`
-	DateOfBirth string `json:"dateOfBirth,omitempty"` // Only show to profile owner
-	Pfp         string `json:"pfp"`
-	Username    string `json:"username"`
-	About       string `json:"about"`
-	IsPrivate   bool   `json:"isPrivate"`
-	IsFollowing bool   `json:"isFollowing,omitempty"` // For other users viewing
-	CanView     bool   `json:"canView"`
-	CreatedAt   string `json:"createdAt"`
-}
-
 // GetProfileHandler handles GET /profile/{id}
 func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -47,8 +31,20 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get current user ID from session
-	currentUserID := r.Context().Value("userID").(int)
+
+
+	// Get current user ID from session cookie
+	var currentUserID int
+	cookie, err := r.Cookie("session_id")
+	if err == nil && cookie.Value != "" {
+		currentUserID, err = GetUserIDFromSession(cookie.Value)
+		if err != nil {
+			log.Printf("Invalid session: %v", err)
+			currentUserID = 0 // Anonymous user
+		}
+	} else {
+		currentUserID = 0 // Anonymous user
+	}
 
 	// Get profile from database
 	profile, err := getUserProfile(profileID)
@@ -65,8 +61,34 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Check if current user can view this profile
 	canView, isFollowing := checkProfileAccess(currentUserID, profileID, profile.IsPrivate)
 
+	// Get followers and following counts using existing functions
+	var followersCount, followingCount int
+
+		followers, err := getFollowersList(profileID)
+		if err != nil {
+			log.Printf("Error getting followers: %v", err)
+			followersCount = 0
+		} else {
+			followersCount = len(followers)
+		}
+
+		following, err := getFollowingList(profileID)
+		if err != nil {
+			log.Printf("Error getting following: %v", err)
+			followingCount = 0
+		} else {
+			followingCount = len(following)
+		}
+
+	var postsCount int
+		postsCount, err = getPostsCount(profileID)
+		if err != nil {
+			log.Printf("Error getting posts count: %v", err)
+			postsCount = 0
+		}
+
 	// Build response based on privacy and access rights
-	response := ProfileResponse{
+	response := models.ProfileResponse{
 		ID:          profile.ID,
 		FirstName:   profile.FirstName,
 		LastName:    profile.LastName,
@@ -77,6 +99,9 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		IsFollowing: isFollowing,
 		CanView:     canView,
 		CreatedAt:   profile.CreatedAt,
+		Followers:   followersCount,
+		Following:   followingCount,
+		Posts:      postsCount,
 	}
 
 	// Add sensitive info only if it's the user's own profile
@@ -87,13 +112,16 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 
 	// If can't view private profile, return limited info
 	if !canView && profile.IsPrivate {
-		response = ProfileResponse{
+		response = models.ProfileResponse{
 			ID:        profile.ID,
 			FirstName: profile.FirstName,
 			LastName:  profile.LastName,
 			Pfp:       profile.Pfp,
 			IsPrivate: true,
 			CanView:   false,
+			Followers: followersCount,
+			Following: followingCount,
+			Posts:     postsCount,
 		}
 	}
 
@@ -483,6 +511,19 @@ func getFollowingList(userID int) ([]map[string]interface{}, error) {
 	return following, nil
 }
 
+func getPostsCount(userID int) (int, error) {
+	db := sqlite.DB
+
+	query := `SELECT COUNT(*) FROM posts WHERE user_id = ?`
+	var count int
+	err := db.QueryRow(query, userID).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
 func updatePrivacySetting(userID int, isPrivate bool) error {
 	db := sqlite.DB
 
@@ -501,4 +542,88 @@ func isValidImageType(filename string) bool {
 		}
 	}
 	return false
+}
+
+// ListProfilesHandler returns all users as Profiles except the current user
+func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
+    // Get current user ID from session cookie
+    var currentUserID int
+    
+    // Try to get session from cookie - but don't fail if there's no session
+    cookie, err := r.Cookie("session_id")
+    if err == nil && cookie.Value != "" {
+        // Use existing ValidateSession function
+        userID, err := ValidateSession(cookie.Value)
+        if err != nil {
+            log.Printf("Invalid session: %v", err)
+            currentUserID = 0 // Set to 0 if invalid, will show all users
+        } else {
+            currentUserID = userID
+        }
+    } else {
+        log.Printf("No session cookie found - showing all users")
+        currentUserID = 0 // No session = anonymous user, show all users
+    }
+
+    // Build query to exclude current user (only if logged in)
+    var query string
+    var args []interface{}
+    
+    if currentUserID > 0 {
+        log.Printf("Logged in user %d - excluding from results", currentUserID)
+        query = `
+            SELECT 
+                id, 
+                username, 
+                firstName || ' ' || lastName AS name, 
+                about,
+                profile_picture,
+                is_private 
+            FROM users 
+            WHERE id != ?
+            ORDER BY firstName, lastName
+        `
+        args = []interface{}{currentUserID}
+    } else {
+        log.Printf("Anonymous user - showing all users")
+        query = `
+            SELECT 
+                id, 
+                username, 
+                firstName || ' ' || lastName AS name, 
+                about,
+                profile_picture,
+                is_private 
+            FROM users
+            ORDER BY firstName, lastName
+        `
+        args = []interface{}{}
+    }
+
+    rows, err := sqlite.DB.Query(query, args...)
+    if err != nil {
+        log.Printf("Failed to query users: %v", err)
+        http.Error(w, "failed to query users", http.StatusInternalServerError)
+        return
+    }
+    defer rows.Close()
+
+    var profiles []models.Profiles
+    for rows.Next() {
+        var p models.Profiles
+        if err := rows.Scan(&p.ID, &p.Username, &p.Name, &p.About, &p.Pfp, &p.IsPrivate); err != nil {
+            log.Printf("Failed to scan user: %v", err)
+            http.Error(w, "failed to scan user", http.StatusInternalServerError)
+            return
+        }
+        // Clean up the profile picture path
+        if p.Pfp != "" {
+            p.Pfp = filepath.Base(p.Pfp)
+        }
+        profiles = append(profiles, p)
+    }
+    
+    w.Header().Set("Content-Type", "application/json")
+    log.Printf("Returning %d profiles (current user ID: %d)", len(profiles), currentUserID)
+    json.NewEncoder(w).Encode(profiles)
 }

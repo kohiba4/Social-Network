@@ -33,6 +33,11 @@ export default function NavLinks() {
       href: "/notifications",
       icon: BellAlertIcon,
     },
+    {
+      name: "Users",
+      href: "/users",
+      icon: UserIcon,
+    },
   ];
 
   return (
