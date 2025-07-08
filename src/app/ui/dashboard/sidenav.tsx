@@ -7,7 +7,7 @@ import { PowerIcon } from "@heroicons/react/24/outline";
 export default function SideNav() {
   const { data: session } = useSession();
   return (
-    <div className="flex h-full flex-col px-3 py-4 md:px-2">
+    <div className="flex h-full flex-col px-3 py-4 md:px-2.5">
       <Link
         className="mb-2 flex h-10 justify-start rounded-md bg-white p-1 md:h-[48px]"
         href={`/profile`}

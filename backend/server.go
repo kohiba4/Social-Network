@@ -29,7 +29,7 @@ func main() {
 	router.HandleFunc("/api/login", handlers.LoginHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/register", handlers.RegisterHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
-	
+
 	// Temporarily make profile routes public for testing
 	router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")

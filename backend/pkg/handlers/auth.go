@@ -95,6 +95,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
+			"pfp":       user.Pfp,
 		},
 	})
 }

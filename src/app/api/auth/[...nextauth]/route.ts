@@ -2,6 +2,8 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 const handler = NextAuth({
+  secret: process.env.NEXTAUTH_SECRET,
+  
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
@@ -11,6 +13,7 @@ const handler = NextAuth({
         token.email = user.user.email;
         token.firstName = user.user.firstName;
         token.lastName = user.user.lastName;
+        token.image = user.user.pfp || undefined;
       }
       return token;
     },
@@ -18,6 +21,7 @@ const handler = NextAuth({
       // Add custom fields to session
       if (session.user) {
         session.user.id = token.id;
+        session.user.image = token.image;
       }
       console.log("Session Info:", session);
       return session;

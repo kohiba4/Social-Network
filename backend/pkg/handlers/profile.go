@@ -107,12 +107,12 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Get current user ID from query parameter or header (temporary for testing)
 	var userID int
 	var err error
-	
+
 	userIDStr := r.URL.Query().Get("userId")
 	if userIDStr == "" {
 		userIDStr = r.Header.Get("X-User-ID")
 	}
-	
+
 	if userIDStr != "" {
 		userID, err = strconv.Atoi(userIDStr)
 		if err != nil {

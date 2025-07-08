@@ -18,6 +18,8 @@ declare module "next-auth" {
       email: string;
       firstName: string;
       lastName: string;
+      pfp?: string;
+      avatar?: string;
     };
     message: string;
   }
@@ -26,5 +28,6 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
+    image?: string;
   }
 }
