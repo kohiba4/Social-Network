@@ -49,25 +49,12 @@ export type followers = {
     }
 }
 
-export async function fetchPosts(): Promise<Post[]> {
-    try {
-        const response = await axios.get<Post[]>('/api/posts');
-        if (response.status !== 200) {
-            throw new Error(`Error fetching posts: ${response.statusText}`);
-        }
-        return response.data;
-    } catch (error) {
-        console.error('Error fetching posts:', error);
-        throw new Error('Failed to fetch posts. Please try again later.');
-    }
-}
-
 export async function fetchUserPosts(userId: string): Promise<Post[]> {
     try {
         //had to move it to a diff file cuz can't have two different dynamic segments in the same parent file
         //src/app/api/posts/[postId]/comments/route.ts
         //src/app/api/posts/[userId]/followers/route.ts
-
+        console.log("Fetching posts for userId fetchUserPosts func:", userId);
         const response = await axios.get<Post[]>(`/api/user/${userId}/postFetch`);
         if (response.status !== 200) {
             throw new Error(`Error fetching posts: ${response.statusText}`);
@@ -94,7 +81,7 @@ export async function fetchPostLikes(): Promise<PostLikes[]> {
 
 export async function createPost(formData: FormData): Promise<void> {
     // log the data being sent for debugging
-    // console.log('Creating post with data:', Object.fromEntries(formData.entries()));
+    console.log('Creating post with data:', Object.fromEntries(formData.entries()));
     
     try {
         const response = await axios.post('/api/posts', formData, {
@@ -114,7 +101,7 @@ export async function createPost(formData: FormData): Promise<void> {
 export async function createComment(formData: FormData): Promise<void> {
     console.log('Creating comment with data:', Object.fromEntries(formData.entries()));
     try {
-        const response = await axios.post('/api/posts/comments', formData, {
+        const response = await axios.post('/api/posts/${postId}/comments', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
             },

@@ -169,9 +169,6 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
                     <button type="button" onClick={() => setShowImageInput(!showImageInput)}>
                         {showImageInput ? "Remove Media" : "Add Media"}
                     </button>
-                    {/* <button type="button" onClick={() => setShowVideoInput(!showVideoInput)}>
-                        {showVideoInput ? "Remove Gif" : "Add Gif"}
-                    </button> */}
                 </div>
                     {showImageInput && (
                         <input
@@ -180,19 +177,6 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
                             onChange={(e) => {
                                 if (e.target.files && e.target.files[0]) {
                                     setPostPhoto(e.target.files[0]);
-                                }
-                            }}
-                            className="border p-2 rounded-xl w-full"
-                        />
-                    )}
-                    {showVideoInput && (
-                        <input
-                            type="file"
-                            //this will accept gif files
-                            accept="image/gif"
-                            onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                    setPostVideo(e.target.files[0]);
                                 }
                             }}
                             className="border p-2 rounded-xl w-full"

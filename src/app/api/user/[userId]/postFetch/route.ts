@@ -5,7 +5,7 @@ import axios from 'axios';
 export async function GET(req: NextRequest, context: { params: Promise<{ userId: string }> }) {
   const params = await context.params
   const userId = params.userId
-  
+  console.log("Fetching posts for userId in the route.ts:", userId);
     try {
         const response = await axios.get(`http://localhost:8080/api/posts/${userId}/postFetch`);
         return NextResponse.json(response.data);

@@ -25,11 +25,10 @@ func CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 		UserID:    r.FormValue("userId"),
 		PostID:    r.FormValue("postId"),
 		Content:   r.FormValue("text"),
-		Media:     r.FormValue("media"),
 		CreatedAt: time.Now(),
 	}
 
-	file, header, err := r.FormFile("mediaFile")
+	file, header, err := r.FormFile("media")
 	if err != nil && err != http.ErrMissingFile {
 		http.Error(w, "Error processing file upload", http.StatusBadRequest)
 		log.Printf("File upload error: %v", err)

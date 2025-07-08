@@ -19,11 +19,13 @@ import (
 
 func saveFile(file io.Reader, filename string) (string, error) {
 	// Create the images directory if it doesn't exist
-	// imagesDir := "pkg/db/images"
-	imagesDir := "backend/pkg/db/images/"
+	imagesDir := "pkg/db/images" //store it here (relative to backend/ directory)
 	if err := os.MkdirAll(imagesDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create images directory: %v", err)
 	}
+
+	//path im storing in the db then in the fetch func im trimming the backend/pkg/db
+	dbPath := "backend/pkg/db/images/"
 
 	// Generate unique filename
 	ext := strings.ToLower(path.Ext(filename))
@@ -46,7 +48,8 @@ func saveFile(file io.Reader, filename string) (string, error) {
 		return "", fmt.Errorf("failed to write file: %v", err)
 	}
 
-	return filepath, nil
+	// Return the path that should be stored in database (with backend/ prefix for frontend access)
+	return path.Join(dbPath, newFilename), nil
 }
 
 func LoginHandler(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +79,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	newUserPfp := strings.TrimPrefix(user.Pfp, "backend/pkg/db")
 
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"message": "Login successful",
@@ -86,7 +88,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
-			"pfp": newUserPfp,
+			"pfp":       newUserPfp,
 		},
 	})
 }

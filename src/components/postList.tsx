@@ -4,6 +4,7 @@ import React from 'react';
 import Post from './post';
 import { type Post as PostType } from '@/lib/api';
 import { Skeleton, SVGSkeleton } from '@/app/ui/dashboard/skeleton';
+import { post } from 'axios';
 
 type PostListProps = {
     posts: PostType[];
@@ -80,6 +81,7 @@ export default function PostList({ posts, isLoading, error, likesMap }: PostList
     }
 
     return (
+        
         <div className="relative">
             <div className="space-y-4 w-200 self-center mx-auto">
                 {posts.map((post) => (

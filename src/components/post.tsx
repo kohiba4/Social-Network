@@ -21,6 +21,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
   const [media, setMedia] = useState<File | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [isLoadingComments, setIsLoadingComments] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     setLikeCount(initialLikes || 0)
@@ -52,11 +53,20 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     if (media) {
       formData.append("media", media)
     }
+    if (!userId){
+      setError("You have to login to submit a comment")
+      return;
+    }
+    if (!commentText.trim()){
+      setError("Cannot submit an empty comment")
+      return;
+    }
 
     try {
       await createComment(formData)
 
       setCommentText("")
+      setError('')
       setMedia(null)
       setShowCommentInput(false)
 
@@ -89,7 +99,8 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     }
   }, [showCommentInput, id])
 
-  console.log(user.profileImage)
+  console.log("post image url ", image)
+  console.log("user pfp", user.profileImage)
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4">
       {/* User info section */}
@@ -99,7 +110,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
             <Image
               // hardcoded image, needs fixing
               // src="http://localhost:8080/images/1.gif"
-              src= {"http://localhost:8080/"+user.profileImage}
+              src= {"http://localhost:8080"+user.profileImage}
               alt={`${user.username}'s profile`}
               width={40}
               height={40}
@@ -131,7 +142,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
       {image && (
         <div className="mb-4 rounded-lg overflow-hidden">
           <Image
-            src={"http://localhost:8080/"+image }
+            src={"http://localhost:8080"+image }
             alt="Post image"
             width={250}
             height={250}
@@ -176,50 +187,44 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
             {showCommentInput ? "Hide Comments" : "Comments"}
             <ChatBubbleLeftEllipsisIcon className="inline h-5 w-5 ml-1" />
           </button>
-        </form>
-        <button className="hover:text-blue-500 transition-colors">
-          <ShareIcon className="inline h-5 w-5 ml-1" />
-        </button>
-      </div>
-          <div>
-            {showCommentInput && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowMediaInput(!showMediaInput)}
-                  className="hover:text-blue-500 transition-colors pb-2"
-                >
-                  {showMediaInput ? "Hide Media" : "Add Media"}
-                </button>
-                {showMediaInput && (
-                  <div className="mt-2 pb-4">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          setMedia(e.target.files[0])
-                          console.log("Media file selected:", e.target.files[0])
-                        }
-                      }}
-                      className="border p-2 rounded-lg w-full"
-                    />
-                  </div>
-                )}
-                <input
-                  type="text"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Write a comment..."
-                  className="border p-2 rounded-lg w-full"
-                />
+          {showCommentInput && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => setShowMediaInput(!showMediaInput)}
+                className="hover:text-blue-500 transition-colors pb-2"
+              >
+                {showMediaInput ? "Hide Media" : "Add Media"}
+              </button>
+              {showMediaInput && (
+                <div className="mt-2 pb-4">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        setMedia(e.target.files[0])
+                        console.log("Media file selected:", e.target.files[0])
+                      }
+                    }}
+                    className="border p-2 rounded-lg w-full"
+                  />
+                </div>
+              )}
+              <input
+                type="text"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Write a comment..."
+                className="border p-2 rounded-lg w-full"
+              />
+              {error && <p className="text-red-500">{error}</p>}
+              <button type="submit" className="mt-2 bg-blue-500 text-white px-4 py-2 rounded-lg">
+                Submit Comment
+              </button>
 
-                <button type="submit" className="mt-2 bg-blue-500 text-white px-4 py-2 rounded-lg">
-                  Submit Comment
-                </button>
-
-                {/* Comments Display Section */}
-                <div className="mt-4 border-t pt-4">
+              {/* Comments Display Section */}
+              <div className="mt-4 border-t pt-4">
                   {isLoadingComments ? (
                     <div className="flex justify-center py-4">
                       <div className="text-gray-500 dark:text-gray-400">Loading comments...</div>
@@ -275,7 +280,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                             {comment.media && (
                               <div className="mt-2">
                                 <Image
-                                  src={"/placeholder.svg"}
+                                  src={"http://localhost:8080/"+ comment.media || "/placeholder.svg"}
                                   alt="Comment media"
                                   width={200}
                                   height={150}
@@ -294,8 +299,12 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                   )}
                 </div>
               </div>
-            )}
-          </div>
+          )}
+        </form>
+        <button className="hover:text-blue-500 transition-colors">
+          <ShareIcon className="inline h-5 w-5 ml-1" />
+        </button>
+      </div>
     </div>
   )
 }
