@@ -37,6 +37,7 @@ export default function GroupPage() {
   const [members, setMembers] = useState<
     { id: number; username: string; role: string }[]
   >([]);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     if (groupId) {
@@ -98,20 +99,20 @@ export default function GroupPage() {
         ← Back to All Groups
       </button>
 
-      {/* Group Info */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold">{group.title}</h1>
-        <p className="text-gray-500">{group.category}</p>
-        <p className="mt-2 text-lg">{group.description}</p>
+      {/* Group Info and Button Container */}
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">{group.title}</h1>
+          <p className="text-gray-500">{group.category}</p>
+          <p className="mt-2 text-lg">{group.description}</p>
+        </div>
+        <button
+          onClick={() => setShowMembersModal(true)}
+          className="ml-4 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
+        >
+          View & Invite Members
+        </button>
       </div>
-
-      {/* View & Invite Members Button */}
-      <button
-        onClick={() => setShowMembersModal(true)}
-        className="mb-6 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
-      >
-        View & Invite Members
-      </button>
 
       {/* Group Posts */}
       <div>
@@ -148,8 +149,19 @@ export default function GroupPage() {
       {/* Group Members Modal */}
       {showMembersModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded shadow-lg w-full max-w-md">
+          <div className="bg-white p-6 rounded shadow-lg w-full max-w-md max-h-[80vh] overflow-auto">
             <h2 className="text-xl font-semibold mb-4">Group Members</h2>
+
+            {/* Search bar for inviting users */}
+            <input
+              type="text"
+              placeholder="Search users to invite..."
+              className="w-full mb-4 p-2 border rounded"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+
+            {/* Members list */}
             <ul className="space-y-2 max-h-60 overflow-y-auto">
               {members.map((member) => (
                 <li key={member.id} className="text-gray-800">
@@ -162,13 +174,16 @@ export default function GroupPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 text-right">
+
+            <div className="mt-6 flex justify-between">
               <button
                 onClick={() => setShowMembersModal(false)}
                 className="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded"
               >
                 Close
               </button>
+
+              {/* Invite button will come here later */}
             </div>
           </div>
         </div>
