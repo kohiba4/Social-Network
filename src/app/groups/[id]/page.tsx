@@ -33,13 +33,28 @@ export default function GroupPage() {
   const [group, setGroup] = useState<Group | null>(null);
   const [posts, setPosts] = useState<GroupPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [members, setMembers] = useState<GroupMember[]>([]);
+  const [showMembersModal, setShowMembersModal] = useState(false);
+  const [members, setMembers] = useState<
+    { id: number; username: string; role: string }[]
+  >([]);
 
   useEffect(() => {
     if (groupId) {
       fetchGroupData(groupId);
+      fetchGroupMembers(groupId);
     }
   }, [groupId]);
+
+  const fetchGroupMembers = async (id: string) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/groups/${id}/members`);
+      if (!res.ok) throw new Error("Failed to fetch members");
+      const data = await res.json();
+      setMembers(data);
+    } catch (err) {
+      console.error("Error fetching members:", err);
+    }
+  };
 
   const fetchGroupData = async (id: string) => {
     try {
@@ -90,22 +105,13 @@ export default function GroupPage() {
         <p className="mt-2 text-lg">{group.description}</p>
       </div>
 
-      {/* Group Members */}
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold mb-2">Members</h2>
-        <ul className="space-y-1">
-          {members.map((member) => (
-            <li key={member.id} className="text-gray-700">
-              {member.username}
-              {member.role === "creator" && (
-                <span className="ml-2 px-2 py-0.5 bg-yellow-200 text-yellow-800 text-xs rounded">
-                  Admin
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* View & Invite Members Button */}
+      <button
+        onClick={() => setShowMembersModal(true)}
+        className="mb-6 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
+      >
+        View & Invite Members
+      </button>
 
       {/* Group Posts */}
       <div>
@@ -138,6 +144,35 @@ export default function GroupPage() {
           ))
         )}
       </div>
+
+      {/* Group Members Modal */}
+      {showMembersModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded shadow-lg w-full max-w-md">
+            <h2 className="text-xl font-semibold mb-4">Group Members</h2>
+            <ul className="space-y-2 max-h-60 overflow-y-auto">
+              {members.map((member) => (
+                <li key={member.id} className="text-gray-800">
+                  {member.username}
+                  {member.role === "creator" && (
+                    <span className="ml-2 px-2 py-0.5 bg-yellow-200 text-yellow-800 text-xs rounded">
+                      Admin
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 text-right">
+              <button
+                onClick={() => setShowMembersModal(false)}
+                className="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
