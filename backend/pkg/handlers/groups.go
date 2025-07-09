@@ -97,3 +97,38 @@ func CreateGroupHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(group)
 }
+
+func GetGroupMembersHandler(w http.ResponseWriter, r *http.Request) {
+	groupID := mux.Vars(r)["id"]
+
+	rows, err := db.DB.Query(`
+		SELECT users.id, users.username, group_members.role
+		FROM group_members
+		JOIN users ON group_members.user_id = users.id
+		WHERE group_members.group_id = ?
+	`, groupID)
+	if err != nil {
+		http.Error(w, "Failed to query group members", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	type Member struct {
+		ID       int    `json:"id"`
+		Username string `json:"username"`
+		Role     string `json:"role"`
+	}
+
+	var members []Member
+	for rows.Next() {
+		var m Member
+		if err := rows.Scan(&m.ID, &m.Username, &m.Role); err != nil {
+			http.Error(w, "Failed to scan member", http.StatusInternalServerError)
+			return
+		}
+		members = append(members, m)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(members)
+}

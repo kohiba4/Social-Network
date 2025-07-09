@@ -19,6 +19,12 @@ interface GroupPost {
   created_at: string;
 }
 
+interface GroupMember {
+  id: number;
+  username: string;
+  role: string;
+}
+
 export default function GroupPage() {
   const params = useParams();
   const groupId = params?.id as string;
@@ -27,6 +33,7 @@ export default function GroupPage() {
   const [group, setGroup] = useState<Group | null>(null);
   const [posts, setPosts] = useState<GroupPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [members, setMembers] = useState<GroupMember[]>([]);
 
   useEffect(() => {
     if (groupId) {
@@ -36,24 +43,28 @@ export default function GroupPage() {
 
   const fetchGroupData = async (id: string) => {
     try {
-      const [groupRes, postsRes] = await Promise.all([
+      const [groupRes, postsRes, membersRes] = await Promise.all([
         fetch(`http://localhost:8080/api/groups/${id}`),
         fetch(`http://localhost:8080/api/groups/${id}/posts`),
+        fetch(`http://localhost:8080/api/groups/${id}/members`),
       ]);
 
-      if (!groupRes.ok || !postsRes.ok) {
-        throw new Error("Failed to fetch group or posts");
+      if (!groupRes.ok || !postsRes.ok || !membersRes.ok) {
+        throw new Error("Failed to fetch group, posts, or members");
       }
 
       const groupData = await groupRes.json();
       const postData = await postsRes.json();
+      const membersData = await membersRes.json();
 
       setGroup(groupData);
       setPosts(Array.isArray(postData) ? postData : []);
+      setMembers(Array.isArray(membersData) ? membersData : []);
     } catch (error) {
       console.error("Error fetching group data:", error);
       setGroup(null);
       setPosts([]);
+      setMembers([]);
     } finally {
       setLoading(false);
     }
@@ -77,6 +88,23 @@ export default function GroupPage() {
         <h1 className="text-3xl font-bold">{group.title}</h1>
         <p className="text-gray-500">{group.category}</p>
         <p className="mt-2 text-lg">{group.description}</p>
+      </div>
+
+      {/* Group Members */}
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold mb-2">Members</h2>
+        <ul className="space-y-1">
+          {members.map((member) => (
+            <li key={member.id} className="text-gray-700">
+              {member.username}
+              {member.role === "creator" && (
+                <span className="ml-2 px-2 py-0.5 bg-yellow-200 text-yellow-800 text-xs rounded">
+                  Admin
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Group Posts */}
