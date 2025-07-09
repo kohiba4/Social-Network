@@ -186,10 +186,8 @@ export default function Page() {
             {/* Main Content */}
             <div className="flex-1 min-w-0">
               {/* Profile Header */}
-              <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-6 border border-gray-100 -mt-20 backdrop-blur-sm">
-                <div className="px-4 sm:px-6 lg:px-8 pb-6 pt-24 relative">
-                  {/* Decorative elements */}
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
+              <div className="">
+                <div className="px-4 sm:px-6 lg:px-8 pb-6 pt-40 relative">
                   {/* Avatar and Edit Button */}
                   <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-32 sm:-mt-36 mb-6 gap-4">                  <div className="avatar-container avatar-glow relative flex-shrink-0">
                     {userImage ? (
@@ -214,7 +212,7 @@ export default function Page() {
                       </div>
 
                       {/* Upload Button */}
-                      <label className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 bg-blue-500 hover:bg-blue-600 text-white p-2 sm:p-3 rounded-full cursor-pointer shadow-lg transition-all duration-200 hover:scale-110">
+                      {/* <label className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 bg-blue-500 hover:bg-blue-600 text-white p-2 sm:p-3 rounded-full cursor-pointer shadow-lg transition-all duration-200 hover:scale-110">
                         <PhotoIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                         <input
                           type="file"
@@ -223,7 +221,7 @@ export default function Page() {
                           disabled={isUploading}
                           className="hidden"
                         />
-                      </label>
+                      </label> */}
                       
                       {isUploading && (
                         <div className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
@@ -235,7 +233,7 @@ export default function Page() {
                     {/* Edit Profile Button */}
                     <button 
                       onClick={() => router.push('/profile/edit')}
-                      className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 font-medium text-sm sm:text-base"
+                      className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-black rounded-full hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 font-medium text-sm sm:text-base"
                     >
                       <PencilIcon className="w-4 h-4" />
                       <span>Edit Profile</span>
@@ -247,14 +245,6 @@ export default function Page() {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-4">
                       <div className="flex items-center gap-3">
                         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text">{userName}</h1>
-                        <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-3 py-1 rounded-full text-xs sm:text-sm font-semibold shadow-lg badge-float">
-                          PRO
-                        </div>
-                        <div className="w-6 h-6 text-green-500">
-                          <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                          </svg>
-                        </div>
                       </div>
                     </div>
                     {username && (
@@ -262,9 +252,9 @@ export default function Page() {
                     )}
                     <div className="flex items-center text-gray-500 mb-4">
                       <MapPinIcon className="w-4 h-4 sm:w-5 sm:h-5 mr-2 text-gray-400" />
-                      <span className="text-sm sm:text-base">San Francisco, CA</span>
+                      {/* <span className="text-sm sm:text-base">San Francisco, CA</span> */}
                       <span className="mx-2 text-gray-300">•</span>
-                      <span className="text-sm sm:text-base">Joined {joinDate || 'January 2024'}</span>
+                      {/* <span className="text-sm sm:text-base">Joined {joinDate || 'January 2024'}</span> */}
                     </div>
                     {userAbout && (
                       <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-4 mb-4">
