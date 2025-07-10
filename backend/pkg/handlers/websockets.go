@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
-
+	"social-network/backend/pkg/db/sqlite"
+	"social-network/backend/pkg/models"
 	"github.com/gorilla/websocket"
 )
 
@@ -81,6 +82,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 
 		msgStr := Message{msg.Sender, msg.Receiver, msg.Content, msg.MsgDate, msg.MsgType}
 
+
 		fmt.Println("Received:", string(msg.Content))
 		// if msg.MsgType == "chat" {
 		// 	if err = model.AddMessage(clientUUID, msg.Receiver, msg.Content, msg.MsgDate); err != nil {
@@ -89,7 +91,22 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 		// 	}
 		// }
 
+		chatMessage := &models.Chat{
+			Sender:  msg.Sender,
+			Receiver: msg.Receiver,
+			Content:  msg.Content,
+			MsgDate:  msg.MsgDate,
+		}
+
+		// Insert the chat into the database
+		if err := models.CreateChat(sqlite.DB, *chatMessage); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: " + err.Error())
+			fmt.Printf("Chat creation error: %v", err)
+			return
+		}
 		broadcast <- msgStr
+
+		
 	}
 
 }
