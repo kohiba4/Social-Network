@@ -24,6 +24,7 @@ func main() {
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 	router.HandleFunc("/api/postFetch", handlers.FetchPostsHandler)
 	router.HandleFunc("/api/usersList", handlers.UsersListHandler)
+	router.HandleFunc("/api/chatMessages", handlers.ChatBoxHandler)
 	router.HandleFunc("/ws", handlers.HandleConnections)
 
 	go handlers.HandleMessages()

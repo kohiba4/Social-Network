@@ -8,12 +8,44 @@ interface ChatBoxProps {
   selectedUser: User;
 }
 
-import { use, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function ChatBox({ selectedUser }: ChatBoxProps) {
   const [chatInput, setChatInput] = useState('');
+  const [error, setError] = useState('');
   const { socket, messages, setMessages } = useWebSocket()!;
   const { data: session } = useSession();
+
+    useEffect(() => {
+        async function fetchChatMessages() {
+          if (!session?.user?.id) return;
+    
+          console.log(session?.user?.id)
+    
+          try {
+            const res = await fetch('http://localhost:8080/api/chatMessages', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ senderID: session.user.id, receiverID: selectedUser.id }),
+            });
+    
+            if (res.ok) {
+              const data = await res.json();
+              setMessages(data);
+            } else {
+              const data = await res.json();
+              setError('Fetching chat messages failed');
+            }
+          } catch (error) {
+            console.error('Error:', error);
+            setError('Failed to connect to the server. Please try again.');
+          }
+        }
+    
+        fetchChatMessages();
+      }, [session]);
 
   // Filter and map messages for this chat
     const chatMessages = messages
