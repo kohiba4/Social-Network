@@ -185,7 +185,7 @@ export default function Page() {
                         isSearchable={false}
                     />
                 </div>
-                {/* <div>
+                <div>
                     <label className="block mb-2">Post Visibility</label>
                    <select onChange={(e) => setPostVisibility(e.target.value)} value={postVisibility} className="border p-2 rounded w-full bg-black">
                         <option value="public">Public</option>
@@ -193,7 +193,7 @@ export default function Page() {
                         will have a nested option/checkbox which will pull all followers and lets the user choose, we can use the react-select lib
                         <option value="private">Private</option>
                    </select>
-                </div> */}
+                </div>
 
                 {/* should this be one input? cuz both are of image types? */}
                 {error && <p className="text-red-500">{error}</p>}

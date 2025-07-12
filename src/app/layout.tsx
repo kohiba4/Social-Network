@@ -10,17 +10,19 @@ interface Props {
   session: Session | null;
 }
 
-export default function RootLayout({ children, session }: Props ) {
+export default function RootLayout({ children, session }: Props) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
       <body suppressHydrationWarning={true}>
         <SessionProvider session={session}>
-        <div className="flex h-screen flex-col md:flex-row md:overflow-hidden">
-          <div className="w-full flex-none md:w-64">
-            <SideNav />
+          <div className="flex h-screen flex-col md:flex-row md:overflow-hidden">
+            <div className="w-full flex-none md:w-64">
+              <SideNav />
+            </div>
+            <div className="flex-grow p-6 md:overflow-y-auto md:p-0">
+              {children}
+            </div>
           </div>
-          <div className="flex-grow p-6 md:overflow-y-auto md:p-0">{children}</div>
-        </div>
         </SessionProvider>
       </body>
     </html>
