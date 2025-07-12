@@ -87,6 +87,13 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 			postsCount = 0
 		}
 
+		var posts []models.Post
+		posts, err = getPosts(profileID)
+		if err != nil {
+			log.Printf("Error getting posts: %v", err)
+			posts = nil
+		}
+
 	// Build response based on privacy and access rights
 	response := models.ProfileResponse{
 		ID:          profile.ID,
@@ -101,7 +108,8 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		CreatedAt:   profile.CreatedAt,
 		Followers:   followersCount,
 		Following:   followingCount,
-		Posts:      postsCount,
+		Posts:     posts,
+		PostsCount: postsCount,
 	}
 
 	// Add sensitive info only if it's the user's own profile
@@ -121,7 +129,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 			CanView:   false,
 			Followers: followersCount,
 			Following: followingCount,
-			Posts:     postsCount,
+			PostsCount: postsCount,
 		}
 	}
 
@@ -355,7 +363,7 @@ func getUserProfile(userID int) (*models.User, error) {
 	db := sqlite.DB
 
 	query := `
-        SELECT id, email, firstName, lastName, dob, profile_picture, username, about, is_private, createdAt
+        SELECT id, email, firstName, lastName, dob, profile_picture, username, about, is_private, created_at
         FROM users WHERE id = ?`
 
 	var user models.User
@@ -437,7 +445,7 @@ func getFollowersList(userID int) ([]map[string]interface{}, error) {
 	db := sqlite.DB
 
 	query := `
-        SELECT u.id, u.firstName, u.lastName, u.avatar, u.nickname
+        SELECT u.id, u.firstName, u.lastName, u.profile_picture, u.username
         FROM users u
         JOIN followers f ON u.id = f.follower_id
         WHERE f.following_id = ? AND f.status = 'accepted'
@@ -452,9 +460,9 @@ func getFollowersList(userID int) ([]map[string]interface{}, error) {
 	var followers []map[string]interface{}
 	for rows.Next() {
 		var id int
-		var firstName, lastName, avatar, nickname sql.NullString
+		var firstName, lastName, avatar, username sql.NullString
 
-		err := rows.Scan(&id, &firstName, &lastName, &avatar, &nickname)
+		err := rows.Scan(&id, &firstName, &lastName, &avatar, &username)
 		if err != nil {
 			return nil, err
 		}
@@ -464,7 +472,7 @@ func getFollowersList(userID int) ([]map[string]interface{}, error) {
 			"firstName": firstName.String,
 			"lastName":  lastName.String,
 			"avatar":    avatar.String,
-			"nickname":  nickname.String,
+			"username":  username.String,
 		}
 		followers = append(followers, follower)
 	}
@@ -476,7 +484,7 @@ func getFollowingList(userID int) ([]map[string]interface{}, error) {
 	db := sqlite.DB
 
 	query := `
-        SELECT u.id, u.firstName, u.lastName, u.avatar, u.nickname
+        SELECT u.id, u.firstName, u.lastName, u.profile_picture, u.username
         FROM users u
         JOIN followers f ON u.id = f.following_id
         WHERE f.follower_id = ? AND f.status = 'accepted'
@@ -503,7 +511,7 @@ func getFollowingList(userID int) ([]map[string]interface{}, error) {
 			"firstName": firstName.String,
 			"lastName":  lastName.String,
 			"avatar":    avatar.String,
-			"nickname":  nickname.String,
+			"username":  nickname.String,
 		}
 		following = append(following, user)
 	}
@@ -520,8 +528,31 @@ func getPostsCount(userID int) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	log.Printf("Posts count for user %d: %d", userID, count)
 
 	return count, nil
+}
+
+func getPosts(userID int) ([]models.Post, error) {
+	db := sqlite.DB
+
+	query := `SELECT * FROM posts WHERE user_id = ?`
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var p models.Post
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Content, &p.Privacy, &p.Image, &p.Gif, &p.Likes, &p.CreatedAt); err != nil {
+			return nil, err
+		}
+		posts = append(posts, p)
+	}
+
+	return posts, nil
 }
 
 func updatePrivacySetting(userID int, isPrivate bool) error {

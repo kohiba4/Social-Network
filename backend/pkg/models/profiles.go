@@ -26,5 +26,7 @@ type ProfileResponse struct {
 	CreatedAt   string `json:"createdAt"`
 	Followers   int    `json:"followers"`
 	Following   int    `json:"following"`
-	Posts       int    `json:"posts,omitempty"` // Optional, only if available
+	Posts       []Post `json:"posts"` // Optional, only if available
+	PostsCount  int    `json:"postsCount"`
 }
+

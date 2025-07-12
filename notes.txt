@@ -7,3 +7,13 @@
 - follow button pop up (not logged in)
 - follow button logic (logged in)
 -notifications
+
+new:
+- component of profile
+    - navbar
+    - posts
+    -privacy settings
+    - posts of the other users profile - list all posts by the user (later?)
+- use components for other profile pages
+- follow requests logic
+-notifications

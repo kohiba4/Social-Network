@@ -30,7 +30,14 @@ type Post struct {
 	Image     string    `json:"image"`
 	Gif       string    `json:"gif"`
 	Likes     int       `json:"likes"`
-	CreatedAt time.Time `json:"created_at"`   
+	CreatedAt time.Time `json:"created_at"`
+	User      PostUser  `json:"user"`
+}
+
+type PostUser struct {
+	ID           int    `json:"id"`
+	Username     string `json:"username"`
+	ProfileImage string `json:"profileImage"`
 }
 
 func CreatePost(db *sql.DB, post Post) error {
