@@ -45,7 +45,8 @@ export default function Page() {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState("posts");
-  const [posts, setPosts] = useState<PostData[]>([]);
+  const [posts] = useState<PostData[]>([]);
+  // const [posts, setPosts] = useState<PostData[]>([]);
 
   // Popup and edit states
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -63,21 +64,33 @@ export default function Page() {
       return;
     }
 
+    if (!session.user?.id) {
+      console.error(" No user ID in session:", session);
+      return;
+    }
+
     // Fetch full profile data from backend
     const fetchProfile = async () => {
       try {
-        const response = await fetch(
-          `http://localhost:8080/api/profile/${session.user?.id}?userId=${session.user?.id}`,
-          {
-            credentials: "include",
-            headers: {
-              "X-User-ID": session.user?.id || "",
-            },
-          }
-        );
+        console.log(" fetching profile for user:", session.user?.id);
+
+        const url = `http://localhost:8080/api/profile/${session.user?.id}?userId=${session.user?.id}`;
+        console.log("📡 Request URL:", url);
+
+        const response = await fetch(url, {
+          credentials: "include",
+          headers: {
+            "X-User-ID": session.user?.id || "",
+            "Content-Type": "application/json",
+          },
+        });
+
+        console.log("📡 Response status:", response.status);
+        console.log("📡 Response ok:", response.ok);
 
         if (response.ok) {
           const data = await response.json();
+          console.log("✅ Profile data received:", data);
           setProfileData(data);
           // Initialize edit form with current data
           setEditFormData({
@@ -87,11 +100,15 @@ export default function Page() {
             username: data.username || "",
           });
         } else {
-          console.error("Failed to fetch profile data");
-          // console.log("profile data", data)
+          const errorText = await response.text();
+          console.error("❌ Failed to fetch profile data:", {
+            status: response.status,
+            statusText: response.statusText,
+            error: errorText,
+          });
         }
       } catch (error) {
-        console.error("Error fetching profile:", error);
+        console.error("💥 Network error fetching profile:", error);
       }
     };
 
@@ -611,7 +628,7 @@ export default function Page() {
                   <p className="text-gray-600">{userAbout}</p>
                 </div>
 
-                {/* Join date and email */}
+                {/* Join date and email Need to work the Joined part */}
                 <div className="mt-4 space-y-1 text-sm text-gray-500">
                   <div className="flex items-center space-x-2">
                     <MapPinIcon className="w-4 h-4" />

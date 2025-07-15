@@ -9,8 +9,8 @@ import {
   EyeSlashIcon,
   EnvelopeIcon,
   LockClosedIcon,
-  CloudIcon,
-  ArrowDownTrayIcon,
+//   CloudIcon,
+//   ArrowDownTrayIcon,
   CameraIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
@@ -210,7 +210,7 @@ export default function LoginPage() {
     >
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
         {/* Header */}
-        <header className="bg-white shadow-sm">
+        {/* <header className="bg-white shadow-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center space-x-2">
@@ -225,7 +225,7 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
-        </header>
+        </header> */}
 
         {/* Main Content */}
         <div className="flex min-h-[calc(100vh-4rem)]">
@@ -370,7 +370,7 @@ export default function LoginPage() {
           </div>
 
           {/* Right Panel - Sign Up */}
-          <div className="flex-1 flex items-center justify-center p-8 bg-gray-50">
+          <div className="flex-1 flex items-center">
             <div className="w-full max-w-md">
               <div className="bg-white rounded-2xl shadow-xl p-8">
                 <h2 className="text-3xl font-bold text-gray-900 mb-8">
@@ -641,7 +641,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <footer className="bg-white border-t border-gray-200">
+        {/* <footer className="bg-white border-t border-gray-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="py-6 md:flex md:items-center md:justify-between">
               <div className="text-center md:text-left">
@@ -671,7 +671,7 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-        </footer>
+        </footer> */}
       </div>
     </HydrationSafe>
   );
