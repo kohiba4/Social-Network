@@ -44,7 +44,7 @@ func GetChat(db *sql.DB, sender_id int, receiver_id int) ([]ChatToGet, error) {
 
 	rows, err := db.Query(query, sender_id, receiver_id, receiver_id, sender_id)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("no chat between the users")
+		return nil, err
 	}
 	if err != nil {
 		fmt.Println(err)

@@ -3,6 +3,12 @@
 import { useWebSocket } from '@/lib/websocketContext';
 import { useSession } from 'next-auth/react';
 import type { User } from './usersList';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {faFaceSmile} from '@fortawesome/free-solid-svg-icons';
+import EmojiPicker from 'emoji-picker-react';
+import type { EmojiClickData } from 'emoji-picker-react';
+
+
 
 interface ChatBoxProps {
   selectedUser: User;
@@ -15,6 +21,7 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
   const [error, setError] = useState('');
   const { socket, messages, setMessages } = useWebSocket()!;
   const { data: session } = useSession();
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
     useEffect(() => {
         async function fetchChatMessages() {
@@ -48,7 +55,7 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
       }, [session]);
 
   // Filter and map messages for this chat
-    const chatMessages = messages
+    const chatMessages = (messages ?? [])
     .filter(
         msg =>
         (msg.sender === String(selectedUser.id) && msg.receiver === String(session?.user?.id)) ||
@@ -62,6 +69,7 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
         </div>
     ));
 
+  
 
   function sendMessage() {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -83,25 +91,46 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
     setChatInput('');
   }
 
+
+  const handleEmojiClick = (emojiData: EmojiClickData) => {
+    setChatInput(prevText => prevText + emojiData.emoji);
+  };
+
+
   return (
     <div className="p-4 border-l w-full">
       <h2 className="text-lg font-bold mb-4">Chat with {selectedUser.username}</h2>
       <div className="chat-messages mb-2 h-64 overflow-y-auto border rounded p-2 bg-white">
-        {chatMessages}
+        {chatMessages.length === 0 ? (
+          <div className="text-gray-400 text-center mt-4">No messages yet. Start the conversation!</div>
+        ) : (
+          chatMessages
+        )}
       </div>
-      <input
-        type="text"
-        placeholder="Type your message..."
-        className="w-full p-2 border rounded"
-        value={chatInput}
-        onChange={e => setChatInput(e.target.value)}
-      />
-      <button
-        className="mt-2 bg-blue-500 text-white px-4 py-2 rounded"
-        onClick={sendMessage}
-      >
-        Send
-      </button>
+      <div>
+        <button onClick={() => setShowEmojiPicker(v => !v)}>
+          <FontAwesomeIcon icon={faFaceSmile} />
+        </button>
+        <input
+          type="text"
+          placeholder="Type your message..."
+          className="w-full p-2 border rounded"
+          value={chatInput}
+          onChange={e => setChatInput(e.target.value)}
+        />
+        {showEmojiPicker && (
+          <EmojiPicker onEmojiClick={handleEmojiClick} />
+        )}
+        <button
+          className="mt-2 bg-blue-500 text-white px-4 py-2 rounded"
+          onClick={sendMessage}
+        >
+          Send
+        </button>
+      </div>
+
     </div>
   );
 }
+
+

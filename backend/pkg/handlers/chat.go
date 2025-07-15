@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -27,6 +28,9 @@ func ChatBoxHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("Sender ID:", reqBody.Sender_ID, " Receiver ID: ", reqBody.Receiver_ID)
 
 	chats, err := models.GetChat(sqlite.DB, reqBody.Sender_ID, reqBody.Receiver_ID)
+	if err == sql.ErrNoRows {
+		return
+	}
 	if err != nil {
 		http.Error(w, "Failed to fetch chats", http.StatusInternalServerError)
 		return
