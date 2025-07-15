@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import PostList from "@/components/postList";
 import PostForm from "@/components/postForm";
-import { fetchPosts, fetchPostLikes, fetchUserPosts, type Post } from "@/lib/api";
+import { fetchPostLikes, fetchUserPosts, type Post } from "@/lib/api";
 import ScrollToTopButton from '@/components/ScrollButton';
 import { useSession } from "next-auth/react";
 
@@ -12,7 +12,7 @@ export default function Page() {
     const [likesMap, setLikesMap] = useState<Record<number, number>>({});
     const [isLoading, setIsLoading] = useState(true);
     const [postError, setPostError] = useState('');
-    const [error, setError] = useState('');
+    // const [error, setError] = useState('');
     const scrollRef = useRef<HTMLDivElement>(null!) //! telling it it will start as null but will be assigned later
     
     useEffect(() => {
@@ -20,7 +20,7 @@ export default function Page() {
     }, []);
 
     const { data: session } = useSession()
-    const userId = session?.user?.id!
+    const userId = session?.user?.id
 
     const loadPosts = async () => {
     try {
@@ -28,7 +28,7 @@ export default function Page() {
         setPostError('');
 
         const [fetchedPosts, postLikes] = await Promise.all([
-            fetchUserPosts(userId),
+            fetchUserPosts(userId!),
             fetchPostLikes()
         ]);
 
@@ -44,8 +44,8 @@ export default function Page() {
         }, {} as Record<number, number>);
 
         setLikesMap(newLikesMap);
-    } catch (err: any) {
-        setPostError(err.message || 'Failed to load posts');
+    } catch (err: unknown) {
+        setPostError(err instanceof Error ? err.message : 'Failed to load posts');
     } finally {
         setIsLoading(false);
     }

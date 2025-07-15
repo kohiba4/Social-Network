@@ -3,13 +3,18 @@ import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
 import { createPost, fetchFollowers } from "@/lib/api";
 
-export default function PostForm({ onPostCreated }: { onPostCreated?: () => void }) {
+interface PostFormProps {
+  onPostCreated?: () => void;
+  showPrivacy?: boolean; // Optional prop
+}
+
+export default function PostForm({ onPostCreated, showPrivacy = true }: PostFormProps) {
 
     const [postError, setPostError] = useState('');
     const [postText, setPostText] = useState('');
     const [privacy, setPrivacy] = useState('public');
     const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]); //to store multiple values (the followers)
-    const [followers, setFollowers] = useState<{
+    const [followers, setFollowers] = useState<{v
         id: number;
         follower_id: number;
         following_id: number;
@@ -182,6 +187,10 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
                             className="border p-2 rounded-xl w-full"
                         />
                     )}
+
+                    {showPrivacy && (
+
+
                 <div style = {groupBadgeStyles} >
                     <label className="block mb-2">Post Privacy</label>
                     <Select
@@ -214,6 +223,7 @@ export default function PostForm({ onPostCreated }: { onPostCreated?: () => void
                     </>
                     )}
                 </div>
+                    )}
 
                 {/* should this be   one input? cuz both are of image types? */}
                 {error && <p className="text-red-500">{error}</p>}

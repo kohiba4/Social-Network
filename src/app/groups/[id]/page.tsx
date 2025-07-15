@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import PostForm from "@/components/postForm";
 
 interface Group {
   id: number;
@@ -112,6 +113,11 @@ export default function GroupPage() {
         >
           View & Invite Members
         </button>
+      </div>
+      <div className="w-full">
+        <PostForm showPrivacy={false}>
+
+        </PostForm>
       </div>
 
       {/* Group Posts */}
