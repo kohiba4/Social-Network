@@ -23,6 +23,14 @@ func main() {
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
+	router.HandleFunc("/api/posts/{userId}/postFetch", handlers.FetchUserPostsHandler).Methods("GET")
+	router.HandleFunc("/api/postLikes", handlers.FetchLikesHandler).Methods("GET")
+	router.HandleFunc("/api/posts/{postId}/{userId}/like", handlers.LikePostHandler).Methods("POST")
+	router.HandleFunc("/api/comments", handlers.CreateCommentHandler).Methods("POST")
+	router.HandleFunc("/api/posts/{postId}/comments", handlers.FetchCommentsHandler)
+	router.HandleFunc("/api/user/{userId}/followers", handlers.FetchFollowers)
+
+	router.PathPrefix("/images/").Handler(http.StripPrefix("/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
 
 	// Groups
 	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
