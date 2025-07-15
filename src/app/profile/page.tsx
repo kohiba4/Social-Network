@@ -26,6 +26,7 @@ interface ProfileData {
   username: string;
   about: string;
   pfp: string;
+  cover: string;
   isPrivate: boolean;
   createdAt: string;
 }
@@ -87,6 +88,7 @@ export default function Page() {
           });
         } else {
           console.error("Failed to fetch profile data");
+          // console.log("profile data", data)
         }
       } catch (error) {
         console.error("Error fetching profile:", error);
@@ -123,6 +125,12 @@ export default function Page() {
     setIsUploading(true);
     const formData = new FormData();
 
+    formData.append("firstName", profileData?.firstName || "");
+    formData.append("lastName", profileData?.lastName || "");
+    formData.append("about", profileData?.about || "");
+    formData.append("username", profileData?.username || "");
+    formData.append("isPrivate", profileData?.isPrivate ? "true" : "false");
+
     // Use the correct field name for the backend
     if (type === "avatar") {
       formData.append("avatar", file);
@@ -135,6 +143,8 @@ export default function Page() {
       fileSize: file.size,
       fileType: file.type,
       uploadType: type,
+      firstName: profileData?.firstName,
+      lastName: profileData?.lastName,
     });
 
     try {
@@ -150,6 +160,7 @@ export default function Page() {
           },
         }
       );
+      console.log("Content-Type:", response.headers.get("Content-Type"));
 
       console.log("Response status:", response.status);
 
@@ -230,7 +241,7 @@ export default function Page() {
   const userEmail = profileData?.email || session.user?.email || "";
   const userImage = profileData?.pfp || session.user?.image || "";
   const userAbout = profileData?.about || "";
-  const username = profileData?.username || "";
+  // const username = profileData?.username || "";
   const joinDate = profileData?.createdAt
     ? new Date(profileData.createdAt).toLocaleDateString()
     : "";
@@ -597,7 +608,7 @@ export default function Page() {
 
                 {/* About section */}
                 <div className="mt-4">
-                  <p className="text-gray-600">{userAbout || "⭐⭐⭐"}</p>
+                  <p className="text-gray-600">{userAbout}</p>
                 </div>
 
                 {/* Join date and email */}
