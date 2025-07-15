@@ -36,7 +36,8 @@ func main() {
 	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups", handlers.GetAllGroupsHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/groups/{id}", handlers.GetGroupByIDHandler).Methods("GET")
-	router.HandleFunc("/api/groups/{id}/posts", handlers.GetGroupPostsHandler).Methods("GET")
+	router.HandleFunc("/api/groups/{groupId}/posts", handlers.CreateGroupPostHandler)
+	router.HandleFunc("/api/groups/{id}/postsFetch", handlers.GetGroupPostsHandler).Methods("GET")
 	router.HandleFunc("/api/groups/{id}/members", handlers.GetGroupMembersHandler).Methods("GET")
 
 

@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"log"
+	"time"
 
 	"social-network/backend/pkg/db/sqlite"
 )
@@ -22,6 +23,16 @@ type GroupPost struct {
 	Gif       *string `json:"gif"`
 	Likes     int     `json:"likes"`
 	CreatedAt string  `json:"created_at"`
+}
+
+type GroupPostResponse struct {
+	ID        int       `json:"id"`
+	UserID    string    `json:"userId"`
+	GroupID   string    `json:"groupId"`
+	Content   string    `json:"content"`
+	Image     string    `json:"image"`
+	Gif       string    `json:"gif"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // GetAllGroups fetches all groups from the database

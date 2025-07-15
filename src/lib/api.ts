@@ -33,6 +33,22 @@ export type Post = {
     }
 };
 
+export type GroupPost = {
+    id: number;
+    userId: number;
+    groupId: number;
+    content: string;
+    image?: string | null;
+    gif?: string | null;
+    likes: number;
+    created_at: string;
+    user : {
+        id: number;
+        username: string;
+        profileImage?: string;
+    }
+}
+
 export type PostLikes = {
     postId: number;
     count: number;
@@ -95,6 +111,28 @@ export async function createPost(formData: FormData): Promise<void> {
     } catch (error) {
         console.error('Error creating post:', error);
         throw new Error('Failed to create post. Please try again later.');
+    }
+}
+
+export async function createGroupPost(formData: FormData): Promise<void> {
+    console.log('Creating group post with data:', Object.fromEntries(formData.entries()));
+    //groupId is passed in the formData
+    const groupId = formData.get('groupId') as string;
+    if (!groupId) {
+        throw new Error('Group ID is required to create a group post');
+    }
+    try {
+        const response = await axios.post(`/api/groups/${groupId}/posts`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        if (response.status !== 200) {
+            throw new Error(`Error creating group post: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('Error creating group post:', error);
+        throw new Error('Failed to create group post. Please try again later.');
     }
 }
 

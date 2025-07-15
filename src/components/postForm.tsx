@@ -1,14 +1,15 @@
 import { useSession } from 'next-auth/react';
 import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
-import { createPost, fetchFollowers } from "@/lib/api";
+import { createPost, createGroupPost, fetchFollowers } from "@/lib/api";
 
 interface PostFormProps {
   onPostCreated?: () => void;
-  showPrivacy?: boolean; // Optional prop
+  showPrivacy?: boolean; //Optional prop to remove privacy field
+    groupId?: string; //Optional prop for groupid
 }
 
-export default function PostForm({ onPostCreated, showPrivacy = true }: PostFormProps) {
+export default function PostForm({ onPostCreated, showPrivacy = true, groupId }: PostFormProps) {
 
     const [postError, setPostError] = useState('');
     const [postText, setPostText] = useState('');
@@ -133,6 +134,47 @@ export default function PostForm({ onPostCreated, showPrivacy = true }: PostForm
         }
     }
 
+    const handleGroupPostSubmit = async (e: React.FormEvent, groupId: string) => {
+        e.preventDefault();
+        setError('');
+
+        if (!postText.trim()) {
+            setError('Post text cannot be empty');
+            return;
+        }
+        if (!session?.user?.id) {
+            setError('You must be logged in to create a post');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('userId', session?.user?.id);
+        formData.append('groupId', groupId);
+        formData.append('text', postText);
+        if (postPhoto) {
+            formData.append('photo', postPhoto);
+        }
+
+        console.log('Group Form data being sent:', {
+            userId: session?.user?.id,
+            groupId: groupId,
+            text: postText,
+            photo: postPhoto?.name,
+        });
+
+        try {
+            await createGroupPost(formData);
+            setPostText('');
+            setPostPhoto(null);
+            setPostVideo(null);
+            // onPostCreated?.();
+
+        } catch (error: any) {
+            console.error('Error creating group post:', error);
+            setError(error?.message || 'Failed to create group post. Please try again.');
+        }
+        };
+
     useEffect(() => {
     const fetchUserFollowers = async () => {
         try {
@@ -161,7 +203,7 @@ export default function PostForm({ onPostCreated, showPrivacy = true }: PostForm
                 {/* will have img src of user pfp */}
                 
             </div>
-            <form id="addPost-form" onSubmit={handlePostSubmit} className="flex flex-col gap-4 w-200 self-center">
+            <form id="addPost-form" onSubmit={showPrivacy ? handlePostSubmit : (e) => handleGroupPostSubmit(e, groupId || '')} className="flex flex-col gap-4 w-200 self-center">
                 <input
                     type="text"
                     id="addPost-text"

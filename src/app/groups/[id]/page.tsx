@@ -62,7 +62,7 @@ export default function GroupPage() {
     try {
       const [groupRes, postsRes, membersRes] = await Promise.all([
         fetch(`http://localhost:8080/api/groups/${id}`),
-        fetch(`http://localhost:8080/api/groups/${id}/posts`),
+        fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
         fetch(`http://localhost:8080/api/groups/${id}/members`),
       ]);
 
@@ -115,7 +115,7 @@ export default function GroupPage() {
         </button>
       </div>
       <div className="w-full">
-        <PostForm showPrivacy={false}>
+        <PostForm showPrivacy={false} groupId={groupId}>
 
         </PostForm>
       </div>

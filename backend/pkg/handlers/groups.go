@@ -5,9 +5,11 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	db "social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
+	"social-network/backend/pkg/services"
 
 	"github.com/gorilla/mux"
 )
@@ -36,6 +38,35 @@ func GetGroupByIDHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(group)
+}
+
+func CreateGroupPostHandler(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseMultipartForm(10 << 20); err != nil { // 10MB limit
+		http.Error(w, "Failed to parse multipart form data", http.StatusBadRequest)
+		log.Printf("Multipart form parsing error: %v", err)
+		return
+	}
+
+	vars := mux.Vars(r)
+	groupID := vars["groupId"]
+
+	postReq := &models.GroupPostResponse{
+		UserID:    r.FormValue("userId"),
+		GroupID:   groupID,
+		Content:   r.FormValue("text"),
+		Image:     r.FormValue("photo"),
+		Gif:       r.FormValue("video"),
+		CreatedAt: time.Now(),
+	}
+
+	if err := services.CreateGroupPost(db.DB, *postReq); err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "Failed to create group post: "+err.Error())
+		log.Printf("Group post creation error: %v", err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
 }
 
 // GET /api/groups/{id}/posts
