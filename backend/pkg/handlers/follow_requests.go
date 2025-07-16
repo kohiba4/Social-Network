@@ -18,7 +18,6 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	targetIDStr := vars["id"]
 	targetID, err := strconv.Atoi(targetIDStr)
-	log.Printf("Target user ID to follow: %d", targetID)
 	if err != nil {
 		http.Error(w, "Invalid target user ID", http.StatusBadRequest)
 		return
@@ -31,7 +30,6 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	followerID := userIDVal.(int)
-	log.Printf("Follower user ID: %d", followerID)
 
 	// Prevent users from following themselves, avoid such requests
 	if followerID == targetID {
@@ -56,10 +54,8 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 
 	if isFollowing || hasRequested {
 		// Unfollow
-		log.Printf("User %d is already following user %d, toggling to unfollow", followerID, targetID)
 		err = UnfollowUser(sqlite.DB, followerID, targetID)
 	} else {
-		log.Printf("User %d is not following user %d, toggling to follow", followerID, targetID)
 		// Follow
 		err = FollowUser(sqlite.DB, followerID, targetID)
 	}
@@ -77,7 +73,6 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to get updated profile", http.StatusInternalServerError)
 		return
 	}
-	log.Printf("Returning updated profile for user %d: %+v", targetID, profile)
 	json.NewEncoder(w).Encode(profile)
 }
 
@@ -100,14 +95,11 @@ func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest
 	if err != nil {
 		return nil, err
 	}
-	log.Printf("Is viewer %d following user %d? %v", viewerID, userID, isFollowing)
 
 	hasRequested, err := HasRequested(db, viewerID, userID)
 	if err != nil {
 		return nil, err
 	}
-
-	log.Printf("Has viewer %d requested to follow user %d? %v", viewerID, userID, hasRequested)
 
 	response := &models.FollowRequest{
 		FollowerID: viewerID,
@@ -117,20 +109,16 @@ func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest
 		FollowersCount: followersCount,
 	}
 
-	log.Printf("Follow request response: %+v", response)
-
 	return response, nil
 }
 
 func IsFollowing(db *sql.DB, followerID int, targetID int) (bool, error) {
-	log.Printf("Checking if user %d is following user %d", followerID, targetID)
 	var exists bool
 	query := `SELECT EXISTS(
   SELECT 1 FROM followers
   WHERE follower_id = ? AND following_id = ? AND status = 'accepted'
 );`
 	err := db.QueryRow(query, followerID, targetID).Scan(&exists)
-	log.Printf("Follow status exists: %v", exists)
 	if err != nil {
 		return false, err
 	}
@@ -151,7 +139,6 @@ func HasRequested(db *sql.DB, followerID int, targetID int) (bool, error) {
 }
 
 func FollowUser(db *sql.DB, followerID int, targetID int) error {
-	log.Printf("Following user %d by user %d", targetID, followerID)
 	// first check if the user is private
 	query1:= `SELECT is_private FROM users WHERE id = ?`
 	var isPrivate bool
@@ -167,7 +154,6 @@ func FollowUser(db *sql.DB, followerID int, targetID int) error {
 	} else {
 		status = "accepted" // If public, set status to accepted
 	}
-	log.Printf("Setting follow request status to: %s", status)
 	// then insert the follow request to either accepted or requested status
 	query2 := `INSERT INTO followers (follower_id, following_id, status) VALUES (?, ?, ?)`
 	_, err2 := db.Exec(query2, followerID, targetID, status)

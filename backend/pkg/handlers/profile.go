@@ -24,7 +24,6 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Get profile ID from URL
 	vars := mux.Vars(r)
 	profileIDStr := vars["id"]
-	log.Printf("Fetching profile for ID: %s", profileIDStr)
 	profileID, err := strconv.Atoi(profileIDStr)
 	if err != nil {
 		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
@@ -35,18 +34,12 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
     var currentUserID int
 if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
     currentUserID = userIDVal.(int)
-    log.Printf("Current user ID from context: %d", currentUserID)
 } else {
     log.Printf("No user ID in context, proceeding as unauthenticated user")
 }
 
-    log.Printf("Current user ID from context: %d", currentUserID)
-
-    log.Printf("Fetching profile for user %d (current user: %d)", profileID, currentUserID)
-
 	// Get profile from database
 	profile, err := getUserProfile(profileID)
-	log.Printf("Fetching profile for user %d (current user: %d)", profileID, currentUserID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			http.Error(w, "Profile not found", http.StatusNotFound)
@@ -141,8 +134,6 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
 			PostsCount: postsCount,
 		}
 	}
-
-	log.Printf("Returning profile for user %d: %+v", profileID, response)
 
 	json.NewEncoder(w).Encode(response)
 }
@@ -594,13 +585,11 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
     log.Printf("No user ID in context, proceeding as unauthenticated user")
 }
 
-log.Printf("Current user ID from contextttttttt: %d", currentUserID)
     // Build query to exclude current user (only if logged in)
     var query string
     var args []interface{}
     
     if currentUserID > 0 {
-        log.Printf("Logged in user %d - excluding from results", currentUserID)
         query = `
             SELECT 
                 id, 
@@ -615,7 +604,6 @@ log.Printf("Current user ID from contextttttttt: %d", currentUserID)
         `
         args = []interface{}{currentUserID}
     } else {
-        log.Printf("Anonymous user - showing all users")
         query = `
             SELECT 
                 id, 
@@ -646,7 +634,7 @@ log.Printf("Current user ID from contextttttttt: %d", currentUserID)
             http.Error(w, "failed to scan user", http.StatusInternalServerError)
             return
         }
-        // Clean up the profile picture path
+        Clean up the profile picture path
         if p.Pfp != "" {
             p.Pfp = filepath.Base(p.Pfp)
         }
@@ -654,8 +642,5 @@ log.Printf("Current user ID from contextttttttt: %d", currentUserID)
     }
     
     w.Header().Set("Content-Type", "application/json")
-    log.Printf("Returning %d profiles (current user ID: %d)", len(profiles), currentUserID)
-	log.Printf("Profiles image : %v", profiles[0].Pfp)
-	log.Printf("Profiles : %v", profiles)
     json.NewEncoder(w).Encode(profiles)
 }
