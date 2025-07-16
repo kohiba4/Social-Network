@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { UserCircleIcon, PencilIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import Post from '@/components/post'
 import PostList from '@/components/postList'
+import UserAvatar from '@/components/UserAvatar';
 import { ProfileData } from '@/lib/api';
 import { useEffect, useState, createContext, useContext } from 'react';
 
@@ -81,23 +82,12 @@ export default function Profile({
         <div className="relative -mt-24">
           <div className="flex items-end justify-between mb-6">
             <div className="relative">
-              {userImage ? (
-                <Image
-                  src={`http://localhost:8080/${userImage}`}
-                  alt={`${userName}'s profile`}
-                  width={128}
-                  height={128}
-                  className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg bg-white"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                  }}
-                />
-              ) : null}
 
-              <div className={`${userImage ? 'hidden' : 'flex'} w-32 h-32 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-4xl border-4 border-white shadow-lg`}>
-                {getInitials(userName) || <UserCircleIcon className="w-20 h-20" />}
-              </div>
+                          <UserAvatar
+                            userImage={profile.pfp}
+                            userName={userName}
+                            size={128}
+                          />
 
               {isOwnProfile && onUploadImage && (
                 <label className="absolute bottom-0 right-0 bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-full cursor-pointer shadow-lg transition-colors">

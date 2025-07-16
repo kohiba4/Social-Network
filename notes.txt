@@ -1,8 +1,8 @@
 - followers, following,posts count on user profile ✓
 - users profile list (not logged in) ✓
-- users profile list (while logged in)
-- turn current profile page into a reusable component
-- other users profile page (with follow button)
+- users profile list (while logged in) ✓
+- turn current profile page into a reusable component ✓
+- other users profile page (with follow button) ✓
 
 - follow button pop up (not logged in)
 - follow button logic (logged in)
@@ -14,17 +14,18 @@ new:
     - posts (post creation didnt work for me so need to check all conditions later)
     -privacy settings ✓
     - posts of the other users profile - list all posts by the user (same thing)
-- initials if profile has no pfp
-- pfp in user list
-- filter authenticated user from list
+- initials if profile has no pfp ✓
+- pfp in user list ✓
+- filter authenticated user from list ✓
 - use components for other profile pages ✓
 - follow requests logic ✓
     - can add throttle or disable button from first click for a few secs
 -notifications
+- remove unncessary logs
 
 issues:
 - check private profile follow requests after merge
-- the link to users name (shows id currntly)
+- the url to users name (shows id currntly)
 - the post list when used for other users with no posts show : ve the first to post- this should be deleted
 - check how posts are handeled for other users
 - pfp duplicates saved in images

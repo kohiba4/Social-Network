@@ -26,7 +26,7 @@ export default function UserAvatar({
     <div className="relative" style={{ width: imageSize, height: imageSize }}>
       {userImage ? (
         <Image
-          src={`http://localhost:8080/images/${userImage}`}
+          src={`http://localhost:8080/${userImage}`}
           alt={`${userName}'s avatar`}
           width={size}
           height={size}
