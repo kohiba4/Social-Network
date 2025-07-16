@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/handlers"
 
@@ -22,7 +23,25 @@ func main() {
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
-	router.HandleFunc("/api/postFetch", handlers.FetchPostsHandler)
+	router.HandleFunc("/api/posts/{userId}/postFetch", handlers.FetchUserPostsHandler).Methods("GET")
+	router.HandleFunc("/api/postLikes", handlers.FetchLikesHandler).Methods("GET")
+	router.HandleFunc("/api/posts/{postId}/{userId}/like", handlers.LikePostHandler).Methods("POST")
+	router.HandleFunc("/api/comments", handlers.CreateCommentHandler).Methods("POST")
+	router.HandleFunc("/api/posts/{postId}/comments", handlers.FetchCommentsHandler)
+	router.HandleFunc("/api/user/{userId}/followers", handlers.FetchFollowers)
+
+	router.PathPrefix("/images/").Handler(http.StripPrefix("/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
+
+	// Groups
+	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/groups", handlers.GetAllGroupsHandler).Methods("GET", "OPTIONS")
+	router.HandleFunc("/api/groups/{id}", handlers.GetGroupByIDHandler).Methods("GET")
+	router.HandleFunc("/api/groups/{groupId}/posts", handlers.CreateGroupPostHandler)
+	router.HandleFunc("/api/groups/{id}/postsFetch", handlers.GetGroupPostsHandler).Methods("GET")
+	router.HandleFunc("/api/groups/{id}/members", handlers.GetGroupMembersHandler).Methods("GET")
+
+
+
 	router.HandleFunc("/api/usersList", handlers.UsersListHandler)
 	router.HandleFunc("/api/chatMessages", handlers.ChatBoxHandler)
 	router.HandleFunc("/ws", handlers.HandleConnections)
@@ -39,7 +58,7 @@ func enableCORS(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
-		if r.Method == http.MethodOptions {
+		if r.Method == http.MethodOptions || r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusOK)
 			return
 		}

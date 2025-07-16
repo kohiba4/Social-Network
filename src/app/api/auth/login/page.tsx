@@ -127,7 +127,7 @@ export default function LoginPage() {
                     Login
                 </button>
             </form>
-            <form onSubmit={handleRegister} className="flex flex-col gap-4 w-96">
+            <form onSubmit={handleRegister} className="flex flex-col gap-4 w-96 pl-4">
                 <h1 className="text-2xl font-bold">Register</h1>
                 <input
                     type='text'

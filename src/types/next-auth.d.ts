@@ -7,7 +7,7 @@ declare module "next-auth" {
       id?: string;
       name?: string | null;
       email?: string | null;
-      image?: string | null;
+      pfp?: string | null;
     };
   }
 
@@ -18,6 +18,7 @@ declare module "next-auth" {
       email: string;
       firstName: string;
       lastName: string;
+      pfp?: string | null; // Optional profile picture field
     };
     message: string;
   }

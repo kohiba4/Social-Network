@@ -1,30 +1,21 @@
+import { NextResponse } from 'next/server';
 import axios from 'axios';
 
-type Post = {
-  id: number;
-  userId: number;
-  text: string;
-  photo?: string;
-  video?: string;
-  visibility: 'public' | 'private' | 'almost-private';
-  likes: number;
-  createdAt: string;
-  user: {
-    id: number;
-    username: string;
-    profileImage?: string;
-  }
-};
-
-async function fetchPosts(): Promise<Post[]> {
+// POST handler for creating posts
+export async function POST(request: Request) {
     try {
-    const response = await axios.get<Post[]>('http://localhost:8080/api/postsFetch');
-    if (response.status !== 200) {
-        throw new Error(`Error fetching posts: ${response.statusText}`);
-    }
-    return response.data;
+        const formData = await request.formData();
+        const response = await axios.post('http://localhost:8080/api/posts', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        return NextResponse.json(response.data);
     } catch (error) {
-        console.error('Error fetching posts:', error);
-        throw new Error('Failed to fetch posts. Please try again later.');
+        console.error('Error creating post:', error);
+        return NextResponse.json(
+            { error: 'Failed to create post' },
+            { status: 500 }
+        );
     }
 }

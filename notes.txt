@@ -1,0 +1,9 @@
+next, i want to make changes to the original groups page (where all the groups show) I want them to be 2 scetions the top section labeled my groups with a button 'view' to see the group and memebers and posts etc, and the second section should contain groups that the logged in user is not a part of the button should be request to join 
+
+first dont show any groups if the user is not logged in
+
+add sections in the members list to see users who requested to join and accept or reject their request 
+
+add a button to create event 
+
+last step is implementing posts and comments since its already implemented just configure 
