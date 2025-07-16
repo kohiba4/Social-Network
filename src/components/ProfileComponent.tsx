@@ -5,23 +5,25 @@ import { useRouter } from 'next/navigation';
 import { UserCircleIcon, PencilIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import Post from '@/components/post'
 import PostList from '@/components/postList'
-import { type Post as PostType } from '@/lib/api';
+import { ProfileData } from '@/lib/api';
+import { useEffect, useState, createContext, useContext } from 'react';
 
-interface ProfileData {
-  id: number;
-  firstName: string;
-  lastName: string;
-  email: string;
-  username: string;
-  about: string;
-  pfp: string;
-  isPrivate: boolean;
-  createdAt: string;
-  followers: number;
-  following: number;
-  posts: PostType[];
-  postsCount: number;
-}
+// interface ProfileData {
+//   id: number;
+//   firstName: string;
+//   lastName: string;
+//   email: string;
+//   username: string;
+//   about: string;
+//   pfp: string;
+//   isPrivate: boolean;
+//   createdAt: string;
+//   followers: number;
+//   following: number;
+//   posts: PostType[];
+//   postsCount: number;
+// }
+
 
 interface UserProfileProps {
   profile: ProfileData;
@@ -30,6 +32,8 @@ interface UserProfileProps {
   onUploadImage?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onEditProfile?: () => void;
   onFollowToggle?: () => void;
+  followStatus?: "Follow" | "Requested" | "Following";
+  setFollowStatus?: React.Dispatch<React.SetStateAction<"Follow" | "Requested" | "Following">>;
 }
 
 export default function Profile({
@@ -39,12 +43,16 @@ export default function Profile({
   onUploadImage,
   onEditProfile,
   onFollowToggle,
+  followStatus,
 }: UserProfileProps) {
   const router = useRouter();
 
   const userName = `${profile.firstName} ${profile.lastName}`;
   const userImage = profile.pfp;
   const getInitials = (name: string) => name.split(' ').map(n => n[0].toUpperCase()).join('').slice(0, 2);
+  //   const [followStatus, setFollowStatus] = useState<
+  //   "Follow" | "Requested" | "Following"
+  // >("Follow");
 
   const renderPostsSection = () => {
       if (profile.postsCount === 0 && isOwnProfile) {
@@ -67,6 +75,7 @@ export default function Profile({
         <h3 className="text-lg font-medium text-gray-900 mb-2">Your Posts</h3>
         {/* Render user's posts here */}
         <PostList posts={profile.posts} />
+        {/* might need modification/filtering later */}
       </div>
     );
   } else if (!isOwnProfile) {
@@ -74,6 +83,8 @@ export default function Profile({
       <div className="py-12">
         <h3 className="text-lg font-medium text-gray-900 mb-2">{profile.firstName} {profile.lastName}'s Posts</h3>
         {/* Render user's posts here */}
+        <PostList posts={profile.posts} />
+        {/* might need modification/filtering later */}
       </div>
     );
   }
@@ -139,10 +150,18 @@ export default function Profile({
             ) : (
               <button
                 onClick={onFollowToggle}
-                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                // disabled={followStatus !== 'Follow'} // disable after click
+                className={`px-4 py-2 rounded-lg transition ${
+                  followStatus === 'Follow'
+                    ? 'bg-blue-500 text-white hover:bg-blue-600'
+                    : followStatus === 'Requested'
+                    ? 'bg-yellow-100 text-yellow-700'
+                    : 'bg-green-100 text-green-700'
+                }`}
               >
-                {profile.isPrivate ? 'Request to Follow' : 'Follow'}
+                {followStatus}
               </button>
+
             )}
           </div>
 

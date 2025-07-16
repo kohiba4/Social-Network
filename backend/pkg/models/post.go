@@ -22,23 +22,23 @@ type PostResponse struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-type Post struct {
-	ID        int       `json:"id"`
-	UserID    string    `json:"user_id"`
-	Content   string    `json:"content"`
-	Privacy   string    `json:"privacy"`
-	Image     string    `json:"image"`
-	Gif       string    `json:"gif"`
-	Likes     int       `json:"likes"`
-	CreatedAt time.Time `json:"created_at"`
-	User      PostUser  `json:"user"`
-}
+	type Post struct {
+		ID        int       `json:"id"`
+		UserID    string    `json:"user_id"`
+		Content   string    `json:"content"`
+		Privacy   string    `json:"privacy"`
+		Image     string    `json:"image"`
+		Gif       string    `json:"gif"`
+		Likes     int       `json:"likes"`
+		CreatedAt time.Time `json:"created_at"`
+		User      PostUser  `json:"user"`
+	}
 
-type PostUser struct {
-	ID           int    `json:"id"`
-	Username     string `json:"username"`
-	ProfileImage string `json:"profileImage"`
-}
+	type PostUser struct {
+		ID           int    `json:"id"`
+		Username     string `json:"username"`
+		ProfileImage string `json:"profileImage"`
+	}
 
 func CreatePost(db *sql.DB, post Post) error {
 	query := `

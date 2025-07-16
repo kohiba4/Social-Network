@@ -6,7 +6,7 @@ type Profiles struct {
     Username  string `json:"username"`
 	Name    string `json:"name"`
 	About        string `json:"about"`
-	Pfp          string `json:"profile_picture"`
+	Pfp          string `json:"pfp"`
 	IsPrivate    bool   `json:"is_private"`
 }
 
@@ -22,11 +22,20 @@ type ProfileResponse struct {
 	About       string `json:"about"`
 	IsPrivate   bool   `json:"isPrivate"`
 	IsFollowing bool   `json:"isFollowing,omitempty"` // For other users viewing
+	HasRequestedFollow bool `json:"hasRequestedFollow,omitempty"` // optional
 	CanView     bool   `json:"canView"`
 	CreatedAt   string `json:"createdAt"`
 	Followers   int    `json:"followers"`
 	Following   int    `json:"following"`
-	Posts       []Post `json:"posts"` // Optional, only if available
+	Posts       []Post `json:"posts"`
 	PostsCount  int    `json:"postsCount"`
+}
+
+// FollowRequest represents a follow request
+type FollowRequest struct {
+	FollowerID int    `json:"followerId"`
+	TargetID   int    `json:"targetId"`
+	IsFollowing bool  `json:"isFollowing,omitempty"`
+	HasRequestedFollow bool `json:"hasRequestedFollow,omitempty"` // optional
 }
 

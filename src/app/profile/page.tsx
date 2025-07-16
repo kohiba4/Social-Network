@@ -6,21 +6,31 @@ import { useEffect, useState } from "react";
 import Profile from "@/components/ProfileComponent";
 import { UserCircleIcon, PencilIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import Image from "next/image";
+import { ProfileData } from "@/lib/api";
 
-interface ProfileData {
-  id: number;
-  firstName: string;
-  lastName: string;
-  email: string;
-  username: string;
-  about: string;
-  pfp: string;
-  isPrivate: boolean;
-  createdAt: string;
-  followers: number;
-  following: number;
-    posts: number;
-}
+// interface ProfileData {
+//   id: number;
+//   firstName: string;
+//   lastName: string;
+//   email: string;
+//   username: string;
+//   about: string;
+//   pfp: string;
+//   isPrivate: boolean;
+//   createdAt: string;
+//   followers: number;
+//   following: number;
+//     posts: number;
+//     postsCount: Post[];
+// }
+
+// interface Post {
+//   id: number;
+//   content: string;
+//   createdAt: string;
+//   authorId: number;
+//   likes: number;
+// }
 
 export default function Page() {
   const { data: session } = useSession();

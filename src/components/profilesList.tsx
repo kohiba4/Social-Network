@@ -10,7 +10,7 @@ export interface Profile {
   id: number
   username: string
   name: string
-  profile_picture: string
+  pfp: string
 }
 
 interface Props {
@@ -107,11 +107,11 @@ export default function ProfilesList({ profiles: initialProfiles }: Props) {
         {profiles.map((profile) => (
           <Link
             key={profile.id}
-            href={`/users/${profile.username}`}
+            href={`/users/${profile.id}`}
             className="flex flex-col items-center space-y-1 hover:opacity-75 p-2 rounded-lg hover:bg-gray-50 transition-colors"
           >
             <UserAvatar
-              userImage={profile.profile_picture}
+              userImage={profile.pfp}
               userName={profile.name}
               size={100}
             />

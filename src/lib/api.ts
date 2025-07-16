@@ -49,6 +49,31 @@ export type followers = {
     }
 }
 
+export type ProfileData = {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    username: string;
+    about: string;
+    pfp: string;
+    isPrivate: boolean;
+    createdAt: string;
+    followers: number;
+    following: number;
+    postsCount: number;
+    posts: Post[];
+    isFollowing?: boolean; // Optional, if not always present
+    hasRequestedFollow?: boolean; // Optional, if not always present
+};
+
+export type FollowRequest = {
+    followerId: number;
+    targetId: number;
+    isFollowing: boolean;
+    hasRequestedFollow: boolean; // Optional, if not always present
+}
+
 export async function fetchUserPosts(userId: string): Promise<Post[]> {
     try {
         //had to move it to a diff file cuz can't have two different dynamic segments in the same parent file

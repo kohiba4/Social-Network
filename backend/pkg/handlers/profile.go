@@ -21,10 +21,11 @@ import (
 // GetProfileHandler handles GET /profile/{id}
 func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
+	log.Println("GetProfileHandler called")
 	// Get profile ID from URL
 	vars := mux.Vars(r)
 	profileIDStr := vars["id"]
+	log.Printf("Fetching profile for ID: %s", profileIDStr)
 	profileID, err := strconv.Atoi(profileIDStr)
 	if err != nil {
 		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
@@ -33,21 +34,38 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 
 
 
-	// Get current user ID from session cookie
-	var currentUserID int
-	cookie, err := r.Cookie("session_id")
-	if err == nil && cookie.Value != "" {
-		currentUserID, err = GetUserIDFromSession(cookie.Value)
-		if err != nil {
-			log.Printf("Invalid session: %v", err)
-			currentUserID = 0 // Anonymous user
-		}
-	} else {
-		currentUserID = 0 // Anonymous user
-	}
+	// // Get current user ID from session cookie
+	// var currentUserID int
+	// cookie, err := r.Cookie("session_id")
+	// log.Printf("Session cookie: %v", cookie)
+	// if err == nil && cookie.Value != "" {
+	// 	currentUserID, err = GetUserIDFromSession(cookie.Value)
+	// 	if err != nil {
+	// 		log.Printf("Invalid session: %v", err)
+	// 		currentUserID = 0 // Anonymous user
+	// 	}
+	// } else {
+	// 	currentUserID = 0 // Anonymous user
+	// }
+
+	 // Get current user ID from context first
+    var currentUserID int
+if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
+    currentUserID = userIDVal.(int)
+    log.Printf("Current user ID from context: %d", currentUserID)
+} else {
+    log.Printf("No user ID in context, proceeding as unauthenticated user")
+}
+
+	// currentUserID := r.Context().Value("userID").(int)
+
+    log.Printf("Current user ID from context: %d", currentUserID)
+
+    log.Printf("Fetching profile for user %d (current user: %d)", profileID, currentUserID)
 
 	// Get profile from database
 	profile, err := getUserProfile(profileID)
+	log.Printf("Fetching profile for user %d (current user: %d)", profileID, currentUserID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			http.Error(w, "Profile not found", http.StatusNotFound)
@@ -59,7 +77,11 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Check if current user can view this profile
+	// if currentUserID == 0
 	canView, isFollowing := checkProfileAccess(currentUserID, profileID, profile.IsPrivate)
+
+	// check if user has previously requested to follow this profile
+	hasRequested, err := HasRequested(sqlite.DB, currentUserID, profileID)
 
 	// Get followers and following counts using existing functions
 	var followersCount, followingCount int
@@ -104,6 +126,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		About:       profile.About,
 		IsPrivate:   profile.IsPrivate,
 		IsFollowing: isFollowing,
+		HasRequestedFollow: hasRequested,
 		CanView:     canView,
 		CreatedAt:   profile.CreatedAt,
 		Followers:   followersCount,
@@ -126,12 +149,15 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 			LastName:  profile.LastName,
 			Pfp:       profile.Pfp,
 			IsPrivate: true,
+			HasRequestedFollow: hasRequested,
 			CanView:   false,
 			Followers: followersCount,
 			Following: followingCount,
 			PostsCount: postsCount,
 		}
 	}
+
+	log.Printf("Returning profile for user %d: %+v", profileID, response)
 
 	json.NewEncoder(w).Encode(response)
 }
@@ -157,7 +183,7 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		// Try to get from authentication context if available
-		if contextUserID := r.Context().Value("userID"); contextUserID != nil {
+		if contextUserID := r.Context().Value(UserIDKey); contextUserID != nil {
 			userID = contextUserID.(int)
 		} else {
 			http.Error(w, "User ID required", http.StatusBadRequest)
@@ -263,7 +289,7 @@ func GetFollowersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get current user ID from session
-	currentUserID := r.Context().Value("userID").(int)
+	currentUserID := r.Context().Value(UserIDKey).(int)
 
 	// Check if current user can view followers list
 	canView := canViewFollowersList(currentUserID, profileID)
@@ -300,7 +326,7 @@ func GetFollowingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get current user ID from session
-	currentUserID := r.Context().Value("userID").(int)
+	currentUserID := r.Context().Value(UserIDKey).(int)
 
 	// Check if current user can view following list
 	canView := canViewFollowingList(currentUserID, profileID)
@@ -328,7 +354,7 @@ func TogglePrivacyHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	// Get current user ID from session
-	userID := r.Context().Value("userID").(int)
+	userID := r.Context().Value(UserIDKey).(int)
 
 	// Parse JSON body
 	var requestBody struct {
@@ -383,9 +409,10 @@ func checkProfileAccess(currentUserID, profileID int, isPrivate bool) (canView b
 	}
 
 	// If profile is public, anyone can view
-	if !isPrivate {
-		return true, false
-	}
+	// no need to check privacy if user is following
+	// if !isPrivate {
+	// 	return true, false
+	// }
 
 	// Check if current user follows this private profile
 	db := sqlite.DB
@@ -656,5 +683,6 @@ func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
     
     w.Header().Set("Content-Type", "application/json")
     log.Printf("Returning %d profiles (current user ID: %d)", len(profiles), currentUserID)
+	log.Printf("Profiles image : %v", profiles[0].Pfp)
     json.NewEncoder(w).Encode(profiles)
 }

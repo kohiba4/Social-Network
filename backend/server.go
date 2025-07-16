@@ -32,16 +32,19 @@ func main() {
 	router.HandleFunc("/api/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
 
 	// Temporarily make profile routes public for testing
-	router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
+	// router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
 
 	// Protected routes (authentication required)
 	protected := router.PathPrefix("/api").Subrouter()
 	protected.Use(handlers.SessionMiddleware)
+	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/profile/{id:[0-9]+}/follow", handlers.FollowRequestsHandler).Methods("POST", "OPTIONS")
+
 
 	log.Printf("http://localhost%s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))

@@ -9,6 +9,9 @@ import (
 )
 
 type contextKey string
+const (
+    UserIDKey contextKey = "userID"
+)
 
 func SessionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -20,7 +23,7 @@ func SessionMiddleware(next http.Handler) http.Handler {
 			userID, err = ValidateSession(cookie.Value)
 			if err == nil {
 				// Valid session found
-				ctx := context.WithValue(r.Context(), contextKey("userID"), userID)
+				ctx := context.WithValue(r.Context(), contextKey(UserIDKey), userID)
 				next.ServeHTTP(w, r.WithContext(ctx))
 				return
 			}
@@ -38,7 +41,7 @@ func SessionMiddleware(next http.Handler) http.Handler {
 			if uid, parseErr := strconv.Atoi(userIDStr); parseErr == nil {
 				// Verify user exists in database
 				if _, userErr := models.GetUserByID(sqlite.DB, uid); userErr == nil {
-					ctx := context.WithValue(r.Context(), contextKey("userID"), uid)
+					ctx := context.WithValue(r.Context(), contextKey(UserIDKey), uid)
 					next.ServeHTTP(w, r.WithContext(ctx))
 					return
 				}
