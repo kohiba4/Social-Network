@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Image from "next/image"
 import { formatDistanceToNow } from "date-fns"
 import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from "@heroicons/react/24/outline"
@@ -112,7 +112,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     }
   }
 
-  const handleFetchComments = async () => {
+  const handleFetchComments = useCallback(async () => {
     setIsLoadingComments(true)
     try {
       const response = await fetchComments(id)
@@ -123,14 +123,14 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     } finally {
       setIsLoadingComments(false)
     }
-  }
+  }, [id])
 
   // Fetch comments when the comment section is expanded
   useEffect(() => {
     if (showCommentInput) {
       handleFetchComments()
     }
-  }, [showCommentInput, id])
+  }, [showCommentInput, handleFetchComments])
 
   console.log("post image url ", image)
   // console.log("user pfp", user.profileImage)

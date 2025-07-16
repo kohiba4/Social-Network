@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"log"
+	"strings"
 	"time"
 
 	"social-network/backend/pkg/db/sqlite"
@@ -132,6 +133,13 @@ func GetPostsByGroupID(db *sql.DB, groupID int) ([]GroupPost, error) {
 			log.Printf("Error scanning post: %v", err)
 			return nil, err
 		}
+
+		log.Print("Post User Profile Image:", user.ProfileImage)
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+
+		log.Print("Trimmed Profile Image:", user.ProfileImage)
+
 		post.User = user
 		posts = append(posts, post)
 	}
