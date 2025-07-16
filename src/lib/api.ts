@@ -72,6 +72,7 @@ export type FollowRequest = {
     targetId: number;
     isFollowing: boolean;
     hasRequestedFollow: boolean; // Optional, if not always present
+    followersCount: number; // Added to include followers count for when user gains a follower
 }
 
 export async function fetchUserPosts(userId: string): Promise<Post[]> {

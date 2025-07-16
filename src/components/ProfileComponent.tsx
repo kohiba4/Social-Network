@@ -8,23 +8,6 @@ import PostList from '@/components/postList'
 import { ProfileData } from '@/lib/api';
 import { useEffect, useState, createContext, useContext } from 'react';
 
-// interface ProfileData {
-//   id: number;
-//   firstName: string;
-//   lastName: string;
-//   email: string;
-//   username: string;
-//   about: string;
-//   pfp: string;
-//   isPrivate: boolean;
-//   createdAt: string;
-//   followers: number;
-//   following: number;
-//   posts: PostType[];
-//   postsCount: number;
-// }
-
-
 interface UserProfileProps {
   profile: ProfileData;
   isOwnProfile: boolean;
@@ -50,9 +33,6 @@ export default function Profile({
   const userName = `${profile.firstName} ${profile.lastName}`;
   const userImage = profile.pfp;
   const getInitials = (name: string) => name.split(' ').map(n => n[0].toUpperCase()).join('').slice(0, 2);
-  //   const [followStatus, setFollowStatus] = useState<
-  //   "Follow" | "Requested" | "Following"
-  // >("Follow");
 
   const renderPostsSection = () => {
       if (profile.postsCount === 0 && isOwnProfile) {

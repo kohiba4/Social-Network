@@ -25,7 +25,7 @@ export default function Page() {
     "Follow" | "Requested" | "Following"
   >("Follow");
 
-  const [followRequest, setFollowRequest] = useState<FollowRequest | null>(null);
+  const [followRequest, setFollowRequest] = useState<FollowRequest | null>(null);  // not used?
 
 
 
@@ -61,7 +61,7 @@ export default function Page() {
         } else {
           setFollowStatus("Follow");
         }
-        
+
         } else {
           console.error("Failed to fetch profile data");
         }
@@ -75,18 +75,18 @@ export default function Page() {
     fetchProfile();
   }, [session, router]);
 
-  useEffect(() => {
-    if (profileData) {
-      // Initialize follow status based on profile data
-      if (profileData.isFollowing) {
-        setFollowStatus("Following");
-      } else if (profileData.hasRequestedFollow) {
-        setFollowStatus("Requested");
-      } else {
-        setFollowStatus("Follow");
-      }
-    }
-  }, [profileData]);
+  // useEffect(() => {
+  //   if (profileData) {
+  //     // Initialize follow status based on profile data
+  //     if (profileData.isFollowing) {
+  //       setFollowStatus("Following");
+  //     } else if (profileData.hasRequestedFollow) {
+  //       setFollowStatus("Requested");
+  //     } else {
+  //       setFollowStatus("Follow");
+  //     }
+  //   }
+  // }, [profileData]);
 
   
 
@@ -105,7 +105,7 @@ export default function Page() {
           method: "POST",
           credentials: "include",
           headers: {
-            "X-User-ID": session.user?.id || "", //this can be removed as sessions are accessed via middleware
+            "X-User-ID": session.user?.id || "",
           },
         }
       );
@@ -119,46 +119,18 @@ export default function Page() {
       } else {
         setFollowStatus("Follow");
       }
+
+       // Update profile data with new follower count
+            setProfileData(prevData => ({
+                ...prevData!,
+                followers: data.followers,
+                // isFollowing: data.isFollowing,
+                // hasRequestedFollow: data.hasRequestedFollow
+            }));
       setFollowRequest(data);
     } else {
       console.error("Failed to update follow status");
     }
-        // if (response.ok) {
-        //   const data = await response.json();
-        //   console.log("dataaaaaaaa:", data);
-        //   setFollowRequest(data);
-        // } else {
-        //   console.error("Failed to fetch profile data");
-        // }
-      // if (response.ok) {
-      //   if (profileData.isPrivate) {
-      //     setFollowStatus("Requested");
-      //   } else {
-      //     setFollowStatus("Following");
-      //   }
-      // } else {
-      //   console.error("Failed to follow:", await response.text());
-      // }
-
-      // if(followRequest?.isFollowing){
-      //   console.log("User is now following");
-      //   setFollowStatus("Following");
-      // } else if(followRequest?.hasRequestedFollow){
-      //   console.log("User has requested to follow");
-      //   setFollowStatus("Requested");
-      // } else {
-      //   setFollowStatus("Follow");
-      // }
-
-      // make sure this returns the updated profile with updated numbers????????????????
-      // no point we only return the follow status
-    //   if (response.ok) {
-    //     // Refresh profile data
-    //     const updatedProfile = await response.json();
-    //     setProfileData(updatedProfile);
-    //   } else {
-    //     console.error("Failed to toggle follow status");
-    //   }
     } catch (error) {
       console.error("Error toggling follow status:", error);
     }
@@ -201,9 +173,6 @@ export default function Page() {
       isUploading={false}
       onFollowToggle={handleFollowToggle}
        followStatus={followStatus}
-    // setFollowStatus={setFollowStatus}
     />
   );
 }
-
-//147
