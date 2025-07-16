@@ -47,32 +47,42 @@ export default function UsersListComponent() {
   }, [session]);
 
   return (
-     <div className="flex w-full h-full">
-      {/* User list section */}
-      <div className="w-1/3 border-r p-4">
-        <h2 className="text-lg font-bold mb-2">Users</h2>
-        <ul className="space-y-1">
+    <div className="flex w-full h-screen">
+      {/* Sidebar - Chat List */}
+      <div className="w-1/4 bg-white border-r overflow-y-auto">
+        <div className="p-4 border-b">
+          <input
+            type="text"
+            placeholder="Search conversations..."
+            className="w-full p-2 border rounded text-sm"
+          />
+        </div>
+        <ul>
           {users.map((user) => (
             <li
               key={user.username}
               onClick={() => setSelectedUser({ id: user.id, username: user.username })}
-              className="cursor-pointer px-4 py-2 bg-gray-100 hover:bg-blue-200 rounded"
+              className="flex items-center gap-3 p-4 hover:bg-gray-100 cursor-pointer border-b"
             >
-              {user.username}
+              <div className="w-10 h-10 bg-gray-300 rounded-full" />
+              <div className="flex-1">
+                <div className="font-semibold">{user.username}</div>
+                <div className="text-sm text-gray-500 truncate">Last message preview...</div>
+              </div>
+              <div className="text-xs text-gray-400">2:30 PM</div>
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Chat box section */}
-      <div className="w-2/3">
+      {/* Chat Window */}
+      <div className="flex-1 flex flex-col bg-gray-50 max-w-3/4">
         {selectedUser ? (
           <ChatBox selectedUser={selectedUser} />
         ) : (
-          <div className="p-4 text-gray-500">Select a user to start chatting</div>
+          <div className="m-auto text-gray-400">Select a conversation to start chatting</div>
         )}
       </div>
     </div>
-  
   );
 }

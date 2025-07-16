@@ -63,7 +63,7 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
     )
     .map((msg, idx) => (
         <div key={msg.msgdate + idx} className={`mb-2 flex ${msg.sender === String(session?.user?.id)  ? 'justify-end' : 'justify-start'}`}>
-        <span className={`inline-block px-2 py-1 rounded ${msg.sender === String(session?.user?.id)  ? 'bg-blue-500 text-white' : 'bg-gray-200'} mb-1`}>
+        <span className={`inline-block px-2 py-1 rounded max-w-2/3 break-words ${msg.sender === String(session?.user?.id)  ? 'bg-blue-500 text-white' : 'bg-gray-200'} mb-1`}>
             {msg.content}
         </span>
         </div>
@@ -98,37 +98,58 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
 
 
   return (
-    <div className="p-4 border-l w-full">
-      <h2 className="text-lg font-bold mb-4">Chat with {selectedUser.username}</h2>
-      <div className="chat-messages mb-2 h-64 overflow-y-auto border rounded p-2 bg-white">
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b bg-white shadow-sm">
+        <div className="flex items-center gap-3">
+          {/* profile picture if available */}
+          <div className="w-10 h-10 bg-gray-300 rounded-full" />
+          <div>
+            <div className="font-semibold">{selectedUser.username}</div>
+            {/* online or offline indicator */}
+            <div className="text-sm text-green-500">Online</div>
+          </div>
+        </div>
+        <div className="flex gap-4 text-gray-600">
+          <button><i className="fas fa-phone"></i></button>
+          <button><i className="fas fa-video"></i></button>
+          <button><i className="fas fa-ellipsis-v"></i></button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-2">
         {chatMessages.length === 0 ? (
-          <div className="text-gray-400 text-center mt-4">No messages yet. Start the conversation!</div>
+          <div className="text-center text-gray-400">No messages yet. Start the conversation!</div>
         ) : (
           chatMessages
         )}
       </div>
-      <div>
+
+      {/* Input */}
+      <div className="flex items-center gap-2 p-4 border-t bg-white">
         <button onClick={() => setShowEmojiPicker(v => !v)}>
-          <FontAwesomeIcon icon={faFaceSmile} />
+          <FontAwesomeIcon icon={faFaceSmile} className="text-xl text-gray-500" />
         </button>
         <input
           type="text"
-          placeholder="Type your message..."
-          className="w-full p-2 border rounded"
+          className="flex-1 border p-2 rounded-full text-sm"
+          placeholder="Type a message..."
           value={chatInput}
           onChange={e => setChatInput(e.target.value)}
         />
-        {showEmojiPicker && (
-          <EmojiPicker onEmojiClick={handleEmojiClick} />
-        )}
         <button
-          className="mt-2 bg-blue-500 text-white px-4 py-2 rounded"
+          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full"
           onClick={sendMessage}
         >
           Send
         </button>
+        {showEmojiPicker && (
+          <div className="absolute bottom-20 left-4 z-50">
+            <EmojiPicker onEmojiClick={handleEmojiClick} />
+          </div>
+        )}
       </div>
-
     </div>
   );
 }
