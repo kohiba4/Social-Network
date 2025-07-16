@@ -2,7 +2,7 @@
 
 import { useWebSocket } from '@/lib/websocketContext';
 import { useSession } from 'next-auth/react';
-import type { User } from './usersList';
+import type { SelectedUser } from './usersList';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {faFaceSmile} from '@fortawesome/free-solid-svg-icons';
 import EmojiPicker from 'emoji-picker-react';
@@ -11,7 +11,7 @@ import type { EmojiClickData } from 'emoji-picker-react';
 
 
 interface ChatBoxProps {
-  selectedUser: User;
+  selectedUser: SelectedUser;
 }
 
 import { useEffect, useState } from 'react';
@@ -52,7 +52,7 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
         }
     
         fetchChatMessages();
-      }, [session]);
+      }, [session, selectedUser]);
 
   // Filter and map messages for this chat
     const chatMessages = (messages ?? [])
@@ -65,6 +65,8 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
         <div key={msg.msgdate + idx} className={`mb-2 flex ${msg.sender === String(session?.user?.id)  ? 'justify-end' : 'justify-start'}`}>
         <span className={`inline-block px-2 py-1 rounded max-w-2/3 break-words ${msg.sender === String(session?.user?.id)  ? 'bg-blue-500 text-white' : 'bg-gray-200'} mb-1`}>
             {msg.content}
+            <br />
+            <span className={`flex justify-end text-xs ${msg.sender === String(session?.user?.id)  ? 'text-gray-200' : 'text-gray-500'} ml-2`}>{new Date(msg.msgdate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
         </span>
         </div>
     ));
