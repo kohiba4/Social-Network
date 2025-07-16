@@ -37,5 +37,6 @@ type FollowRequest struct {
 	TargetID   int    `json:"targetId"`
 	IsFollowing bool  `json:"isFollowing,omitempty"`
 	HasRequestedFollow bool `json:"hasRequestedFollow,omitempty"` // optional
+	FollowersCount       int    `json:"followers"`
 }
 

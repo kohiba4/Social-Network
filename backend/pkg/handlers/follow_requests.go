@@ -89,6 +89,14 @@ func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest
 		return nil, err
 	}
 
+	    // Get follower count
+    followers, err := getFollowersList(userID)
+    if err != nil {
+        log.Printf("Error getting followers: %v", err)
+        followers = []map[string]interface{}{}
+    }
+    followersCount := len(followers)
+
 	// Check if the viewer is following the profile
 	isFollowing, err := IsFollowing(db, viewerID, userID)
 	if err != nil {
@@ -121,6 +129,7 @@ func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest
 		TargetID:   profile.ID,
 		IsFollowing: isFollowing,
 		HasRequestedFollow: hasRequested,
+		FollowersCount: followersCount,
 	}
 
 	log.Printf("Follow request response: %+v", response)
