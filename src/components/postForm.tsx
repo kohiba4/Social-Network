@@ -15,7 +15,7 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
     const [postText, setPostText] = useState('');
     const [privacy, setPrivacy] = useState('public');
     const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]); //to store multiple values (the followers)
-    const [followers, setFollowers] = useState<{v
+    const [followers, setFollowers] = useState<{
         id: number;
         follower_id: number;
         following_id: number;
