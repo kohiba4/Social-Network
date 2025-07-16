@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PostForm from "@/components/postForm";
+import PostList from "@/components/postList";
+
+import { type GroupPost } from "@/lib/api";
 
 interface Group {
   id: number;
@@ -11,16 +14,7 @@ interface Group {
   category: string;
 }
 
-interface GroupPost {
-  id: number;
-  content: string;
-  image: string | null;
-  gif: string | null;
-  likes: number;
-  created_at: string;
-}
-
-interface GroupMember {
+type Member = {
   id: number;
   username: string;
   role: string;
@@ -35,9 +29,7 @@ export default function GroupPage() {
   const [posts, setPosts] = useState<GroupPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [showMembersModal, setShowMembersModal] = useState(false);
-  const [members, setMembers] = useState<
-    { id: number; username: string; role: string }[]
-  >([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
@@ -126,33 +118,13 @@ export default function GroupPage() {
       {/* Group Posts */}
       <div>
         <h2 className="text-2xl font-semibold mb-4">Posts</h2>
-        {posts.length === 0 ? (
-          <p>No posts yet in this group.</p>
-        ) : (
-          posts.map((post) => (
-            <div
-              key={post.id}
-              className="border rounded-md shadow-sm p-4 mb-4 bg-white"
-            >
-              <p className="text-gray-800">{post.content}</p>
-              {post.image && (
-                <img
-                  src={post.image}
-                  alt="Post image"
-                  className="mt-2 max-w-full rounded"
-                />
-              )}
-              {post.gif && (
-                <img
-                  src={post.gif}
-                  alt="Post gif"
-                  className="mt-2 max-w-full rounded"
-                />
-              )}
-              <p className="text-sm text-gray-500 mt-2">Likes: {post.likes}</p>
-            </div>
-          ))
-        )}
+        <PostList 
+          posts={posts}
+          isLoading={loading}
+          likesMap={Object.fromEntries(posts.map(post => [post.id, post.likes]))}
+          isGroupPost={true}
+          groupId={groupId ? groupId.toString() : undefined}
+        />
       </div>
 
       {/* Group Members Modal */}

@@ -276,7 +276,7 @@ export default function Page() {
               )}
               {searchQuery.trim() && (
                 <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full flex items-center gap-1">
-                  "{searchQuery}"
+                  {searchQuery}
                   <button onClick={() => setSearchQuery("")} className="ml-1 hover:text-green-600">
                     ×
                   </button>

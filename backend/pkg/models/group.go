@@ -17,12 +17,15 @@ type Group struct {
 }
 
 type GroupPost struct {
-	ID        int     `json:"id"`
-	Content   string  `json:"content"`
-	Image     *string `json:"image"`
-	Gif       *string `json:"gif"`
-	Likes     int     `json:"likes"`
-	CreatedAt string  `json:"created_at"`
+	ID        int      `json:"id"`
+	GroupID   int      `json:"group_id"`
+	UserID    int      `json:"user_id"`
+	Content   string   `json:"content"`
+	Image     *string  `json:"image"`
+	Gif       *string  `json:"gif"`
+	Likes     int      `json:"likes"`
+	CreatedAt string   `json:"created_at"`
+	User      PostUser `json:"user"`
 }
 
 type GroupPostResponse struct {
@@ -105,10 +108,13 @@ func GetGroupByID(db *sql.DB, groupID int) (*Group, error) {
 // GetPostsByGroupID returns all posts in a specific group
 func GetPostsByGroupID(db *sql.DB, groupID int) ([]GroupPost, error) {
 	rows, err := db.Query(`
-		SELECT id, content, image, gif, likes, created_at
-		FROM group_posts
-		WHERE group_id = ?
-		ORDER BY created_at DESC
+	SELECT gp.id AS post_id, gp.group_id, gp.user_id, gp.content, gp.image, gp.gif, gp.likes, gp.created_at AS post_created_at,
+		u.id AS user_id, u.username, u.profile_picture
+	FROM group_posts gp
+	INNER JOIN users u ON gp.user_id = u.id
+	WHERE gp.group_id = ?
+	ORDER BY gp.created_at DESC;
+
 	`, groupID)
 	if err != nil {
 		log.Printf("Error fetching posts: %v", err)
@@ -119,11 +125,14 @@ func GetPostsByGroupID(db *sql.DB, groupID int) ([]GroupPost, error) {
 	var posts []GroupPost
 	for rows.Next() {
 		var post GroupPost
-		err := rows.Scan(&post.ID, &post.Content, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt)
+		var user PostUser
+
+		err := rows.Scan(&post.ID, &post.UserID, &post.GroupID, &post.Content, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt, &user.ID, &user.Username, &user.ProfileImage)
 		if err != nil {
 			log.Printf("Error scanning post: %v", err)
 			return nil, err
 		}
+		post.User = user
 		posts = append(posts, post)
 	}
 

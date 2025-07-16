@@ -43,230 +43,220 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 recommended for go backend
-```
-backend
-├── db
-│   └── social_network.db         # Actual SQLite database file
-├── pkg
-│   ├── db
-│   │   ├── migrations
-│   │   │   └── sqlite
-│   │   │       ├── 0001_create_users_table.up.sql
-│   │   │       └── 0001_create_users_table.down.sql
-│   │   └── sqlite
-│   │       ├── sqlite.go         # Connect to DB + Apply Migrations
-│   │       └── db.sql            # Optional: Initial schema if needed
-│   ├── handlers
-│   │   ├── auth.go               # Handlers: login, register
-│   │   ├── user.go               # Handlers: user info, update profile
-│   │   └── post.go               # Handlers: posts, likes, comments
-│   ├── models
-│   │   ├── user.go               # Structs + DB access logic (User)
-│   │   └── post.go               # Structs + DB access logic (Post)
-│   └── utils
-│       └── auth.go               # Token generation, password hashing, etc.
-└── server.go                     # Main server setup (routing, port, middleware)
-```
-```
-social-network
-├─ README.md
-├─ backend
-│  ├─ db
-│  │  └─ social_network.db
-│  ├─ pkg
-│  │  ├─ db
-│  │  │  ├─ images
-│  │  │  │  ├─ 1746629805892193324.jpg
-│  │  │  │  ├─ 1746630251371256422.jpg
-│  │  │  │  ├─ 1749048548902901955.jpg
-│  │  │  │  └─ 1750187003571250752.jpg
-│  │  │  ├─ migrations
-│  │  │  │  ├─ 000001_create_users_table.down.sql
-│  │  │  │  ├─ 000001_create_users_table.up.sql
-│  │  │  │  ├─ 000002_create_followers_table.down.sql
-│  │  │  │  ├─ 000002_create_followers_table.up.sql
-│  │  │  │  ├─ 000003_create_posts_table.down.sql
-│  │  │  │  ├─ 000003_create_posts_table.up.sql
-│  │  │  │  ├─ 000004_create_post_visibility_table.down.sql
-│  │  │  │  ├─ 000004_create_post_visibility_table.up.sql
-│  │  │  │  ├─ 000005_create_comments_table.down.sql
-│  │  │  │  ├─ 000005_create_comments_table.up.sql
-│  │  │  │  ├─ 000006_create_sessions_table.down.sql
-│  │  │  │  ├─ 000006_create_sessions_table.up.sql
-│  │  │  │  ├─ 000007_create_chats_table.down.sql
-│  │  │  │  ├─ 000007_create_chats_table.up.sql
-│  │  │  │  ├─ 000008_create_groups_tables.down.sql
-│  │  │  │  ├─ 000008_create_groups_tables.up.sql
-│  │  │  │  ├─ 000009_create_likes_table.down.sql
-│  │  │  │  └─ 000009_create_likes_table.up.sql
-│  │  │  ├─ migratoins
-│  │  │  │  └─ sqlite
-│  │  │  └─ sqlite
-│  │  │     ├─ db.sql
-│  │  │     └─ sqlite.go
-│  │  ├─ handlers
-│  │  │  ├─ auth.go
-│  │  │  ├─ fetchPosts_handler.go
-│  │  │  └─ post_handler.go
-│  │  └─ models
-│  │     ├─ post.go
-│  │     └─ user.go
-│  └─ server.go
-├─ eslint.config.mjs
-├─ go.mod
-├─ go.sum
-├─ next.config.ts
-├─ package-lock.json
-├─ package.json
-├─ postcss.config.mjs
-├─ public
-│  ├─ file.svg
-│  ├─ globe.svg
-│  ├─ next.svg
-│  ├─ vercel.svg
-│  └─ window.svg
-├─ src
-│  ├─ app
-│  │  ├─ api
-│  │  │  ├─ auth
-│  │  │  │  └─ login
-│  │  │  │     └─ page.tsx
-│  │  │  └─ posts
-│  │  │     └─ route.ts
-│  │  ├─ dashboard
-│  │  │  └─ page.tsx
-│  │  ├─ favicon.ico
-│  │  ├─ globals.css
-│  │  ├─ groups
-│  │  │  └─ page.tsx
-│  │  ├─ layout.tsx
-│  │  ├─ messages
-│  │  │  └─ page.tsx
-│  │  ├─ notifications
-│  │  │  └─ page.tsx
-│  │  ├─ page.tsx
-│  │  └─ ui
-│  │     ├─ dashboard
-│  │     │  ├─ nav-links.tsx
-│  │     │  └─ sidenav.tsx
-│  │     ├─ fonts.ts
-│  │     ├─ global.css
-│  │     └─ user-logo.tsx
-│  ├─ components
-│  │  ├─ post.tsx
-│  │  └─ postList.tsx
-│  ├─ lib
-│  │  └─ api.ts
-│  └─ types
-│     └─ next-auth.d.ts
-└─ tsconfig.json
 
 ```
-```
 social-network
+├─ package.json
+├─ go.mod
+├─ eslint.config.mjs
 ├─ README.md
 ├─ backend
-│  ├─ db
-│  │  └─ social_network.db
+│  ├─ server.go
 │  ├─ pkg
-│  │  ├─ db
-│  │  │  ├─ images
-│  │  │  │  ├─ 1746629805892193324.jpg
-│  │  │  │  ├─ 1746630251371256422.jpg
-│  │  │  │  ├─ 1749048548902901955.jpg
-│  │  │  │  └─ 1750187003571250752.jpg
-│  │  │  ├─ migrations
-│  │  │  │  ├─ 000001_create_users_table.down.sql
-│  │  │  │  ├─ 000001_create_users_table.up.sql
-│  │  │  │  ├─ 000002_create_followers_table.down.sql
-│  │  │  │  ├─ 000002_create_followers_table.up.sql
-│  │  │  │  ├─ 000003_create_posts_table.down.sql
-│  │  │  │  ├─ 000003_create_posts_table.up.sql
-│  │  │  │  ├─ 000004_create_post_visibility_table.down.sql
-│  │  │  │  ├─ 000004_create_post_visibility_table.up.sql
-│  │  │  │  ├─ 000005_create_comments_table.down.sql
-│  │  │  │  ├─ 000005_create_comments_table.up.sql
-│  │  │  │  ├─ 000006_create_sessions_table.down.sql
-│  │  │  │  ├─ 000006_create_sessions_table.up.sql
-│  │  │  │  ├─ 000007_create_chats_table.down.sql
-│  │  │  │  ├─ 000007_create_chats_table.up.sql
-│  │  │  │  ├─ 000008_create_groups_tables.down.sql
-│  │  │  │  ├─ 000008_create_groups_tables.up.sql
-│  │  │  │  ├─ 000009_create_likes_table.down.sql
-│  │  │  │  └─ 000009_create_likes_table.up.sql
-│  │  │  ├─ migratoins
-│  │  │  │  └─ sqlite
-│  │  │  └─ sqlite
-│  │  │     ├─ db.sql
-│  │  │     └─ sqlite.go
 │  │  ├─ handlers
+│  │  │  ├─ post_handler.go
 │  │  │  ├─ auth.go
+│  │  │  ├─ fetchPosts_handler.go
+│  │  │  ├─ user_handler.go
 │  │  │  ├─ comment_handler.go
-│  │  │  ├─ fetchPosts_handler.go
-│  │  │  └─ post_handler.go
-│  │  └─ models
-│  │     ├─ post.go
-│  │     └─ user.go
-│  └─ server.go
-├─ eslint.config.mjs
-├─ go.mod
-├─ go.sum
-├─ next.config.ts
-├─ package-lock.json
-├─ package.json
+│  │  │  └─ groups.go
+│  │  ├─ db
+│  │  │  ├─ images
+│  │  │  │  ├─ 1746630251371256422.jpg
+│  │  │  │  ├─ 1752570949387146185.jpg
+│  │  │  │  ├─ 1750187003571250752.jpg
+│  │  │  │  ├─ 1746629805892193324.jpg
+│  │  │  │  └─ 1749048548902901955.jpg
+│  │  │  ├─ sqlite
+│  │  │  │  ├─ sqlite.go
+│  │  │  │  └─ db.sql
+│  │  │  └─ migrations
+│  │  │     ├─ 000009_create_likes_table.down.sql
+│  │  │     ├─ 000005_create_comments_table.down.sql
+│  │  │     ├─ 000008_create_groups_tables.up.sql
+│  │  │     ├─ 000009_create_likes_table.up.sql
+│  │  │     ├─ 000006_create_sessions_table.down.sql
+│  │  │     ├─ 000008_create_groups_tables.down.sql
+│  │  │     ├─ 000001_create_users_table.up.sql
+│  │  │     ├─ 000004_create_post_visibility_table.up.sql
+│  │  │     ├─ 000007_create_chats_table.up.sql
+│  │  │     ├─ 000005_create_comments_table.up.sql
+│  │  │     ├─ 000007_create_chats_table.down.sql
+│  │  │     ├─ 000003_create_posts_table.up.sql
+│  │  │     ├─ 000001_create_users_table.down.sql
+│  │  │     ├─ 000002_create_followers_table.down.sql
+│  │  │     ├─ 000003_create_posts_table.down.sql
+│  │  │     ├─ 000002_create_followers_table.up.sql
+│  │  │     ├─ 000006_create_sessions_table.up.sql
+│  │  │     └─ 000004_create_post_visibility_table.down.sql
+│  │  ├─ models
+│  │  │  ├─ group.go
+│  │  │  ├─ user.go
+│  │  │  └─ post.go
+│  │  └─ services
+│  │     ├─ group.go
+│  │     ├─ user.go
+│  │     └─ post.go
+│  └─ db
+├─ bun.lock
+├─ tsconfig.json
 ├─ postcss.config.mjs
+├─ social-network
+│  ├─ package.json
+│  ├─ go.mod
+│  ├─ eslint.config.mjs
+│  ├─ README.md
+│  ├─ backend
+│  │  ├─ server.go
+│  │  ├─ pkg
+│  │  │  ├─ handlers
+│  │  │  │  ├─ post_handler.go
+│  │  │  │  ├─ auth.go
+│  │  │  │  ├─ fetchPosts_handler.go
+│  │  │  │  └─ auth_handler.go
+│  │  │  ├─ db
+│  │  │  │  ├─ images
+│  │  │  │  │  ├─ 1746630251371256422.jpg
+│  │  │  │  │  ├─ 1746629805892193324.jpg
+│  │  │  │  │  └─ 1749048548902901955.jpg
+│  │  │  │  ├─ sqlite
+│  │  │  │  │  ├─ sqlite.go
+│  │  │  │  │  └─ db.sql
+│  │  │  │  └─ migrations
+│  │  │  │     ├─ 000005_create_comments_table.down.sql
+│  │  │  │     ├─ 000008_create_groups_tables.up.sql
+│  │  │  │     ├─ 000006_create_sessions_table.down.sql
+│  │  │  │     ├─ 000008_create_groups_tables.down.sql
+│  │  │  │     ├─ 000009_recreate_responses_table.down.sql
+│  │  │  │     ├─ 000001_create_users_table.up.sql
+│  │  │  │     ├─ 000004_create_post_visibility_table.up.sql
+│  │  │  │     ├─ 000010_create_group_invitations_table.up.sql
+│  │  │  │     ├─ 000007_create_chats_table.up.sql
+│  │  │  │     ├─ 000005_create_comments_table.up.sql
+│  │  │  │     ├─ 000007_create_chats_table.down.sql
+│  │  │  │     ├─ 000003_create_posts_table.up.sql
+│  │  │  │     ├─ 000001_create_users_table.down.sql
+│  │  │  │     ├─ 000002_create_followers_table.down.sql
+│  │  │  │     ├─ 000003_create_posts_table.down.sql
+│  │  │  │     ├─ 000002_create_followers_table.up.sql
+│  │  │  │     ├─ 000010_create_group_invitations_table.down.sql
+│  │  │  │     ├─ 000006_create_sessions_table.up.sql
+│  │  │  │     ├─ 000009_recreate_responses_table.up.sql
+│  │  │  │     └─ 000004_create_post_visibility_table.down.sql
+│  │  │  └─ models
+│  │  │     ├─ user.go
+│  │  │     └─ post.go
+│  │  └─ db
+│  ├─ tsconfig.json
+│  ├─ postcss.config.mjs
+│  ├─ next.config.ts
+│  ├─ public
+│  │  ├─ window.svg
+│  │  ├─ file.svg
+│  │  ├─ vercel.svg
+│  │  ├─ globe.svg
+│  │  └─ next.svg
+│  ├─ package-lock.json
+│  ├─ go.sum
+│  └─ src
+│     ├─ components
+│     │  ├─ post.tsx
+│     │  ├─ Modal.tsx
+│     │  ├─ postList.tsx
+│     │  └─ LoginPromptModal.tsx
+│     ├─ types
+│     │  └─ next-auth.d.ts
+│     ├─ app
+│     │  ├─ messages
+│     │  │  └─ page.tsx
+│     │  ├─ ui
+│     │  │  ├─ fonts.ts
+│     │  │  ├─ global.css
+│     │  │  ├─ dashboard
+│     │  │  │  ├─ sidenav.tsx
+│     │  │  │  └─ nav-links.tsx
+│     │  │  └─ user-logo.tsx
+│     │  ├─ page.tsx
+│     │  ├─ layout.tsx
+│     │  ├─ api
+│     │  │  ├─ auth
+│     │  │  │  └─ login
+│     │  │  │     └─ page.tsx
+│     │  │  └─ posts
+│     │  │     └─ route.ts
+│     │  ├─ notifications
+│     │  │  └─ page.tsx
+│     │  ├─ globals.css
+│     │  ├─ groups
+│     │  │  └─ page.tsx
+│     │  ├─ favicon.ico
+│     │  ├─ cookies.txt
+│     │  └─ dashboard
+│     │     └─ page.tsx
+│     └─ hooks
+│        └─ useAuth.ts
+├─ next.config.ts
 ├─ public
+│  ├─ window.svg
 │  ├─ file.svg
-│  ├─ globe.svg
-│  ├─ images
-│  │  ├─ 1746629805892193324.jpg
-│  │  ├─ 1746630251371256422.jpg
-│  │  ├─ 1749048548902901955.jpg
-│  │  └─ 1750187003571250752.jpg
-│  ├─ next.svg
 │  ├─ vercel.svg
-│  └─ window.svg
-├─ src
-│  ├─ app
-│  │  ├─ api
-│  │  │  ├─ auth
-│  │  │  │  └─ login
-│  │  │  │     └─ page.tsx
-│  │  │  └─ posts
-│  │  │     ├─ [postId]
-│  │  │     │  └─ comments
-│  │  │     │     └─ route.ts
-│  │  │     ├─ likes
-│  │  │     │  └─ route.ts
-│  │  │     └─ route.ts
-│  │  ├─ dashboard
-│  │  │  └─ page.tsx
-│  │  ├─ favicon.ico
-│  │  ├─ globals.css
-│  │  ├─ groups
-│  │  │  └─ page.tsx
-│  │  ├─ layout.tsx
-│  │  ├─ messages
-│  │  │  └─ page.tsx
-│  │  ├─ notifications
-│  │  │  └─ page.tsx
-│  │  ├─ page.tsx
-│  │  └─ ui
-│  │     ├─ dashboard
-│  │     │  ├─ nav-links.tsx
-│  │     │  ├─ sidenav.tsx
-│  │     │  └─ skeleton.tsx
-│  │     ├─ fonts.ts
-│  │     ├─ global.css
-│  │     └─ user-logo.tsx
-│  ├─ components
-│  │  ├─ post.tsx
-│  │  ├─ postForm.tsx
-│  │  └─ postList.tsx
-│  ├─ lib
-│  │  └─ api.ts
-│  └─ types
-│     └─ next-auth.d.ts
-└─ tsconfig.json
-
+│  ├─ globe.svg
+│  └─ next.svg
+├─ package-lock.json
+├─ go.sum
+├─ notes.txt
+└─ src
+   ├─ lib
+   │  └─ api.ts
+   ├─ components
+   │  ├─ post.tsx
+   │  ├─ ScrollButton.tsx
+   │  ├─ postForm.tsx
+   │  └─ postList.tsx
+   ├─ types
+   │  └─ next-auth.d.ts
+   └─ app
+      ├─ messages
+      │  └─ page.tsx
+      ├─ ui
+      │  ├─ fonts.ts
+      │  ├─ global.css
+      │  ├─ dashboard
+      │  │  ├─ sidenav.tsx
+      │  │  ├─ nav-links.tsx
+      │  │  └─ skeleton.tsx
+      │  └─ user-logo.tsx
+      ├─ page.tsx
+      ├─ layout.tsx
+      ├─ api
+      │  ├─ auth
+      │  │  └─ login
+      │  │     └─ page.tsx
+      │  ├─ user
+      │  │  └─ [userId]
+      │  │     ├─ followers
+      │  │     │  └─ route.ts
+      │  │     └─ postFetch
+      │  │        └─ route.ts
+      │  ├─ posts
+      │  │  ├─ likes
+      │  │  │  └─ route.ts
+      │  │  ├─ route.ts
+      │  │  └─ [postId]
+      │  │     └─ comments
+      │  │        └─ route.ts
+      │  └─ groups
+      │     └─ [groupId]
+      │        └─ posts
+      │           └─ route.ts
+      ├─ notifications
+      │  └─ page.tsx
+      ├─ globals.css
+      ├─ groups
+      │  ├─ page.tsx
+      │  └─ [id]
+      │     └─ page.tsx
+      ├─ favicon.ico
+      └─ dashboard
+         └─ page.tsx
 ```

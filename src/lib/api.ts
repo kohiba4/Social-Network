@@ -17,36 +17,27 @@ interface LikeResponse {
     liked: boolean;
 }
 
-export type Post = {
+export interface BasePost {
     id: number;
     userId: number;
     content: string;
-    image?: string;
-    gif?: string;
-    privacy: 'public' | 'private' | 'almost-private';
+    image?: string | null;
+    gif?: string | null;
     likes: number;
     created_at: string;
     user: {
         id: number;
         username: string;
         profileImage?: string;
-    }
-};
+    };
+}
 
-export type GroupPost = {
-    id: number;
-    userId: number;
+export interface Post extends BasePost {
+    privacy: 'public' | 'private' | 'almost-private';
+}
+
+export interface GroupPost extends BasePost {
     groupId: number;
-    content: string;
-    image?: string | null;
-    gif?: string | null;
-    likes: number;
-    created_at: string;
-    user : {
-        id: number;
-        username: string;
-        profileImage?: string;
-    }
 }
 
 export type PostLikes = {
@@ -136,6 +127,55 @@ export async function createGroupPost(formData: FormData): Promise<void> {
     }
 }
 
+export async function createGroupPostComment(formData: FormData, postId: number): Promise<void> {
+    console.log('Creating group post comment with data:', Object.fromEntries(formData.entries()));
+    try {
+        const response = await axios.post(`/api/groups/posts/${postId}/comments`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        if (response.status !== 200) {
+            throw new Error(`Error creating group post comment: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('Error creating group post comment:', error);
+        throw new Error('Failed to create group post comment. Please try again later.');
+    }
+}
+
+export async function likeGroupPost(postId: number, userId: string): Promise<{ liked: boolean }> {
+    console.log('Liking group post:', { postId, userId });
+    try {
+        const response = await axios.post<LikeResponse>(
+            `http://localhost:8080/api/groups/posts/${postId}/${userId}/like`,
+            null //no body
+        );
+
+        if (!response.data) {
+            throw new Error('No response data received');
+        }
+
+        return { liked: response.data.liked };
+    } catch (error) {
+        console.error('Error liking group post:', error);
+        throw new Error('Failed to like group post. Please try again later.');
+    }
+}
+
+export async function fetchGroupPostLikes(groupId: string): Promise<PostLikes[]> {
+    try {
+        const response = await axios.get<PostLikes[]>(`/api/groups/${groupId}/posts/likes`);
+        if (response.status !== 200) {
+            throw new Error(`Error fetching group post likes: ${response.statusText}`);
+        }
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching group post likes:', error);
+        throw new Error('Failed to fetch group post likes. Please try again later.');
+    }
+}
+
 export async function createComment(formData: FormData): Promise<void> {
     console.log('Creating comment with data:', Object.fromEntries(formData.entries()));
     try {
@@ -156,7 +196,7 @@ export async function createComment(formData: FormData): Promise<void> {
 export async function fetchComments(postId: number): Promise<Comment[]> {
     try {
         console.log('Fetching comments for post:', postId);
-        const response = await axios.get<any[]>(`/api/posts/${postId}/comments`);
+        const response = await axios.get<Comment[]>(`/api/posts/${postId}/comments`);
         if (response.status !== 200) {
             throw new Error(`Error fetching comments for post ${postId}: ${response.statusText}`);
         }
@@ -189,12 +229,13 @@ export async function likePost(postId: number, userId: string): Promise<{ liked:
 
 export async function fetchFollowers(userId: string): Promise<followers[]> {
     try {
-        const response = await axios.get<any[]>(`/api/user/${userId}/followers`);
+        const response = await axios.get<followers[]>(`/api/user/${userId}/followers`);
         if (response.status !== 200) {
             throw new Error(`Error fetching followers for user ${userId}: ${response.statusText}`);
         }
         return response.data
-    } catch (error) {
+    } catch (error: unknown) {
+        console.error('Error fetching followers:', error);
         throw new Error(`Failed to fetch followers for user ${userId}. Please try again later.`);
 
     }

@@ -7,13 +7,41 @@ import { formatDistanceToNow } from "date-fns"
 import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from "@heroicons/react/24/outline"
 import { useSession } from "next-auth/react"
 
-import { type Post as PostType, type Comment, createComment, fetchComments, likePost } from "@/lib/api"
+import { type Comment, createComment, fetchComments, likePost, likeGroupPost, createGroupPostComment } from "@/lib/api"
 
-type PostProps = PostType & {
-  likes: number // Override the likes from PostType
+// The props that will be passed to Post component
+interface PostPropsBase {
+  id: number;
+  content: string;
+  image?: string | null;
+  gif?: string | null;
+  created_at: string;
+  user: {
+    id: number;
+    username: string;
+    profileImage?: string;
+  };
+  likes: number; // Override the likes from PostType
+  isGroupPost?: boolean;
 }
 
-export default function Post({ id, content, image, gif, privacy, likes: initialLikes, created_at, user }: PostProps) {
+// Type for regular post specific props
+interface RegularPostProps extends PostPropsBase {
+  isGroupPost?: false;
+  privacy: 'public' | 'private' | 'almost-private';
+  groupId?: never;
+}
+
+// Type for group post specific props
+interface GroupPostProps extends PostPropsBase {
+  isGroupPost: true;
+  groupId: string | number;
+  privacy?: never;
+}
+
+type PostProps = RegularPostProps | GroupPostProps;
+
+export default function Post({ id, content, image, gif, privacy, likes: initialLikes, created_at, user, isGroupPost, groupId }: PostProps) {
   const [likeCount, setLikeCount] = useState(initialLikes || 0)
   const [showCommentInput, setShowCommentInput] = useState(false)
   const [commentText, setCommentText] = useState("")
@@ -40,7 +68,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
   })
 
   const { data: session } = useSession()
-  const userId = session?.user?.id! //! tells TS that userId will not be null or undefined (trust me)
+  const userId = session?.user?.id ?? '' //nullish coalescing
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -64,8 +92,12 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     }
 
     try {
-      await createComment(formData)
-
+      if (isGroupPost && groupId) {
+        await createGroupPostComment(formData, id)
+      } else {
+        await createComment(formData)
+      }
+      
       setCommentText("")
       setError("")
       setMedia(null)
@@ -75,8 +107,8 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
       await handleFetchComments()
 
       console.log("Comment submitted successfully")
-    } catch (error: any) {
-      console.error("Error submitting comment:", error)
+    } catch (error) {
+      console.error("Error submitting comment:", error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -86,8 +118,8 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
       const response = await fetchComments(id)
       console.log("comment respone", response)
       setComments(response)
-    } catch (error: any) {
-      console.error("Error fetching comments:", error)
+    } catch (error) {
+      console.error("Error fetching comments:", error instanceof Error ? error.message : String(error))
     } finally {
       setIsLoadingComments(false)
     }
@@ -101,7 +133,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
   }, [showCommentInput, id])
 
   console.log("post image url ", image)
-  console.log("user pfp", user.profileImage)
+  // console.log("user pfp", user.profileImage)
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4 transition-all duration-300 hover:shadow-lg">
@@ -131,8 +163,12 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
           <h3 className="font-semibold text-gray-900 dark:text-white">{user.username}</h3>
           <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
             <span>{formatDistanceToNow(new Date(created_at), { addSuffix: true })} </span>
-            <span className="mx-1">•</span>
-            <span className="capitalize">{privacy}</span>
+            {!isGroupPost && privacy && (
+              <>
+                <span className="mx-1">•</span>
+                <span className="capitalize">{privacy}</span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -170,7 +206,9 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
             setTimeout(() => setJustLiked(false), 600)
 
             try {
-              const result = await likePost(id, userId)
+              const result = isGroupPost 
+                ? await likeGroupPost(id, userId)
+                : await likePost(id, userId)
               //incrementing and decrementing the count for the frontend
               setLikeCount((prev) => (result.liked ? prev + 1 : prev - 1))
             } catch (error) {

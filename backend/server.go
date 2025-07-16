@@ -31,7 +31,7 @@ func main() {
 	router.HandleFunc("/api/user/{userId}/followers", handlers.FetchFollowers)
 
 	router.PathPrefix("/images/").Handler(http.StripPrefix("/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
-
+	
 	// Groups
 	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups", handlers.GetAllGroupsHandler).Methods("GET", "OPTIONS")
