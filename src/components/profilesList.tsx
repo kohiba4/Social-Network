@@ -28,6 +28,7 @@ export default function ProfilesList({ profiles: initialProfiles }: Props) {
   }, [])
 
   const fetchProfiles = async () => {
+    
     try {
       setLoading(true)
       setError(null)
@@ -38,6 +39,7 @@ export default function ProfilesList({ profiles: initialProfiles }: Props) {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          "X-User-ID": session?.user?.id || "",
         },
       })
 

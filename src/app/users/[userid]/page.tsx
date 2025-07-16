@@ -73,22 +73,7 @@ export default function Page() {
     };
 
     fetchProfile();
-  }, [session, router]);
-
-  // useEffect(() => {
-  //   if (profileData) {
-  //     // Initialize follow status based on profile data
-  //     if (profileData.isFollowing) {
-  //       setFollowStatus("Following");
-  //     } else if (profileData.hasRequestedFollow) {
-  //       setFollowStatus("Requested");
-  //     } else {
-  //       setFollowStatus("Follow");
-  //     }
-  //   }
-  // }, [profileData]);
-
-  
+  }, [session, router]);  
 
   const handleFollowToggle = async () => {
     console.log(
@@ -124,8 +109,6 @@ export default function Page() {
             setProfileData(prevData => ({
                 ...prevData!,
                 followers: data.followers,
-                // isFollowing: data.isFollowing,
-                // hasRequestedFollow: data.hasRequestedFollow
             }));
       setFollowRequest(data);
     } else {

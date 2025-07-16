@@ -23,8 +23,8 @@ new:
 -notifications
 
 issues:
-- remove current user from list
-- chech private profile follow requests after merge
+- check private profile follow requests after merge
 - the link to users name (shows id currntly)
 - the post list when used for other users with no posts show : ve the first to post- this should be deleted
 - check how posts are handeled for other users
+- pfp duplicates saved in images

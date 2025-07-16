@@ -9,13 +9,11 @@ import (
 
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
-	// "social-network/backend/pkg/db/sqlite"
 
 	"github.com/gorilla/mux"
 )
 
 func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
-	log.Println("FollowRequestsHandler called")
 	// Extract the user to be followed from the URL param
 	vars := mux.Vars(r)
 	targetIDStr := vars["id"]
@@ -110,19 +108,6 @@ func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest
 	}
 
 	log.Printf("Has viewer %d requested to follow user %d? %v", viewerID, userID, hasRequested)
-
-	// Build the response
-	// response := &models.ProfileResponse{
-	// 	ID:          profile.ID,
-	// 	FirstName:   profile.FirstName,
-	// 	LastName:    profile.LastName,
-	// 	Pfp:         profile.Pfp,
-	// 	Username:    profile.Username,
-	// 	About:       profile.About,
-	// 	IsPrivate:   profile.IsPrivate,
-	// 	IsFollowing: isFollowing,
-	// 	CreatedAt:   profile.CreatedAt,
-	// }
 
 	response := &models.FollowRequest{
 		FollowerID: viewerID,
