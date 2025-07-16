@@ -115,8 +115,11 @@ export default function GroupPage() {
         </button>
       </div>
       <div className="w-full">
-        <PostForm showPrivacy={false} groupId={groupId}>
-
+        <PostForm 
+          showPrivacy={false} 
+          groupId={groupId}
+          onPostCreated={() => fetchGroupData(groupId)}
+        >
         </PostForm>
       </div>
 

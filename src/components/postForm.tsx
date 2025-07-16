@@ -167,7 +167,7 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
             setPostText('');
             setPostPhoto(null);
             setPostVideo(null);
-            // onPostCreated?.();
+            onPostCreated?.();
 
         } catch (error: any) {
             console.error('Error creating group post:', error);
