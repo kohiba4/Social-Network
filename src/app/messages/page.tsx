@@ -1,8 +1,9 @@
-export default async function Page() {
+import UsersListComponent from '@/components/usersList';
 
-    return (
-        <div>
-            <h1>Messages</h1>
-        </div>
-    );
+export default async function Page() {
+  return (
+    <div className='flex w-[calc(100%+6rem)] h-screen -m-12'>
+      <UsersListComponent />
+    </div>
+  );
 }

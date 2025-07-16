@@ -15,7 +15,7 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
     const [postText, setPostText] = useState('');
     const [privacy, setPrivacy] = useState('public');
     const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]); //to store multiple values (the followers)
-    const [followers, setFollowers] = useState<{v
+    const [followers, setFollowers] = useState<{
         id: number;
         follower_id: number;
         following_id: number;
@@ -192,10 +192,11 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
         }
     }, [privacy, session]);
 
-    const followerOptions = followers.map(f => ({
-    value: f.follower_id,
-    label: f.user.username,
-    }));
+    const followerOptions = (followers ?? []).map(f => ({
+        value: f?.follower_id,
+        label: f?.user?.username ?? 'Unknown',
+       }));
+
 
     return (
         <div id="addPost-container" className="flex flex-col items-center justify-center p-4">

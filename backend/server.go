@@ -42,6 +42,11 @@ func main() {
 
 
 
+	router.HandleFunc("/api/usersList", handlers.UsersListHandler)
+	router.HandleFunc("/api/chatMessages", handlers.ChatBoxHandler)
+	router.HandleFunc("/ws", handlers.HandleConnections)
+
+	go handlers.HandleMessages()
 
 	log.Printf("Server starting on port %s", serverPort)
 	log.Fatal(http.ListenAndServe(serverPort, router))

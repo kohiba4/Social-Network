@@ -130,9 +130,11 @@ export default function Page() {
   }
 
   const getCategoryCount = (category: string) => {
-    if (category === "All") return groups.length
-    return groups.filter((group) => group.category === category).length
-  }
+  if (!groups) return 0; // prevent error
+  if (category === "All") return groups.length;
+  return groups.filter(group => group.category === category).length;
+}
+
 
   if (!session) {
     return (
@@ -306,7 +308,7 @@ export default function Page() {
         {/* Groups Grid */}
         {!loading && (
           <>
-            {getFilteredGroups().length === 0 ? (
+            {getFilteredGroups()?.length === 0 ? (
               <div className="text-center py-12">
                 <UsersIcon className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-gray-700 mb-2">
@@ -328,7 +330,7 @@ export default function Page() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {getFilteredGroups().map((group, index) => (
+                {getFilteredGroups()?.map((group, index) => (
                   <div
                     key={group.id}
                     className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-gray-200 overflow-hidden group"

@@ -34,7 +34,11 @@ export default function LoginPage() {
             redirect: false,
             // callbackUrl: '/dashboard',
         });
-        if (res?.ok) router.push('/dashboard');
+        if (res?.ok) {
+            // for websockets
+            // openConnection() 
+            router.push('/dashboard');
+        }
         else alert('Invalid credentials');
 
         // console.log('User Info:', res);
