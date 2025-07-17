@@ -89,7 +89,7 @@ export default function Page() {
 
         if (response.ok) {
           const data = await response.json();
-          
+
           console.log("✅ Profile data received:", data);
           setProfileData(data);
           setIsPublic(!data.isPrivate);
@@ -224,30 +224,51 @@ export default function Page() {
     if (!session) return;
 
     try {
+      console.log("🔄 Updating profile with data:", editFormData);
+
+      const formData = new FormData();
+      formData.append("firstName", editFormData.firstName || "");
+      formData.append("lastName", editFormData.lastName || "");
+      formData.append("about", editFormData.about || "");
+      formData.append("username", editFormData.username || "");
+      formData.append("isPrivate", profileData?.isPrivate ? "true" : "false");
+
       const response = await fetch(
         `http://localhost:8080/api/profile/edit?userId=${session.user?.id}`,
         {
           method: "PUT",
           headers: {
-            "Content-Type": "application/json",
             "X-User-ID": session.user?.id || "",
           },
           credentials: "include",
-          body: JSON.stringify(editFormData),
+          body: formData,
         }
+      );
+
+      console.log(
+        "📡 Profile update response:",
+        response.status,
+        response.statusText
       );
 
       if (response.ok) {
         const updatedData = await response.json();
+        console.log("✅ Profile updated successfully:", updatedData);
         setProfileData(updatedData);
         setShowEditPopup(false);
         alert("Profile updated successfully!");
       } else {
-        alert("Failed to update profile");
+        const errorText = await response.text();
+        console.error("❌ Failed to update profile:", {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorText,
+        });
+        alert(`Failed to update profile: ${errorText}`);
       }
     } catch (error) {
-      console.error("Error updating profile:", error);
-      alert("Error updating profile");
+      console.error("💥 Network error updating profile:", error);
+      alert("Network error updating profile. Please try again.");
     }
   };
 
@@ -267,13 +288,6 @@ export default function Page() {
   const joinDate = profileData?.createdAt
     ? new Date(profileData.createdAt).toLocaleDateString()
     : "";
-
-    if (profileData?.firstName || profileData?.lastName) {
-    const firstName = profileData.firstName || '';
-    const lastName = profileData.lastName || '';
-    return `${firstName} ${lastName}`.trim();
-  }
-  
 
   // Get initials for fallback
   const getInitials = (name: string) => {
