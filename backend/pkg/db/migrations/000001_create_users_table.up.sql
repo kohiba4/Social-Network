@@ -12,3 +12,4 @@ CREATE TABLE users (
     is_private BOOLEAN DEFAULT FALSE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+

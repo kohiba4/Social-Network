@@ -2,21 +2,21 @@
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  UserCircleIcon,
-  PencilIcon,
-  PhotoIcon,
-  HeartIcon,
-  ChatBubbleLeftIcon,
-  EyeIcon,
-  MapPinIcon,
-  PlayIcon,
-  UserGroupIcon,
-  XMarkIcon,
-  ChartBarIcon,
-  CameraIcon,
-} from "@heroicons/react/24/outline";
 import Image from "next/image";
+import {
+  Heart,
+  MessageCircle,
+  // Share,
+  MapPin,
+  Eye,
+  TrendingUp,
+  Settings,
+  Camera,
+  // CameraIcon,
+  X,
+  Edit,
+  BarChart,
+} from "lucide-react";
 
 interface ProfileData {
   id: number;
@@ -46,7 +46,7 @@ export default function Page() {
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState("posts");
   const [posts] = useState<PostData[]>([]);
-  // const [posts, setPosts] = useState<PostData[]>([]);
+  const [isPublic, setIsPublic] = useState(true);
 
   // Popup and edit states
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -60,7 +60,7 @@ export default function Page() {
 
   useEffect(() => {
     if (!session) {
-      router.push("/api/auth/login");
+      router.push("http://localhost:3000/profile");
       return;
     }
 
@@ -81,7 +81,6 @@ export default function Page() {
           credentials: "include",
           headers: {
             "X-User-ID": session.user?.id || "",
-            "Content-Type": "application/json",
           },
         });
 
@@ -90,8 +89,10 @@ export default function Page() {
 
         if (response.ok) {
           const data = await response.json();
+          
           console.log("✅ Profile data received:", data);
           setProfileData(data);
+          setIsPublic(!data.isPrivate);
           // Initialize edit form with current data
           setEditFormData({
             firstName: data.firstName || "",
@@ -102,6 +103,11 @@ export default function Page() {
         } else {
           const errorText = await response.text();
           console.error("❌ Failed to fetch profile data:", {
+            status: response.status,
+            statusText: response.statusText,
+            error: errorText,
+          });
+          console.log("❌ ⭐ Failed to fetch profile data:", {
             status: response.status,
             statusText: response.statusText,
             error: errorText,
@@ -173,22 +179,24 @@ export default function Page() {
           credentials: "include",
           headers: {
             "X-User-ID": session.user?.id || "",
-            // Don't set Content-Type when using FormData - let the browser set it
           },
         }
       );
       console.log("Content-Type:", response.headers.get("Content-Type"));
-
       console.log("Response status:", response.status);
 
       if (response.ok) {
         const result = await response.json();
         console.log("Upload successful:", result);
 
-        // Update the profile data with the new image
+        // Handle both avatar and cover updates
         if (type === "avatar" && result.pfp) {
           setProfileData((prev) =>
             prev ? { ...prev, pfp: result.pfp } : null
+          );
+        } else if (type === "cover" && result.cover) {
+          setProfileData((prev) =>
+            prev ? { ...prev, cover: result.cover } : null
           );
         }
 
@@ -201,16 +209,13 @@ export default function Page() {
           statusText: response.statusText,
           error: errorText,
         });
-        alert(
-          `Failed to upload ${type} image: ${response.status} ${response.statusText}`
-        );
+        alert(`Failed to upload ${type} image: ${errorText}`);
       }
     } catch (error) {
       console.error(`Error uploading ${type} image:`, error);
       alert(`Network error while uploading ${type} image. Please try again.`);
     } finally {
       setIsUploading(false);
-      // Reset the input value to allow re-uploading the same file
       event.target.value = "";
     }
   };
@@ -257,11 +262,18 @@ export default function Page() {
       : session.user?.name || "";
   const userEmail = profileData?.email || session.user?.email || "";
   const userImage = profileData?.pfp || session.user?.image || "";
+  const userCover = profileData?.cover || "";
   const userAbout = profileData?.about || "";
-  // const username = profileData?.username || "";
   const joinDate = profileData?.createdAt
     ? new Date(profileData.createdAt).toLocaleDateString()
     : "";
+
+    if (profileData?.firstName || profileData?.lastName) {
+    const firstName = profileData.firstName || '';
+    const lastName = profileData.lastName || '';
+    return `${firstName} ${lastName}`.trim();
+  }
+  
 
   // Get initials for fallback
   const getInitials = (name: string) => {
@@ -269,419 +281,241 @@ export default function Page() {
     return name
       .split(" ")
       .map((n) => n.charAt(0).toUpperCase())
-      .join("")
+      .join(" ")
       .slice(0, 2);
   };
 
-  const renderTabContent = () => {
-    switch (activeTab) {
-      case "posts":
-        return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {posts.map((post) => (
-              <div
-                key={post.id}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
-              >
-                <div className="relative h-48 bg-gray-200">
-                  <div className="absolute inset-0 flex items-center justify-center text-gray-500">
-                    <PhotoIcon className="w-16 h-16" />
-                  </div>
-                </div>
-                <div className="p-4">
-                  <p className="text-gray-800 mb-2">{post.caption}</p>
-                  <div className="flex items-center space-x-4 text-sm text-gray-500">
-                    <span className="flex items-center space-x-1">
-                      <HeartIcon className="w-4 h-4" />
-                      <span>{post.likes}</span>
-                    </span>
-                    <span className="flex items-center space-x-1">
-                      <ChatBubbleLeftIcon className="w-4 h-4" />
-                      <span>{post.comments}</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        );
-
-      case "photos":
-        return (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            <div className="text-center text-gray-500 py-8">
-              No photos available
-            </div>
-          </div>
-        );
-
-      case "videos":
-        return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="text-center text-gray-500 py-8">
-              No videos available
-            </div>
-          </div>
-        );
-
-      case "groups":
-        return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="text-center text-gray-500 py-8">
-              No groups available
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  const renderEditContent = () => {
-    switch (editActiveTab) {
-      case "edit":
-        return (
-          <div className="space-y-6">
-            {/* Profile Image Upload */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Profile Picture
-              </h3>
-              <div className="flex items-center space-x-6">
-                <div className="relative">
-                  {userImage ? (
-                    <Image
-                      src={`http://localhost:8080/${userImage}`}
-                      alt="Profile"
-                      width={80}
-                      height={80}
-                      className="w-20 h-20 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-xl">
-                      {getInitials(userName)}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="inline-flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg cursor-pointer transition-colors">
-                    <CameraIcon className="w-4 h-4 mr-2" />
-                    Change Photo
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleImageUpload(e, "avatar")}
-                      disabled={isUploading}
-                      className="hidden"
-                    />
-                  </label>
-                  {isUploading && (
-                    <p className="text-sm text-gray-500 mt-2">Uploading...</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Cover Image Upload */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Cover Image
-              </h3>
-              <div className="space-y-4">
-                <div className="h-32 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-lg relative overflow-hidden">
-                  <div className="absolute inset-0 bg-black opacity-30"></div>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-white font-medium">
-                      Current Cover
-                    </span>
-                  </div>
-                </div>
-                <label className="inline-flex items-center px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg cursor-pointer transition-colors">
-                  <CameraIcon className="w-4 h-4 mr-2" />
-                  Change Cover
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleImageUpload(e, "cover")}
-                    disabled={isUploading}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Profile Information */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Profile Information
-              </h3>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      First Name
-                    </label>
-                    <input
-                      type="text"
-                      value={editFormData.firstName}
-                      onChange={(e) =>
-                        setEditFormData({
-                          ...editFormData,
-                          firstName: e.target.value,
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Last Name
-                    </label>
-                    <input
-                      type="text"
-                      value={editFormData.lastName}
-                      onChange={(e) =>
-                        setEditFormData({
-                          ...editFormData,
-                          lastName: e.target.value,
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Username
-                  </label>
-                  <input
-                    type="text"
-                    value={editFormData.username}
-                    onChange={(e) =>
-                      setEditFormData({
-                        ...editFormData,
-                        username: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Bio
-                  </label>
-                  <textarea
-                    value={editFormData.about}
-                    onChange={(e) =>
-                      setEditFormData({
-                        ...editFormData,
-                        about: e.target.value,
-                      })
-                    }
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Tell us about yourself..."
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Save Button */}
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={() => setShowEditPopup(false)}
-                className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleProfileUpdate}
-                className="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors"
-              >
-                Save Changes
-              </button>
-            </div>
-          </div>
-        );
-
-      case "insights":
-        return (
-          <div className="space-y-6">
-            <div className="bg-white rounded-lg p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Profile Analytics
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="text-center p-4 bg-blue-50 rounded-lg">
-                  <div className="text-2xl font-bold text-blue-600">0</div>
-                  <div className="text-sm text-gray-600">Profile Views</div>
-                </div>
-                <div className="text-center p-4 bg-green-50 rounded-lg">
-                  <div className="text-2xl font-bold text-green-600">
-                    {posts.length}
-                  </div>
-                  <div className="text-sm text-gray-600">Total Posts</div>
-                </div>
-                <div className="text-center p-4 bg-purple-50 rounded-lg">
-                  <div className="text-2xl font-bold text-purple-600">0</div>
-                  <div className="text-sm text-gray-600">Followers</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-lg p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Account Information
-              </h3>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Account Created:</span>
-                  <span className="font-medium">{joinDate}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Email:</span>
-                  <span className="font-medium">{userEmail}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Account Type:</span>
-                  <span className="font-medium">Standard</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
-      {/* Container 1: Cover Image */}
-      <div className="relative w-full">
-        <div className="h-48 sm:h-56 lg:h-72 xl:h-80 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 relative w-full">
-          <div className="absolute inset-0 bg-black opacity-30"></div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-screen mx-auto">
+        {/* Cover Image */}
+        <div className="relative h-64 w-full">
+          <div className="w-full h-full">
+            <div className="absolute inset-0">
+              {userCover ? (
+                <Image
+                  src={`http://localhost:8080/${userCover}`}
+                  alt={`${userName}'s cover`}
+                  width={128}
+                  height={128}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-2xl">
+                  {getInitials(userName)}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Container 2: Profile Information */}
-      <div className="relative bg-white border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative -mt-16 pb-8">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:space-x-6">
-              {/* User Image */}
-              <div className="relative">
-                {userImage ? (
-                  <div className="relative">
-                    <Image
-                      src={`http://localhost:8080/${userImage}`}
-                      alt={`${userName}'s profile`}
-                      width={128}
-                      height={128}
-                      className="w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-full object-cover border-4 border-white shadow-xl"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                        e.currentTarget.nextElementSibling?.classList.remove(
-                          "hidden"
-                        );
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <div className="w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-3xl border-4 border-white shadow-xl">
-                    {getInitials(userName) || (
-                      <UserCircleIcon className="w-16 h-16" />
+        {/* Profile Section */}
+        <div className="relative px-6 pb-6">
+          {/* Profile Photo */}
+          <div className="absolute -top-16 left-6">
+            <div className="w-32 h-32 border-4 border-white rounded-full overflow-hidden bg-white">
+              {userImage ? (
+                <Image
+                  src={`http://localhost:8080/${userImage}`}
+                  alt={`${userName}'s profile`}
+                  width={128}
+                  height={128}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-2xl">
+                  {getInitials(userName)}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Edit Profile Button */}
+          <div className="flex justify-end pt-4">
+            <button
+              onClick={() => setShowEditPopup(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+            >
+              Edit Profile
+            </button>
+          </div>
+
+          {/* User Info */}
+          <div className="mt-4 ml-36">
+            <h1 className="text-3xl font-bold text-gray-900">
+              {userName || "Loading..."}
+            </h1>
+            <p className="text-gray-600 mt-1">
+              @{profileData?.username || "username"}
+            </p>
+            <div className="flex items-center mt-2 text-gray-600">
+              <MapPin className="w-4 h-4 mr-1" />
+              <span>Joined {joinDate || "unknown date"}</span>
+            </div>
+            <p className="mt-3 text-gray-800">
+              {userAbout || "Digital creator and enthusiast"}
+            </p>
+
+            {/* Social Stats */}
+            <div className="flex gap-6 mt-4 text-black">
+              <div className="text-center">
+                <div className="font-bold text-lg">0</div>
+                <div className="text-black text-sm">Followers</div>
+              </div>
+              <div className="text-center">
+                <div className="font-bold text-lg">0</div>
+                <div className="text-black text-sm">Following</div>
+              </div>
+              <div className="text-center">
+                <div className="font-bold text-lg">{posts.length}</div>
+                <div className="text-black text-sm">Posts</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content Area */}
+        <div className="flex gap-6 px-6">
+          {/* Left Content */}
+          <div className="flex-1">
+            <div className="w-full">
+              <div className="grid w-full grid-cols-3 bg-gray-100 rounded-lg p-1">
+                {["posts", "photos", "groups"].map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                      activeTab === tab
+                        ? "bg-white text-gray-900 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                    }`}
+                  >
+                    {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-6">
+                {activeTab === "posts" && (
+                  <div className="grid grid-cols-3 gap-4">
+                    {posts.length > 0 ? (
+                      posts.map((post) => (
+                        <div
+                          key={post.id}
+                          className="bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow"
+                        >
+                          <div className="relative aspect-square bg-gray-200">
+                            <div className="absolute inset-0 flex items-center justify-center text-gray-500">
+                              <Heart className="w-16 h-16" />
+                            </div>
+                          </div>
+                          <div className="p-4">
+                            <p className="text-sm text-gray-700 mb-3 line-clamp-2">
+                              {post.caption}
+                            </p>
+                            <div className="flex items-center justify-between text-gray-500">
+                              <div className="flex items-center gap-1">
+                                <Heart className="w-4 h-4" />
+                                <span className="text-xs">{post.likes}</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <MessageCircle className="w-4 h-4" />
+                                <span className="text-xs">{post.comments}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="col-span-3 text-center text-gray-500 py-8">
+                        No posts available
+                      </div>
                     )}
                   </div>
                 )}
-              </div>
 
-              {/* Profile Info */}
-              <div className="mt-6 sm:mt-0 flex-1">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                  {/* User name and username */}
-                  <div className="mb-4 sm:mb-0 ">
-                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-1">
-                      {userName || "Loading..."}
-                    </h1>
-                    <div className="text-gray-600">
-                      <span>@{profileData?.username || "username"}</span>
+                {activeTab === "photos" && (
+                  <div className="grid grid-cols-4 gap-2">
+                    <div className="col-span-4 text-center text-gray-500 py-8">
+                      No photos available
                     </div>
                   </div>
+                )}
 
-                  {/* Edit Profile Button */}
+                {activeTab === "groups" && (
+                  <div className="bg-white rounded-lg border border-gray-200">
+                    <div className="p-6">
+                      <h3 className="font-semibold mb-4">Groups</h3>
+                      <p className="text-gray-700">No groups to display.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="w-80 space-y-6 text-black">
+            {/* Privacy Settings */}
+            <div className="bg-white rounded-lg border border-gray-200">
+              <div className="p-6">
+                <h3 className="font-semibold mb-4 flex items-center gap-2">
+                  <Settings className="w-4 h-4" />
+                  Privacy Settings
+                </h3>
+                <div className="flex items-center justify-between">
                   <div>
-                    <button
-                      onClick={() => setShowEditPopup(true)}
-                      className="flex items-center space-x-2 text-black px-3 py-3 rounded-full font-semibold shadow hover:bg-gray-50 transition-colors"
-                    >
-                      <PencilIcon className="w-5 h-5" />
-                      <span>Edit Profile</span>
-                    </button>
+                    <p className="font-medium">Profile Visibility</p>
+                    <p className="text-sm text-gray-600">
+                      Your profile is {isPublic ? "public" : "private"}
+                    </p>
                   </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={(e) => setIsPublic(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
                 </div>
+              </div>
+            </div>
 
-                {/* About section */}
-                <div className="mt-4">
-                  <p className="text-gray-600">{userAbout}</p>
-                </div>
-
-                {/* Join date and email Need to work the Joined part */}
-                <div className="mt-4 space-y-1 text-sm text-gray-500">
-                  <div className="flex items-center space-x-2">
-                    <MapPinIcon className="w-4 h-4" />
-                    <span>Joined {joinDate || "unknown date"}</span>
+            {/* Profile Stats */}
+            <div className="bg-white rounded-lg border border-gray-200">
+              <div className="p-6">
+                <h3 className="font-semibold mb-4">Profile Stats</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-blue-600" />
+                      <span className="text-sm">Profile Views</span>
+                    </div>
+                    <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded">
+                      0
+                    </span>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <EyeIcon className="w-4 h-4" />
-                    <span>{userEmail || "unknown email"}</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-green-600" />
+                      <span className="text-sm">Post Engagement</span>
+                    </div>
+                    <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded">
+                      0
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Container 3: Tabs and Content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Tab Navigation */}
-        <div className="border-b border-gray-200 mb-8">
-          <nav className="flex space-x-8">
-            {[
-              { key: "posts", label: "Posts", icon: PhotoIcon },
-              { key: "photos", label: "Photos", icon: PhotoIcon },
-              { key: "videos", label: "Videos", icon: PlayIcon },
-              { key: "groups", label: "Groups", icon: UserGroupIcon },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === tab.key
-                    ? "border-blue-500 text-blue-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                }`}
-              >
-                <tab.icon className="w-5 h-5" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        {/* Tab Content */}
-        <div className="min-h-96">{renderTabContent()}</div>
       </div>
 
       {/* Edit Profile Popup */}
       {showEditPopup && (
-        <div
-          className="fixed inset-0 flex items-center justify-center z-50 p-4"
-          style={{ backgroundColor: "#00000091" }}
-        >
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-opacity-10 backdrop-blur-sm">
           <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
             <div className="flex h-[80vh]">
               {/* Sidebar */}
@@ -695,7 +529,7 @@ export default function Page() {
                       onClick={() => setShowEditPopup(false)}
                       className="text-gray-400 hover:text-gray-600"
                     >
-                      <XMarkIcon className="w-6 h-6" />
+                      <X className="w-6 h-6" />
                     </button>
                   </div>
                 </div>
@@ -709,7 +543,7 @@ export default function Page() {
                     }`}
                   >
                     <div className="flex items-center space-x-3">
-                      <PencilIcon className="w-5 h-5" />
+                      <Edit className="w-5 h-5" />
                       <span>Edit Profile</span>
                     </div>
                   </button>
@@ -721,8 +555,8 @@ export default function Page() {
                         : "text-gray-700 hover:bg-gray-200"
                     }`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <ChartBarIcon className="w-5 h-5" />
+                    <div className="flex items-center space-x-3 text-black">
+                      <BarChart className="w-5 h-5" />
                       <span>Insights</span>
                     </div>
                   </button>
@@ -731,7 +565,242 @@ export default function Page() {
 
               {/* Main Content */}
               <div className="flex-1 overflow-y-auto">
-                <div className="p-6">{renderEditContent()}</div>
+                <div className="p-6">
+                  {editActiveTab === "edit" && (
+                    <div className="space-y-6">
+                      {/* Profile Image Upload */}
+                      <div className="bg-white rounded-lg p-6 shadow-sm border">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                          Profile Picture
+                        </h3>
+                        <div className="flex items-center space-x-6">
+                          <div className="relative">
+                            {userImage ? (
+                              <Image
+                                src={`http://localhost:8080/${userImage}`}
+                                alt="Profile"
+                                width={80}
+                                height={80}
+                                className="w-20 h-20 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-xl">
+                                {getInitials(userName)}
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <label className="inline-flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg cursor-pointer transition-colors">
+                              <Camera className="w-4 h-4 mr-2" />
+                              Change Photo
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => handleImageUpload(e, "avatar")}
+                                disabled={isUploading}
+                                className="hidden"
+                              />
+                            </label>
+                            {isUploading && (
+                              <p className="text-sm text-gray-500 mt-2">
+                                Uploading...
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Cover Image Upload */}
+                      <div className="bg-white rounded-lg p-6 shadow-sm border">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                          Cover Image
+                        </h3>
+                        <div className="space-y-4">
+                          <div className="h-32 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-lg relative overflow-hidden">
+                            {userCover ? (
+                              <Image
+                                src={`http://localhost:8080/${userCover}`}
+                                alt="Current cover"
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <>
+                                <div className="absolute inset-0 bg-black opacity-30"></div>
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                  <span className="text-white font-medium">
+                                    No Cover Image
+                                  </span>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                          <label className="inline-flex items-center px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg cursor-pointer transition-colors">
+                            <Camera className="w-4 h-4 mr-2" />
+                            Change Cover
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleImageUpload(e, "cover")}
+                              disabled={isUploading}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Profile Information */}
+                      <div className="bg-white rounded-lg p-6 shadow-sm border">
+                        <h3 className="text-lg text-black font-semibold mb-4">
+                          Profile Information
+                        </h3>
+                        <div className="space-y-4 text-black">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                First Name
+                              </label>
+                              <input
+                                type="text"
+                                value={editFormData.firstName}
+                                onChange={(e) =>
+                                  setEditFormData({
+                                    ...editFormData,
+                                    firstName: e.target.value,
+                                  })
+                                }
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Last Name
+                              </label>
+                              <input
+                                type="text"
+                                value={editFormData.lastName}
+                                onChange={(e) =>
+                                  setEditFormData({
+                                    ...editFormData,
+                                    lastName: e.target.value,
+                                  })
+                                }
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Username
+                            </label>
+                            <input
+                              type="text"
+                              value={editFormData.username}
+                              onChange={(e) =>
+                                setEditFormData({
+                                  ...editFormData,
+                                  username: e.target.value,
+                                })
+                              }
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Bio
+                            </label>
+                            <textarea
+                              value={editFormData.about}
+                              onChange={(e) =>
+                                setEditFormData({
+                                  ...editFormData,
+                                  about: e.target.value,
+                                })
+                              }
+                              rows={4}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Tell us about yourself..."
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Save Button */}
+                      <div className="flex justify-end space-x-3">
+                        <button
+                          onClick={() => setShowEditPopup(false)}
+                          className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleProfileUpdate}
+                          className="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors"
+                        >
+                          Save Changes
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {editActiveTab === "insights" && (
+                    <div className="space-y-6">
+                      <div className="bg-white rounded-lg p-6 shadow-sm border">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                          Profile Analytics
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="text-center p-4 bg-blue-50 rounded-lg">
+                            <div className="text-2xl font-bold text-blue-600">
+                              0
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              Profile Views
+                            </div>
+                          </div>
+                          <div className="text-center p-4 bg-green-50 rounded-lg">
+                            <div className="text-2xl font-bold text-green-600">
+                              {posts.length}
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              Total Posts
+                            </div>
+                          </div>
+                          <div className="text-center p-4 bg-purple-50 rounded-lg">
+                            <div className="text-2xl font-bold text-purple-600">
+                              0
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              Followers
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white rounded-lg p-6 shadow-sm border">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                          Account Information
+                        </h3>
+                        <div className="space-y-3 text-sm font-bold">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">
+                              Account Created:
+                            </span>
+                            <span className="font-medium">{joinDate}</span>
+                          </div>
+                          <div className="flex justify-between text-black font-bold">
+                            <span className="text-gray-600">Email:</span>
+                            <span className="font-medium">{userEmail}</span>
+                          </div>
+                          <div className="flex justify-between text-black font-bold">
+                            <span className="text-black">Account Type:</span>
+                            <span className="font-medium">Standard</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

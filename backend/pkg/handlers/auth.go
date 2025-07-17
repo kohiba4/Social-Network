@@ -18,7 +18,7 @@ import (
 
 func saveFile(file io.Reader, filename string) (string, error) {
 	// Create the images directory if it doesn't exist
-	imagesDir := "pkg/db/images"
+	imagesDir := "uploads/avatars"
 	if err := os.MkdirAll(imagesDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create images directory: %v", err)
 	}

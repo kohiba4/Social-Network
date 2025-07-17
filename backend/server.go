@@ -59,28 +59,26 @@ func main() {
 	router.HandleFunc("/ping", healthCheckHandler).Methods("GET")
 
 	// Public routes (no authentication required)
-	router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/login", handlers.LoginHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/register", handlers.RegisterHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
 
-	// FIX: Move ALL profile routes to protected section
 	// Protected routes (authentication required)
 	protected := router.PathPrefix("/api").Subrouter()
 	protected.Use(handlers.SessionMiddleware)
 
-	// All profile routes protected
+	// Separate GET and PUT handlers for profile
 	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
-	protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
+	// protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET", "OPTIONS")
+	// protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
+	// protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
 
 	// Other protected routes
 	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST", "OPTIONS")
 
-	// log.Printf("🚀 Server starting on http://localhost%s", serverPort)
-	// log.Printf("📁 Static files served from: ./uploads/ and ./pkg/db/images/")
+	log.Printf("🚀 Server starting on http://localhost%s", serverPort)
+	log.Printf("📁 Static files served from: ./uploads/ and ./pkg/db/images/")
 	log.Fatal(http.ListenAndServe(serverPort, router))
 }
 

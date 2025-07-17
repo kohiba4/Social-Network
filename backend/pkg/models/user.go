@@ -15,6 +15,7 @@ type User struct {
 	Email        string `json:"email"`
 	About        string `json:"about"`
 	Pfp          string `json:"pfp"`
+	Cover        string `json:"cover"`
 	PasswordHash string `json:"-"`
 	CreatedAt    string `json:"created_at"`
 	IsPrivate    bool   `json:"is_private"`
