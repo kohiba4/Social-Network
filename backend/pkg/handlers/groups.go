@@ -88,23 +88,27 @@ func GetGroupPostsHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(posts)
 }
 
-// GetAllGroupsHandler handles GET requests for all groups
 func GetAllGroupsHandler(w http.ResponseWriter, r *http.Request) {
-	// Fetch all groups from the database
-	groups, err := models.GetAllGroups(db.DB)
+	userID := r.Header.Get("X-User-ID")
+	if userID == "" {
+		http.Error(w, "Missing user ID", http.StatusBadRequest)
+		return
+	}
+
+	groups, err := models.GetAllGroupsWithMembership(db.DB, userID)
 	if err != nil {
 		http.Error(w, "Failed to retrieve groups", http.StatusInternalServerError)
 		log.Printf("Error fetching groups: %v", err)
 		return
 	}
 
-	// Set the response header and send the JSON response
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(groups); err != nil {
 		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
 		log.Printf("Error encoding response: %v", err)
 	}
 }
+
 
 func CreateGroupHandler(w http.ResponseWriter, r *http.Request) {
 	var req CreateGroupRequest

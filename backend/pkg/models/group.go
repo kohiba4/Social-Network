@@ -39,28 +39,39 @@ type GroupPostResponse struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// GetAllGroups fetches all groups from the database
-func GetAllGroups(db *sql.DB) ([]Group, error) {
-	rows, err := db.Query(`SELECT id, title, description, category FROM groups`)
+// GroupWithMembership includes group info + membership status
+type GroupWithMembership struct {
+	ID          int    `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Category    string `json:"category"`
+	IsMember    bool   `json:"is_member"`
+}
+
+func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembership, error) {
+	rows, err := db.Query(`
+		SELECT 
+			g.id, g.title, g.description, g.category,
+			EXISTS (
+				SELECT 1 FROM group_members gm 
+				WHERE gm.group_id = g.id AND gm.user_id = ?
+			) as is_member
+		FROM groups g
+	`, userID)
 	if err != nil {
-		log.Printf("Error fetching groups: %v", err)
+		log.Printf("Error fetching groups with membership: %v", err)
 		return nil, err
 	}
 	defer rows.Close()
 
-	var groups []Group
+	var groups []GroupWithMembership
 	for rows.Next() {
-		var group Group
-		if err := rows.Scan(&group.ID, &group.Title, &group.Description, &group.Category); err != nil {
-			log.Printf("Error scanning group: %v", err)
+		var group GroupWithMembership
+		if err := rows.Scan(&group.ID, &group.Title, &group.Description, &group.Category, &group.IsMember); err != nil {
+			log.Printf("Error scanning group with membership: %v", err)
 			return nil, err
 		}
 		groups = append(groups, group)
-	}
-
-	if err := rows.Err(); err != nil {
-		log.Printf("Error iterating over groups: %v", err)
-		return nil, err
 	}
 
 	return groups, nil

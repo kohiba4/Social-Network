@@ -1,57 +1,68 @@
-"use client"
+"use client";
 
-import { useSession } from "next-auth/react"
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { UsersIcon, EyeIcon } from "@heroicons/react/24/outline"
+import { useSession } from "next-auth/react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { UsersIcon, EyeIcon } from "@heroicons/react/24/outline";
 
 interface Group {
-  id: number
-  title: string
-  description: string
-  category: string
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  is_member: boolean;
 }
 
 export default function Page() {
-  const { data: session } = useSession()
-  const userId = session?.user?.id || ""
+  const { data: session } = useSession();
+  const userId = session?.user?.id || "";
 
-  const [groups, setGroups] = useState<Group[]>([])
-  const [showForm, setShowForm] = useState(false)
-  const [title, setTitle] = useState("")
-  const [description, setDescription] = useState("")
-  const [category, setCategory] = useState("General Discussion")
-  const [message, setMessage] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState<string>("All")
-  const [searchQuery, setSearchQuery] = useState("")
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("General Discussion");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (session) {
-      fetchGroups()
+      fetchGroups();
     } else {
-      setGroups([]) // Clear groups if logged out
+      setGroups([]); // Clear groups if logged out
     }
-  }, [session])
+  }, [session]);
 
   const fetchGroups = async () => {
-    setLoading(true)
-    try {
-      const res = await fetch("http://localhost:8080/api/groups")
-      if (!res.ok) throw new Error("Failed to fetch groups")
-      const data = await res.json()
-      setGroups(data)
-    } catch (err) {
-      console.error("Failed to fetch groups", err)
-    } finally {
-      setLoading(false)
+    if (!userId) {
+      console.warn("User ID missing — not fetching groups");
+      return;
     }
-  }
+
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:8080/api/groups", {
+        headers: {
+          "Content-Type": "application/json",
+          "X-User-ID": String(userId),
+        },
+      });
+      if (!res.ok) throw new Error("Failed to fetch groups");
+      const data = await res.json();
+      setGroups(data);
+    } catch (err) {
+      console.error("Failed to fetch groups", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleCreateGroup = async () => {
     if (!userId) {
-      alert("You must be logged in to create a group")
-      return
+      alert("You must be logged in to create a group");
+      return;
     }
 
     const res = await fetch("http://localhost:8080/api/groups", {
@@ -65,21 +76,21 @@ export default function Page() {
         creator_id: userId,
         category,
       }),
-    })
+    });
 
-    const data = await res.json()
+    const data = await res.json();
 
     if (res.ok) {
-      setMessage("Group created successfully!")
-      setShowForm(false)
-      setTitle("")
-      setDescription("")
-      setCategory("General Discussion")
-      fetchGroups() // Refresh the group list
+      setMessage("Group created successfully!");
+      setShowForm(false);
+      setTitle("");
+      setDescription("");
+      setCategory("General Discussion");
+      fetchGroups(); // Refresh the group list
     } else {
-      setMessage(data.error || "Something went wrong")
+      setMessage(data.error || "Something went wrong");
     }
-  }
+  };
 
   const getCategoryColor = (category: string) => {
     const colors = {
@@ -88,64 +99,86 @@ export default function Page() {
       "General Discussion": "bg-gray-100 text-gray-800 border-gray-200",
       Music: "bg-purple-100 text-purple-800 border-purple-200",
       Education: "bg-orange-100 text-orange-800 border-orange-200",
-    }
-    return colors[category as keyof typeof colors] || "bg-gray-100 text-gray-800 border-gray-200"
-  }
+    };
+    return (
+      colors[category as keyof typeof colors] ||
+      "bg-gray-100 text-gray-800 border-gray-200"
+    );
+  };
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case "Technology":
-        return "💻"
+        return "💻";
       case "Sports":
-        return "⚽"
+        return "⚽";
       case "Music":
-        return "🎵"
+        return "🎵";
       case "Education":
-        return "📚"
+        return "📚";
       default:
-        return "💬"
+        return "💬";
     }
-  }
+  };
 
-  const categories = ["All", "Technology", "Sports", "General Discussion", "Music", "Education"]
+  const categories = [
+    "All",
+    "My Groups",
+    "Technology",
+    "Sports",
+    "General Discussion",
+    "Music",
+    "Education",
+  ];
 
   const getFilteredGroups = () => {
-    let filtered = groups
+    let filtered = groups;
 
-    // Filter by category
-    if (selectedCategory !== "All") {
-      filtered = filtered.filter((group) => group.category === selectedCategory)
+    if (selectedCategory === "My Groups") {
+      filtered = filtered.filter((group) => group.is_member);
+    } else if (selectedCategory !== "All") {
+      filtered = filtered.filter(
+        (group) => group.category === selectedCategory
+      );
     }
 
-    // Filter by search query
     if (searchQuery.trim()) {
       filtered = filtered.filter(
         (group) =>
           group.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          group.description.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
+          group.description.toLowerCase().includes(searchQuery.toLowerCase())
+      );
     }
 
-    return filtered
-  }
+    return filtered;
+  };
 
   const getCategoryCount = (category: string) => {
-  if (!groups) return 0; // prevent error
-  if (category === "All") return groups.length;
-  return groups.filter(group => group.category === category).length;
-}
+    if (!groups) return 0;
 
+    if (category === "All") return groups.length;
+
+    if (category === "My Groups") {
+      return groups.filter((group) => group.is_member).length;
+    }
+
+    return groups.filter((group) => group.category === category).length;
+  };
 
   if (!session) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center p-8 bg-white rounded-xl shadow-lg">
           <UsersIcon className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-700 mb-2">Sign In Required</h2>
-          <p className="text-gray-500">Please sign in to view and join groups.</p>
+          <h2 className="text-xl font-semibold text-gray-700 mb-2">
+            Sign In Required
+          </h2>
+          <p className="text-gray-500">
+            Please sign in to view and join groups.
+          </p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -155,7 +188,9 @@ export default function Page() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-400 mb-2">Groups</h1>
-            <p className="text-gray-500">Discover and join communities that match your interests</p>
+            <p className="text-gray-500">
+              Discover and join communities that match your interests
+            </p>
           </div>
 
           <button
@@ -169,7 +204,9 @@ export default function Page() {
         {/* Create Group Form */}
         {showForm && (
           <div className="bg-white rounded-xl shadow-lg p-6 mb-8 border border-gray-200 transition-all duration-300 animate-in slide-in-from-top">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Create New Group</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">
+              Create New Group
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input
                 className="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
@@ -211,7 +248,9 @@ export default function Page() {
               </button>
             </div>
             {message && (
-              <div className="mt-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded-lg">{message}</div>
+              <div className="mt-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded-lg">
+                {message}
+              </div>
             )}
           </div>
         )}
@@ -221,7 +260,12 @@ export default function Page() {
           {/* Search Bar */}
           <div className="relative max-w-md">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="h-5 w-5 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -251,11 +295,15 @@ export default function Page() {
                     : "bg-white text-gray-700 border border-gray-200 hover:border-blue-300 hover:text-blue-600"
                 }`}
               >
-                {cat !== "All" && <span className="text-lg">{getCategoryIcon(cat)}</span>}
+                {cat !== "All" && (
+                  <span className="text-lg">{getCategoryIcon(cat)}</span>
+                )}
                 <span>{cat}</span>
                 <span
                   className={`text-xs px-2 py-1 rounded-full ${
-                    selectedCategory === cat ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-600"
+                    selectedCategory === cat
+                      ? "bg-blue-500 text-white"
+                      : "bg-gray-100 text-gray-600"
                   }`}
                 >
                   {getCategoryCount(cat)}
@@ -271,7 +319,10 @@ export default function Page() {
               {selectedCategory !== "All" && (
                 <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full flex items-center gap-1">
                   {getCategoryIcon(selectedCategory)} {selectedCategory}
-                  <button onClick={() => setSelectedCategory("All")} className="ml-1 hover:text-blue-600">
+                  <button
+                    onClick={() => setSelectedCategory("All")}
+                    className="ml-1 hover:text-blue-600"
+                  >
                     ×
                   </button>
                 </span>
@@ -279,15 +330,18 @@ export default function Page() {
               {searchQuery.trim() && (
                 <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full flex items-center gap-1">
                   {searchQuery}
-                  <button onClick={() => setSearchQuery("")} className="ml-1 hover:text-green-600">
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="ml-1 hover:text-green-600"
+                  >
                     ×
                   </button>
                 </span>
               )}
               <button
                 onClick={() => {
-                  setSelectedCategory("All")
-                  setSearchQuery("")
+                  setSelectedCategory("All");
+                  setSearchQuery("");
                 }}
                 className="text-blue-600 hover:text-blue-800 underline"
               >
@@ -312,7 +366,9 @@ export default function Page() {
               <div className="text-center py-12">
                 <UsersIcon className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                  {searchQuery.trim() || selectedCategory !== "All" ? "No Groups Found" : "No Groups Yet"}
+                  {searchQuery.trim() || selectedCategory !== "All"
+                    ? "No Groups Found"
+                    : "No Groups Yet"}
                 </h3>
                 <p className="text-gray-500 mb-4">
                   {searchQuery.trim() || selectedCategory !== "All"
@@ -335,16 +391,23 @@ export default function Page() {
                     key={group.id}
                     className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-gray-200 overflow-hidden group"
                     style={{
+                      animationName: "fadeInUp",
+                      animationDuration: "0.6s",
+                      animationTimingFunction: "ease-out",
+                      animationFillMode: "forwards",
                       animationDelay: `${index * 100}ms`,
-                      animation: "fadeInUp 0.6s ease-out forwards",
                     }}
                   >
                     {/* Card Header */}
                     <div className="p-6 pb-4">
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-2xl">{getCategoryIcon(group.category)}</span>
+                        <span className="text-2xl">
+                          {getCategoryIcon(group.category)}
+                        </span>
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium border ${getCategoryColor(group.category)}`}
+                          className={`px-2 py-1 rounded-full text-xs font-medium border ${getCategoryColor(
+                            group.category
+                          )}`}
                         >
                           {group.category}
                         </span>
@@ -354,17 +417,29 @@ export default function Page() {
                         {group.title}
                       </h3>
 
-                      <p className="text-gray-600 text-sm line-clamp-3 leading-relaxed">{group.description}</p>
+                      <p className="text-gray-600 text-sm line-clamp-3 leading-relaxed">
+                        {group.description}
+                      </p>
                     </div>
 
                     {/* Card Footer */}
                     <div className="px-6 pb-6">
-                      <Link href={`/groups/${group.id}`}>
-                        <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 flex items-center justify-center gap-2 group-hover:shadow-lg">
-                          <EyeIcon className="h-4 w-4" />
-                          View Group
+                      {group.is_member ? (
+                        <Link href={`/groups/${group.id}`}>
+                          <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 flex items-center justify-center gap-2 group-hover:shadow-lg">
+                            <EyeIcon className="h-4 w-4" />
+                            View Group
+                          </button>
+                        </Link>
+                      ) : (
+                        <button
+                          disabled
+                          className="w-full bg-gray-300 text-gray-600 py-2 px-4 rounded-lg font-medium cursor-not-allowed"
+                          title="You are not a member of this group"
+                        >
+                          Request to Join
                         </button>
-                      </Link>
+                      )}
                     </div>
 
                     {/* Hover Effect Overlay */}
@@ -397,5 +472,5 @@ export default function Page() {
         }
       `}</style>
     </div>
-  )
+  );
 }
