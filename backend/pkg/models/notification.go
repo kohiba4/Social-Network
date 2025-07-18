@@ -5,7 +5,7 @@ type NotificationEvent struct {
     ToUser    int    `json:"toUser"`
     Type      string `json:"type"`
     From      int    `json:"-"`           // For database storage (user ID)
-    FromUser  string `json:"from"`        // For frontend display (username) in follow notifications
+    FromUser  string `json:"fromUser"`        // For frontend display (username) in follow notifications
     Message   string `json:"message"`
     IsRead    bool   `json:"isRead"`
     Timestamp string `json:"timestamp"`

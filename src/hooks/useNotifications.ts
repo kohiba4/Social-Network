@@ -1,53 +1,8 @@
 import { useState, useEffect } from "react";
 import { NotificationEvent } from "@/lib/api";
 
-// export function useNotifications(userId: string | undefined) {
-//   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);
-// const headers = new Headers();
-// headers.append('X-User-ID', userId ? userId : '');
-
-//   useEffect(() => {
-//     if (!userId) {
-//         console.log('No user ID provided');
-//         return;
-//     }
-//         console.log('Creating EventSource connection for user:', userId);
-
-//     const eventSource = new EventSource(
-//       `http://localhost:8080/api/notifications/stream`,
-//       {
-//         withCredentials: true,
-//       }
-//     );
-
-//     eventSource.onopen = () => {
-//         console.log('SSE Connection opened successfully');
-//     };
-
-//     eventSource.onmessage = (event) => {
-//     try {
-//         const notification = JSON.parse(event.data) as NotificationEvent;
-//         setNotifications(prev => [notification, ...prev]);
-//       } catch (error) {
-//         console.error('Error parsing notification:', error);
-//       }
-//     };
-
-//     eventSource.onerror = (error) => {
-//       console.error("SSE Error:", error);
-//     console.log('Connection state:', eventSource.readyState);
-//       eventSource.close();
-//     };
-
-//     return () => {
-//                 console.log('Closing SSE connection');
-//       eventSource.close();
-//     };
-//   }, [userId]);
-
-//   return notifications;
-// }
-
+// Establishes SSE connection & fetches notifications
+// handles specific notification types
 export function useNotifications(userId: string | undefined) {
   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);
 
@@ -110,14 +65,13 @@ export function useNotifications(userId: string | undefined) {
             (prev || []).filter(
               (n) =>
                 !(
-                  n.FromUser === data.FromUser &&
+                  n.fromUser === data.fromUser &&
                   (n.type === "new_follower" || n.type === "follow_request")
                 )
             )
           );
         } else {
           // Handle new notification
-        //   setNotifications((prev) => [data, ...prev]);
           setNotifications((prev) => [data, ...(prev || [])]);
         }
       } catch (error) {

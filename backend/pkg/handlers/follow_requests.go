@@ -60,7 +60,7 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Failed to get username", http.StatusInternalServerError)
 			return
 		}
-		// username := getProfile.Username
+		username := getProfile.Username
 		isPrivate := getProfile.IsPrivate
 
 	if isFollowing || hasRequested {
@@ -115,8 +115,9 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 
 			notification := models.NotificationEvent{
 				Type:      notificationType,
-				Message:   "Started following you",
+				Message:   "started following you",
 				From:      followerID,
+				FromUser:  username,
 				ToUser:    targetID,
 				Timestamp: time.Now().Format(time.RFC3339),
 			}

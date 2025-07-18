@@ -91,6 +91,7 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// sends notification to active users
 func SendNotification(userID int, event models.NotificationEvent) {
     log.Printf("SendNotification called for user %d", userID)
     
@@ -116,7 +117,9 @@ func SendNotification(userID int, event models.NotificationEvent) {
     }
 }
 
-func SendNotificationRemoval(userID int, fromUser string) { ////////////////
+// sends notification removal to active users
+// This is used when a follow notification is deleted
+func SendNotificationRemoval(userID int, fromUser string) {
     removal := models.NotificationEvent{
         Type:     "notification_removed",
         FromUser: fromUser,
@@ -145,35 +148,11 @@ func SaveNotification(event models.NotificationEvent) error {
         event.Message,
         event.IsRead,
         event.Timestamp,
-        false,
     )
     return err
 }
 
-// func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
-//     query := `
-//         SELECT id, user_id, type, reference_id, message, is_read, created_at
-//         FROM notifications
-//         WHERE user_id = ?
-//         ORDER BY created_at DESC
-//     `
-//     rows, err := sqlite.DB.Query(query, userID)
-//     if err != nil {
-//         return nil, err
-//     }
-//     defer rows.Close()
-
-//     var notifications []models.NotificationEvent
-//     for rows.Next() {
-//         var n models.NotificationEvent
-//         err := rows.Scan(&n.ID, &n.ToUser, &n.Type, &n.From, &n.Message, &n.IsRead, &n.Timestamp)
-//         if err != nil {
-//             return nil, err
-//         }
-//         notifications = append(notifications, n)
-//     }
-//     return notifications, nil
-// }
+// Gets notifications for a user from db
 func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
     query := `
         SELECT n.id, n.user_id, n.type, n.reference_id, u.username, n.message, n.is_read, n.created_at
@@ -215,6 +194,7 @@ func MarkNotificationsAsRead(userID int) error {
     return err
 }
 
+// handles fetching notifications for a user
 func GetNotificationsHandler(w http.ResponseWriter, r *http.Request) {
     userIDStr := r.URL.Query().Get("userId")
     userID, err := strconv.Atoi(userIDStr)
@@ -234,29 +214,7 @@ func GetNotificationsHandler(w http.ResponseWriter, r *http.Request) {
     json.NewEncoder(w).Encode(notifications)
 }
 
-// func DeleteFollowNotification(fromUser int, toUser int) error {
-// 	log.Printf("Deleting follow notification for user %d from user %d", toUser, fromUser)
-//     query := `
-//         DELETE FROM notifications 
-//         WHERE reference_id = ? 
-//         AND user_id = ? 
-//         AND type IN ('new_follower', 'follow_request')
-//     `
-//     _, err := sqlite.DB.Exec(query, fromUser, toUser)
-//     if err != nil {
-//         log.Printf("Error deleting follow notification: %v", err)
-//         return err
-//     }
-// 	// username, err := GetUsernameByID(sqlite.DB, fromUser)
-// 	// if err != nil {
-// 	// 	log.Printf("Error getting username: %v", err)
-// 	// 	return err
-// 	// }
-//     // Send real-time notification removal
-//     go SendNotificationRemoval(toUser, fromUser)
-//     return nil
-// }
-
+// deletes notification upon unfollow
 func DeleteFollowNotification(fromUserID int, toUserID int) error {
     log.Printf("Deleting follow notification for user %d from user %d", toUserID, fromUserID)
     

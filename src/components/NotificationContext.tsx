@@ -14,6 +14,8 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType | null>(null);
 
+// Applied to root (layout.tsx) so that notifications updates are recieved throughout the app (no need to reapply)
+// this helps with real-time updates of notifications and notifications count
 export function NotificationProvider({
   children,
 }: {

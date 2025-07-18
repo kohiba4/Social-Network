@@ -31,11 +31,13 @@ new:
     - remove unfollow notifications from ui ✓
     - handle if user re followed (followed, unfollowed, followed again) on unfollow remove notification? ✓
     - prevent multiple requests?
-    - ui for notifications
+    - ui for notifications ✓
     - save notifications to db ✓
     - display notifications from db ✓
     - increase count of notifications ✓
 - following count for other user increases in real time
+- optional: add pfp in notifications
+- notifications for requests on private accounts
 - merge with ysif branch to check private acc handling in follow requests
 - merge with posting branch to handle private account's post view
 
