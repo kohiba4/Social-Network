@@ -1,28 +1,22 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import { useNotifications } from "../hooks/useNotifications";
+import { useNotificationContext } from "@/components/NotificationContext";
 import { useEffect } from "react";
 
 export default function NotificationsContainer() {
-  const { data: session } = useSession();
-  const notifications = useNotifications(session?.user?.id);
-  // useEffect(() => {
-  //   console.log("Notifications in NotificationsContainer:", notifications);
-  // }, [notifications]);
+  const { notifications, markAsRead } = useNotificationContext();
 
+  // Mark notifications as read when viewing the notifications page
   useEffect(() => {
-    console.log("Session in NotificationsContainer:", session);
-  }, [session]);
-
-  if (!session?.user?.id) return null;
+    markAsRead();
+  }, []);
 
   return (
     <div className="notifications-container">
       {notifications.map((notification, index) => (
         <div key={index} className="notification-item p-4 mb-2 bg-white shadow rounded">
           <p className="font-medium">{notification.message}</p>
-          <small className="text-gray-600">From: {notification.fromUser}</small>
+          <small className="text-gray-600">From: {notification.from}</small>
           <time className="text-sm text-gray-500">
             {new Date(notification.timestamp).toLocaleString()}
           </time>

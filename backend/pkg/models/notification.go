@@ -1,9 +1,10 @@
 package models
 
 type NotificationEvent struct {
+    ID        int  `json:"id"`
+    ToUser    int    `json:"toUser"`
     Type      string `json:"type"`
     Message   string `json:"message"`
-    FromUser  string `json:"fromUser"`
-    ToUser    int    `json:"toUser"`
+    From  string `json:"from"`
     Timestamp string `json:"timestamp"`
 }

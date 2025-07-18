@@ -1,12 +1,6 @@
 import { useState, useEffect } from "react";
+import {NotificationEvent} from "@/lib/api";
 
-interface NotificationEvent {
-  type: "follow_request" | "new_follower" | "unfollow";
-  message: string;
-  fromUser: string;
-  toUser: number;
-  timestamp: string;
-}
 
 // export function useNotifications(userId: string | undefined) {
 //   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);

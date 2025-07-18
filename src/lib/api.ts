@@ -75,6 +75,15 @@ export type FollowRequest = {
     followersCount: number; // Added to include followers count for when user gains a follower
 }
 
+export interface NotificationEvent {
+  type: "follow_request" | "new_follower" | "unfollow";
+  message: string;
+  from: string;
+  toUser: number;
+  timestamp: string;
+}
+
+
 export async function fetchUserPosts(userId: string): Promise<Post[]> {
     try {
         //had to move it to a diff file cuz can't have two different dynamic segments in the same parent file

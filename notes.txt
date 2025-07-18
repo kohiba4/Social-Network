@@ -23,10 +23,12 @@ new:
 - remove unncessary logs
 
 *Working on this rn:*
-
+- pfp in userlist
 -notifications
+(make sure component is reusable for other notifications)
     - send notifications in real time ✓
-    - remove unfollow notifications
+    - remove unfollow notifications 
+    - handle if user re followed (followed, unfollowed, followed again) on unfollow remove notification?
     - save notifications to db
     - display notifications from db
     - increase count of notifications

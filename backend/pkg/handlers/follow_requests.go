@@ -110,7 +110,7 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		notification := models.NotificationEvent{
 			Type:      notificationType,
 			Message:   message,
-			FromUser:  username,
+			From:  username,
 			ToUser:    targetID,
 			Timestamp: time.Now().Format(time.RFC3339),
 		}
