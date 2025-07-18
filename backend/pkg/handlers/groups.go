@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"social-network/backend/pkg/db/sqlite"
 	db "social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
 	"social-network/backend/pkg/services"
@@ -19,6 +20,25 @@ type CreateGroupRequest struct {
 	Description string `json:"description"`
 	CreatorID   int    `json:"creator_id"`
 	Category    string `json:"category"`
+}
+
+type SearchUsersRequest struct {
+	SearchTerm string `json:"searchTerm"`
+	UserID     int    `json:"userId"`
+}
+
+
+type UserSearchResult struct {
+	ID       int    `json:"id"`
+	Username string `json:"username"`
+}
+
+type InviteUserRequest struct {
+	UserID int `json:"userId"`
+}
+
+type InviteRequest struct {
+	UserId int `json:"userId"`
 }
 
 // GET /api/groups/{id}
@@ -166,4 +186,138 @@ func GetGroupMembersHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(members)
+}
+
+func SearchUsersForGroupHandler(w http.ResponseWriter, r *http.Request) {
+	groupIDStr := mux.Vars(r)["id"]
+	groupID, err := strconv.Atoi(groupIDStr)
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	var req SearchUsersRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	query := `
+		SELECT id, username FROM users
+		WHERE username LIKE '%' || ? || '%'
+		AND id != ?
+		AND id NOT IN (
+			SELECT user_id FROM group_members WHERE group_id = ?
+			UNION
+			SELECT user_id FROM group_invitations WHERE group_id = ? AND status = 'pending'
+		)
+		LIMIT 5
+	`
+
+	rows, err := db.DB.Query(query, req.SearchTerm, req.UserID, groupID, groupID)
+	if err != nil {
+		http.Error(w, "Database query failed", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var users []UserSearchResult
+	for rows.Next() {
+		var user UserSearchResult
+		if err := rows.Scan(&user.ID, &user.Username); err != nil {
+			http.Error(w, "Row scan failed", http.StatusInternalServerError)
+			return
+		}
+		users = append(users, user)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(users)
+}
+
+func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
+	groupIDStr := mux.Vars(r)["id"]
+	groupID, err := strconv.Atoi(groupIDStr)
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	var req InviteUserRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	// Check if user is already a member
+	var count int
+	err = sqlite.DB.QueryRow(`
+		SELECT COUNT(*) FROM group_members WHERE user_id = ? AND group_id = ?
+	`, req.UserID, groupID).Scan(&count)
+	if err != nil {
+		http.Error(w, "Failed to check membership", http.StatusInternalServerError)
+		return
+	}
+	if count > 0 {
+		http.Error(w, "User is already a member", http.StatusConflict)
+		return
+	}
+
+	// Check if already invited
+	err = sqlite.DB.QueryRow(`
+		SELECT COUNT(*) FROM group_invitations
+		WHERE user_id = ? AND group_id = ? AND status = 'pending'
+	`, req.UserID, groupID).Scan(&count)
+	if err != nil {
+		http.Error(w, "Failed to check existing invitation", http.StatusInternalServerError)
+		return
+	}
+	if count > 0 {
+		http.Error(w, "User is already invited", http.StatusConflict)
+		return
+	}
+
+	// Insert invitation
+	_, err = db.DB.Exec(`
+		INSERT INTO group_invitations (user_id, group_id, status)
+		VALUES (?, ?, 'pending')
+	`, req.UserID, groupID)
+	if err != nil {
+		http.Error(w, "Failed to insert invitation", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+	w.Write([]byte("Invitation sent"))
+}
+
+func GroupInviteHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	groupIDStr := vars["id"]
+	groupID, err := strconv.Atoi(groupIDStr)
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	var req InviteRequest
+	err = json.NewDecoder(r.Body).Decode(&req)
+	if err != nil || req.UserId == 0 {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	// Insert invite record with status 'pending'
+	_, err = sqlite.DB.Exec(`
+		INSERT INTO group_invitations (group_id, user_id, status) VALUES (?, ?, 'pending')
+	`, groupID, req.UserId)
+	if err != nil {
+		http.Error(w, "Failed to create invite (maybe already invited)", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*") // CORS header
+	w.WriteHeader(http.StatusCreated)
+	w.Write([]byte(`{"message": "Invite sent"}`))
 }

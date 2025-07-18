@@ -1,4 +1,4 @@
-invite logic
+accept/reject invite
 
 request to join logic
 

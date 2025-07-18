@@ -5,6 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"social-network/backend/pkg/db/sqlite"
+	"strconv"
+	"strings"
+
+	"github.com/gorilla/mux"
 )
 
 type MyUserId struct {
@@ -58,4 +62,67 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(users)
+}
+
+
+type SearchUser struct {
+	Id        int    `json:"id"`
+	Username  string `json:"username"`
+	IsMember  bool   `json:"isMember"`
+	IsInvited bool   `json:"isInvited"`
+}
+
+func GroupUserSearchHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	groupIDStr := vars["id"]
+	groupID, err := strconv.Atoi(groupIDStr)
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	query := r.URL.Query().Get("query")
+	if query == "" {
+		http.Error(w, "Query param required", http.StatusBadRequest)
+		return
+	}
+
+	query = strings.TrimSpace(query) + "%" // for LIKE search
+
+	// Query users who match username, excluding group members and those already invited
+	// Note: Adjust table/column names as per your DB schema
+	sqlQuery := `
+	SELECT u.id, u.username,
+		EXISTS(SELECT 1 FROM group_members gm WHERE gm.user_id = u.id AND gm.group_id = ?) AS is_member,
+		EXISTS(SELECT 1 FROM group_invitations gi WHERE gi.user_id = u.id AND gi.group_id = ? AND gi.status = 'pending') AS is_invited
+	FROM users u
+	WHERE u.username LIKE ?
+	  AND u.id NOT IN (
+		SELECT user_id FROM group_members WHERE group_id = ?
+	  )
+	ORDER BY u.username ASC
+	LIMIT 5;
+	`
+
+	rows, err := sqlite.DB.Query(sqlQuery, groupID, groupID, query, groupID)
+	if err != nil {
+		http.Error(w, "DB query failed", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var results []SearchUser
+	for rows.Next() {
+		var u SearchUser
+		err := rows.Scan(&u.Id, &u.Username, &u.IsMember, &u.IsInvited)
+		if err != nil {
+			http.Error(w, "Failed to scan rows", http.StatusInternalServerError)
+			return
+		}
+		results = append(results, u)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*") // CORS header
+	json.NewEncoder(w).Encode(results)
 }
