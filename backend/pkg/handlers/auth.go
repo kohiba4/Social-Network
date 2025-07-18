@@ -119,6 +119,19 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		About:     r.FormValue("about"),
 	}
 
+	username := r.FormValue("username")
+
+	// Sanitize username
+	if username != "" {
+		username = strings.ReplaceAll(username, " ", "")
+
+		// Validate no spaces
+		if strings.Contains(username, " ") {
+			http.Error(w, "Username cannot contain spaces", http.StatusBadRequest)
+			return
+		}
+	}
+
 	// Handle password hashing
 	password := r.FormValue("password")
 	if password == "" {

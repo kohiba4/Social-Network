@@ -46,7 +46,8 @@ export default function Page() {
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState("posts");
   const [posts] = useState<PostData[]>([]);
-  const [isPublic, setIsPublic] = useState(true);
+  // const [isPublic, setIsPublic] = useState(true);
+  const [isPrivate, setIsPrivate] = useState(false);
 
   // Popup and edit states
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -92,7 +93,7 @@ export default function Page() {
 
           console.log("✅ Profile data received:", data);
           setProfileData(data);
-          setIsPublic(!data.isPrivate);
+          setIsPrivate(data.isPrivate || false);
           // Initialize edit form with current data
           setEditFormData({
             firstName: data.firstName || "",
@@ -120,6 +121,11 @@ export default function Page() {
 
     fetchProfile();
   }, [session, router]);
+
+  const sanitizeUsername = (username: string) => {
+    // Remove all whitespace
+    return username.replace(/\s/g, "");
+  };
 
   const handleImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -231,7 +237,7 @@ export default function Page() {
       formData.append("lastName", editFormData.lastName || "");
       formData.append("about", editFormData.about || "");
       formData.append("username", editFormData.username || "");
-      formData.append("isPrivate", profileData?.isPrivate ? "true" : "false");
+      formData.append("isPrivate", isPrivate ? "true" : "false"); // Use the state variable
 
       const response = await fetch(
         `http://localhost:8080/api/profile/edit?userId=${session.user?.id}`,
@@ -243,12 +249,6 @@ export default function Page() {
           credentials: "include",
           body: formData,
         }
-      );
-
-      console.log(
-        "📡 Profile update response:",
-        response.status,
-        response.statusText
       );
 
       if (response.ok) {
@@ -285,9 +285,25 @@ export default function Page() {
   const userImage = profileData?.pfp || session.user?.image || "";
   const userCover = profileData?.cover || "";
   const userAbout = profileData?.about || "";
+  const userUsername =
+    profileData?.username || session.user?.username || "username";
+  // const joinDate = profileData?.createdAt
+  //   ? new Date(profileData.createdAt).toLocaleDateString()
+  //   : "";
   const joinDate = profileData?.createdAt
-    ? new Date(profileData.createdAt).toLocaleDateString()
+    ? new Date(profileData.createdAt).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
     : "";
+
+  // useEffect(() => {
+  //   if (profileData) {
+  //     console.log("📅 Profile createdAt:", profileData.createdAt);
+  //     console.log("📅 Formatted joinDate:", joinDate);
+  //   }
+  // }, [profileData, joinDate]);
 
   // Get initials for fallback
   const getInitials = (name: string) => {
@@ -297,6 +313,48 @@ export default function Page() {
       .map((n) => n.charAt(0).toUpperCase())
       .join(" ")
       .slice(0, 2);
+  };
+
+  const handleVisibilityToggle = async () => {
+    if (!session) return;
+
+    try {
+      const newPrivateStatus = !isPrivate;
+
+      const formData = new FormData();
+      formData.append("firstName", profileData?.firstName || "");
+      formData.append("lastName", profileData?.lastName || "");
+      formData.append("about", profileData?.about || "");
+      formData.append("username", profileData?.username || "");
+      formData.append("isPrivate", newPrivateStatus ? "true" : "false");
+
+      const response = await fetch(
+        `http://localhost:8080/api/profile/edit?userId=${session.user?.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "X-User-ID": session.user?.id || "",
+          },
+          credentials: "include",
+          body: formData,
+        }
+      );
+
+      if (response.ok) {
+        const updatedData = await response.json();
+        setProfileData(updatedData);
+        setIsPrivate(newPrivateStatus);
+        console.log(
+          `✅ Profile visibility changed to: ${
+            newPrivateStatus ? "Private" : "Public"
+          }`
+        );
+      } else {
+        console.error("❌ Failed to update profile visibility");
+      }
+    } catch (error) {
+      console.error("💥 Error toggling profile visibility:", error);
+    }
   };
 
   return (
@@ -359,16 +417,12 @@ export default function Page() {
             <h1 className="text-3xl font-bold text-gray-900">
               {userName || "Loading..."}
             </h1>
-            <p className="text-gray-600 mt-1">
-              @{profileData?.username || "username"}
-            </p>
+            <p className="text-gray-600 mt-1">@{userUsername}</p>
             <div className="flex items-center mt-2 text-gray-600">
               <MapPin className="w-4 h-4 mr-1" />
               <span>Joined {joinDate || "unknown date"}</span>
             </div>
-            <p className="mt-3 text-gray-800">
-              {userAbout || "Digital creator and enthusiast"}
-            </p>
+            <p className="mt-3 text-gray-800">{userAbout || ""}</p>
 
             {/* Social Stats */}
             <div className="flex gap-6 mt-4 text-black">
@@ -477,22 +531,31 @@ export default function Page() {
                   <Settings className="w-4 h-4" />
                   Privacy Settings
                 </h3>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Profile Visibility</p>
-                    <p className="text-sm text-gray-600">
-                      Your profile is {isPublic ? "public" : "private"}
-                    </p>
+                <div className="mt-4 p-4 bg-gray-100 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-semibold text-gray-900">
+                        Profile Visibility
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        {isPrivate
+                          ? "Your profile is private"
+                          : "Your profile is public"}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => handleVisibilityToggle()}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        isPrivate ? "bg-red-600" : "bg-green-600"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          isPrivate ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isPublic}
-                      onChange={(e) => setIsPublic(e.target.checked)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                  </label>
                 </div>
               </div>
             </div>
@@ -710,14 +773,29 @@ export default function Page() {
                             <input
                               type="text"
                               value={editFormData.username}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                const sanitizedUsername = sanitizeUsername(
+                                  e.target.value
+                                );
                                 setEditFormData({
                                   ...editFormData,
-                                  username: e.target.value,
-                                })
-                              }
+                                  username: sanitizedUsername,
+                                });
+                              }}
+                              onBlur={(e) => {
+                                // Additional validation on blur
+                                const value = e.target.value;
+                                if (value.includes(" ")) {
+                                  alert("Username cannot contain spaces");
+                                  e.target.focus();
+                                }
+                              }}
                               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Enter username (no spaces)"
                             />
+                            <p className="text-xs text-gray-500 mt-1">
+                              Username cannot contain spaces
+                            </p>
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -737,6 +815,32 @@ export default function Page() {
                             />
                           </div>
                         </div>
+                      </div>
+
+                      <div className="mb-4">
+                        <label className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-gray-700">
+                            Private Profile
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setIsPrivate(!isPrivate)}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                              isPrivate ? "bg-red-600" : "bg-green-600"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                isPrivate ? "translate-x-6" : "translate-x-1"
+                              }`}
+                            />
+                          </button>
+                        </label>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {isPrivate
+                            ? "Only followers can see your profile"
+                            : "Everyone can see your profile"}
+                        </p>
                       </div>
 
                       {/* Save Button */}

@@ -3,13 +3,13 @@ import CredentialsProvider from "next-auth/providers/credentials";
 
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
-  
+
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        // This runs when user signs in. Add custom fields to token
         token.id = user.id;
-        token.name = user.username;
+        token.name = user.username || `${user.firstName} ${user.lastName}`;
+        token.username = user.username;
         token.email = user.email;
         token.firstName = user.firstName;
         token.lastName = user.lastName;
@@ -42,12 +42,12 @@ const handler = NextAuth({
       },
       async authorize(credentials) {
         console.log("🔐 Login attempt:", { email: credentials?.email });
-        
+
         try {
           const res = await fetch("http://localhost:8080/api/login", {
             method: "POST",
-            headers: { 
-              "Content-Type": "application/json"
+            headers: {
+              "Content-Type": "application/json",
             },
             body: JSON.stringify({
               email: credentials?.email,
@@ -66,7 +66,7 @@ const handler = NextAuth({
 
           const data = await res.json();
           console.log("✅ Backend response data:", data);
-          
+
           // Check if we have valid user data structure
           if (data && data.user && data.user.id) {
             console.log("✅ Valid user found:", data.user);

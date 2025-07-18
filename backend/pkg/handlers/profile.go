@@ -121,6 +121,28 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 	about := r.FormValue("about")
 	isPrivateStr := r.FormValue("isPrivate")
 
+	// Add username validation and sanitization
+	if username != "" {
+		// Remove all whitespace from username
+		username = strings.ReplaceAll(username, " ", "")
+		// Optional: Also remove tabs, newlines, etc.
+		username = strings.ReplaceAll(username, "\t", "")
+		username = strings.ReplaceAll(username, "\n", "")
+		username = strings.ReplaceAll(username, "\r", "")
+
+		// Validate username (no spaces allowed)
+		if strings.Contains(username, " ") {
+			http.Error(w, "Username cannot contain spaces", http.StatusBadRequest)
+			return
+		}
+
+		// Optional: Add length validation
+		if len(username) < 3 || len(username) > 20 {
+			http.Error(w, "Username must be between 3 and 20 characters", http.StatusBadRequest)
+			return
+		}
+	}
+
 	log.Printf("🔍 Form values received:")
 	log.Printf("firstName: %s", r.FormValue("firstName"))
 	log.Printf("lastName: %s", r.FormValue("lastName"))
@@ -287,13 +309,14 @@ func getUserProfile(userID int) (*models.User, error) {
 	var user models.User
 	var pfp, cover sql.NullString
 	var firstName, lastName, username, about sql.NullString
+	var createdAt sql.NullTime
 
 	log.Printf("🔍 Executing query for user ID: %d", userID)
 
 	err := db.QueryRow(query, userID).Scan(
 		&user.ID, &user.Email, &firstName, &lastName,
 		&user.Dob, &pfp, &cover, &username, &about,
-		&user.IsPrivate, &user.CreatedAt,
+		&user.IsPrivate, &createdAt,
 	)
 
 	if err != nil {
@@ -320,7 +343,10 @@ func getUserProfile(userID int) (*models.User, error) {
 	if cover.Valid {
 		user.Cover = cover.String
 	}
+	if createdAt.Valid {
+		user.CreatedAt = createdAt.Time.Format("2006-01-02T15:04:05Z")
+	}
 
-	log.Printf("✅ Found user: %+v", user)
+	log.Printf("✅ User profile retrieved successfully: %+v", user)
 	return &user, nil
 }
