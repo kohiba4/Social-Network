@@ -53,10 +53,27 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// to get the username of follower and privacy status
+		getProfile, err := GetProfileByID(sqlite.DB, followerID)
+		if err != nil {
+			log.Printf("Error getting username for user %d: %v", followerID, err)
+			http.Error(w, "Failed to get username", http.StatusInternalServerError)
+			return
+		}
+		// username := getProfile.Username
+		isPrivate := getProfile.IsPrivate
+
 	if isFollowing || hasRequested {
-		// Unfollow
-		err = UnfollowUser(sqlite.DB, followerID, targetID)
-		log.Printf("User %d unfollowed user %d", followerID, targetID)
+ // Unfollow and remove notification
+    if err := UnfollowUser(sqlite.DB, followerID, targetID); err != nil {
+        log.Printf("Error unfollowing: %v", err)
+        http.Error(w, "Failed to unfollow", http.StatusInternalServerError)
+        return
+    }
+    if err := DeleteFollowNotification(followerID, targetID); err != nil {
+        log.Printf("Error deleting notification: %v", err)
+    }
+    log.Printf("User %d unfollowed user %d", followerID, targetID)
 	} else {
 		// Follow
 		err = FollowUser(sqlite.DB, followerID, targetID)
@@ -78,46 +95,36 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	json.NewEncoder(w).Encode(profile)
 
-		// to get the username of follower and privacy status
-		getProfile, err := GetProfileByID(sqlite.DB, followerID)
-		if err != nil {
-			log.Printf("Error getting username for user %d: %v", followerID, err)
-			http.Error(w, "Failed to get username", http.StatusInternalServerError)
-			return
-		}
-		username := getProfile.Username
-		isPrivate := getProfile.IsPrivate
+		
 
 	if err == nil {
 		// Send notification based on the action
 		var notificationType string
-		var message string
 
 		if isFollowing || hasRequested {
-			notificationType = "unfollow"
-			message = "User unfollowed you"
+			// Delete the previous follow notification instead of creating an unfollow notification
+			if err := DeleteFollowNotification(followerID, targetID); err != nil {
+				log.Printf("Error deleting follow notification: %v", err)
+			}
 		} else {
 			if isPrivate {
 				notificationType = "follow_request"
-				message = "New follow request"
 			} else {
 				notificationType = "new_follower"
-				message = "Started following you"
 			}
+
+			notification := models.NotificationEvent{
+				Type:      notificationType,
+				Message:   "Started following you",
+				From:      followerID,
+				ToUser:    targetID,
+				Timestamp: time.Now().Format(time.RFC3339),
+			}
+			log.Printf("Attempting to send notification: %+v", notification)
+
+			go SendNotification(targetID, notification)
+			log.Printf("Notification dispatched for user %d", targetID)
 		}
-
-
-		notification := models.NotificationEvent{
-			Type:      notificationType,
-			Message:   message,
-			From:  username,
-			ToUser:    targetID,
-			Timestamp: time.Now().Format(time.RFC3339),
-		}
-		log.Printf("Attempting to send notification: %+v", notification)
-
-		go SendNotification(targetID, notification)
-		log.Printf("Notification dispatched for user %d", targetID)
 	}
 }
 

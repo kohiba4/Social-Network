@@ -21,7 +21,7 @@ export function NotificationProvider({
 }) {
   const { data: session } = useSession();
   const [unreadCount, setUnreadCount] = useState(0);
-  const notifications = useNotifications(session?.user?.id);
+const notifications = useNotifications(session?.user?.id) || [];
 
   // Update unread count whenever new notifications arrive
   useEffect(() => {

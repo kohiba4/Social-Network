@@ -644,3 +644,31 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
     w.Header().Set("Content-Type", "application/json")
     json.NewEncoder(w).Encode(profiles)
 }
+
+func GetUsernameByID(db *sql.DB, userID int) (string, error) {
+	var username string
+	query := `SELECT username FROM users WHERE id = ?`
+	err := db.QueryRow(query, userID).Scan(&username)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", fmt.Errorf("user not found")
+		}
+		return "", err
+	}
+	return username, nil
+}
+
+func GetIDByUsername(username string) (int, error) {
+	db := sqlite.DB
+
+	var userID int
+	query := `SELECT id FROM users WHERE username = ?`
+	err := db.QueryRow(query, username).Scan(&userID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, fmt.Errorf("user not found")
+		}
+		return 0, err
+	}
+	return userID, nil
+}

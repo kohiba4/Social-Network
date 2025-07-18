@@ -78,7 +78,7 @@ export type FollowRequest = {
 export interface NotificationEvent {
   type: "follow_request" | "new_follower" | "unfollow";
   message: string;
-  from: string;
+  FromUser: string;
   toUser: number;
   timestamp: string;
 }

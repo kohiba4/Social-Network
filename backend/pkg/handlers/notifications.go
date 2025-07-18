@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"sync"
 
+	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
 )
 
@@ -92,6 +94,12 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 func SendNotification(userID int, event models.NotificationEvent) {
     log.Printf("SendNotification called for user %d", userID)
     
+    // Save to database first
+    if err := SaveNotification(event); err != nil {
+        log.Printf("Error saving notification: %v", err)
+    }
+    
+    // Then send to active connections
     clientsMu.RLock()
     defer clientsMu.RUnlock()
 
@@ -106,4 +114,172 @@ func SendNotification(userID int, event models.NotificationEvent) {
     } else {
         log.Printf("No active connections found for user %d", userID)
     }
+}
+
+func SendNotificationRemoval(userID int, fromUser string) { ////////////////
+    removal := models.NotificationEvent{
+        Type:     "notification_removed",
+        FromUser: fromUser,
+    }
+
+    clientsMu.RLock()
+    defer clientsMu.RUnlock()
+
+    if channels, exists := clients[userID]; exists {
+        for _, ch := range channels {
+            ch <- removal
+        }
+    }
+}
+
+// Inserts notification in db
+func SaveNotification(event models.NotificationEvent) error {
+    query := `
+        INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `
+    _, err := sqlite.DB.Exec(query,
+		event.ToUser,
+        event.Type,
+        event.From,
+        event.Message,
+        event.IsRead,
+        event.Timestamp,
+        false,
+    )
+    return err
+}
+
+// func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
+//     query := `
+//         SELECT id, user_id, type, reference_id, message, is_read, created_at
+//         FROM notifications
+//         WHERE user_id = ?
+//         ORDER BY created_at DESC
+//     `
+//     rows, err := sqlite.DB.Query(query, userID)
+//     if err != nil {
+//         return nil, err
+//     }
+//     defer rows.Close()
+
+//     var notifications []models.NotificationEvent
+//     for rows.Next() {
+//         var n models.NotificationEvent
+//         err := rows.Scan(&n.ID, &n.ToUser, &n.Type, &n.From, &n.Message, &n.IsRead, &n.Timestamp)
+//         if err != nil {
+//             return nil, err
+//         }
+//         notifications = append(notifications, n)
+//     }
+//     return notifications, nil
+// }
+func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
+    query := `
+        SELECT n.id, n.user_id, n.type, n.reference_id, u.username, n.message, n.is_read, n.created_at
+        FROM notifications n
+        JOIN users u ON n.reference_id = u.id
+        WHERE n.user_id = ?
+        ORDER BY n.created_at DESC
+    `
+    rows, err := sqlite.DB.Query(query, userID)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    var notifications []models.NotificationEvent
+    for rows.Next() {
+        var n models.NotificationEvent
+        err := rows.Scan(
+            &n.ID, 
+            &n.ToUser, 
+            &n.Type, 
+            &n.From,
+            &n.FromUser,  // Get username from join
+            &n.Message, 
+            &n.IsRead, 
+            &n.Timestamp,
+        )
+        if err != nil {
+            return nil, err
+        }
+        notifications = append(notifications, n)
+    }
+    return notifications, nil
+}
+
+func MarkNotificationsAsRead(userID int) error {
+    query := `UPDATE notifications SET is_read = TRUE WHERE user_id = ?`
+    _, err := sqlite.DB.Exec(query, userID)
+    return err
+}
+
+func GetNotificationsHandler(w http.ResponseWriter, r *http.Request) {
+    userIDStr := r.URL.Query().Get("userId")
+    userID, err := strconv.Atoi(userIDStr)
+    if err != nil {
+        http.Error(w, "Invalid user ID", http.StatusBadRequest)
+        return
+    }
+
+    notifications, err := GetUserNotifications(userID)
+    if err != nil {
+        log.Printf("Error fetching notifications: %v", err)
+        http.Error(w, "Error fetching notifications", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(notifications)
+}
+
+// func DeleteFollowNotification(fromUser int, toUser int) error {
+// 	log.Printf("Deleting follow notification for user %d from user %d", toUser, fromUser)
+//     query := `
+//         DELETE FROM notifications 
+//         WHERE reference_id = ? 
+//         AND user_id = ? 
+//         AND type IN ('new_follower', 'follow_request')
+//     `
+//     _, err := sqlite.DB.Exec(query, fromUser, toUser)
+//     if err != nil {
+//         log.Printf("Error deleting follow notification: %v", err)
+//         return err
+//     }
+// 	// username, err := GetUsernameByID(sqlite.DB, fromUser)
+// 	// if err != nil {
+// 	// 	log.Printf("Error getting username: %v", err)
+// 	// 	return err
+// 	// }
+//     // Send real-time notification removal
+//     go SendNotificationRemoval(toUser, fromUser)
+//     return nil
+// }
+
+func DeleteFollowNotification(fromUserID int, toUserID int) error {
+    log.Printf("Deleting follow notification for user %d from user %d", toUserID, fromUserID)
+    
+    // Get username for the removal notification
+    username, err := GetUsernameByID(sqlite.DB, fromUserID)
+    if err != nil {
+        log.Printf("Error getting username: %v", err)
+        return err
+    }
+
+    query := `
+        DELETE FROM notifications 
+        WHERE reference_id = ? 
+        AND user_id = ? 
+        AND type IN ('new_follower', 'follow_request')
+    `
+    _, err = sqlite.DB.Exec(query, fromUserID, toUserID)
+    if err != nil {
+        log.Printf("Error deleting follow notification: %v", err)
+        return err
+    }
+
+    // Send real-time notification removal with username
+    go SendNotificationRemoval(toUserID, username)
+    return nil
 }
