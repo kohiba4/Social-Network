@@ -4,6 +4,8 @@ import SideNav from '@/app/ui/dashboard/sidenav';
 import { SessionProvider } from "next-auth/react";
 import { ReactNode } from "react";
 import { Session } from "next-auth";
+import NotificationsContainer from "@/components/Notifications";
+
 interface Props {
   children: ReactNode;
   session: Session | null;

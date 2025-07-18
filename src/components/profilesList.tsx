@@ -10,7 +10,9 @@ export interface Profile {
   id: number
   username: string
   name: string
+  about: string
   pfp: string
+  isPrivate: boolean
 }
 
 interface Props {

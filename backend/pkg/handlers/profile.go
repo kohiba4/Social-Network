@@ -634,7 +634,7 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
             http.Error(w, "failed to scan user", http.StatusInternalServerError)
             return
         }
-        Clean up the profile picture path
+        // Clean up the profile picture path
         if p.Pfp != "" {
             p.Pfp = filepath.Base(p.Pfp)
         }

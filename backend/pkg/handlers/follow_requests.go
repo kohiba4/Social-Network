@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"database/sql"
+	"encoding/json"
 	"log"
 	"net/http"
 	"strconv"
-	"database/sql"
-		"encoding/json"
+	"time"
 
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
@@ -55,9 +56,11 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	if isFollowing || hasRequested {
 		// Unfollow
 		err = UnfollowUser(sqlite.DB, followerID, targetID)
+		log.Printf("User %d unfollowed user %d", followerID, targetID)
 	} else {
 		// Follow
 		err = FollowUser(sqlite.DB, followerID, targetID)
+		log.Printf("User %d followed user %d", followerID, targetID)
 	}
 
 	if err != nil {
@@ -74,6 +77,48 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	json.NewEncoder(w).Encode(profile)
+
+		// to get the username of follower and privacy status
+		getProfile, err := GetProfileByID(sqlite.DB, followerID)
+		if err != nil {
+			log.Printf("Error getting username for user %d: %v", followerID, err)
+			http.Error(w, "Failed to get username", http.StatusInternalServerError)
+			return
+		}
+		username := getProfile.Username
+		isPrivate := getProfile.IsPrivate
+
+	if err == nil {
+		// Send notification based on the action
+		var notificationType string
+		var message string
+
+		if isFollowing || hasRequested {
+			notificationType = "unfollow"
+			message = "User unfollowed you"
+		} else {
+			if isPrivate {
+				notificationType = "follow_request"
+				message = "New follow request"
+			} else {
+				notificationType = "new_follower"
+				message = "Started following you"
+			}
+		}
+
+
+		notification := models.NotificationEvent{
+			Type:      notificationType,
+			Message:   message,
+			FromUser:  username,
+			ToUser:    targetID,
+			Timestamp: time.Now().Format(time.RFC3339),
+		}
+		log.Printf("Attempting to send notification: %+v", notification)
+
+		go SendNotification(targetID, notification)
+		log.Printf("Notification dispatched for user %d", targetID)
+	}
 }
 
 func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest, error) {

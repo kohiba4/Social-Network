@@ -49,6 +49,8 @@ func main() {
 	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/profile/{id:[0-9]+}/follow", handlers.FollowRequestsHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/notifications/stream", handlers.NotificationsHandler).Methods("GET", "OPTIONS")
+
 
 
 	log.Printf("http://localhost%s", serverPort)
@@ -63,6 +65,17 @@ func enableCORS(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control, X-File-Name, X-User-ID")
 		w.Header().Set("Access-Control-Expose-Headers", "Authorization")
+
+		// SSE notifications
+		// w.Header().Set("Content-Type", "text/event-stream")
+		// w.Header().Set("Cache-Control", "no-cache")
+		// w.Header().Set("Connection", "keep-alive")
+		 // Special handling for SSE endpoints
+        if r.URL.Path == "/api/notifications/stream" {
+            w.Header().Set("Content-Type", "text/event-stream")
+            w.Header().Set("Cache-Control", "no-cache")
+            w.Header().Set("Connection", "keep-alive")
+        }
 
 		// Handle preflight OPTIONS request
 		if r.Method == http.MethodOptions {
