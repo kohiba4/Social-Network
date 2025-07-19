@@ -43,7 +43,11 @@ func main() {
 	router.HandleFunc("/api/groups/{id}/invite", handlers.InviteUserToGroupHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups/{id}/search", handlers.GroupUserSearchHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/groups/{id}/request", handlers.RequestToJoinGroupHandler).Methods("POST", "OPTIONS")
-	router.HandleFunc("/api/groups/{id:[0-9]+}/events", handlers.CreateGroupEventHandler).Methods("POST")
+	router.HandleFunc("/api/groups/{id:[0-9]+}/events", handlers.CreateGroupEventHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/groups/{id}/events-with-responses", handlers.GetGroupEventsWithResponsesHandler).Methods("GET", "OPTIONS")
+	router.HandleFunc("/api/events/{id}/respond", handlers.SubmitEventResponseHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/groups/{id}/events", handlers.GetGroupEventsHandler).Methods("GET", "OPTIONS")
+
 
 
 	router.HandleFunc("/api/usersList", handlers.UsersListHandler)

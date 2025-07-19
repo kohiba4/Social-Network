@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PostForm from "@/components/postForm";
@@ -31,6 +32,9 @@ export default function GroupPage() {
   const params = useParams();
   const groupId = params?.id as string;
   const router = useRouter();
+  const { data: session } = useSession();
+  const userId = session?.user?.id || "";
+  const [activeTab, setActiveTab] = useState<"posts" | "events">("posts");
 
   const [group, setGroup] = useState<Group | null>(null);
   const [posts, setPosts] = useState<GroupPost[]>([]);
@@ -46,6 +50,7 @@ export default function GroupPage() {
   const [eventTitle, setEventTitle] = useState("");
   const [eventDescription, setEventDescription] = useState("");
   const [eventDateTime, setEventDateTime] = useState("");
+  const [groupEvents, setGroupEvents] = useState<any[]>([]);
 
   useEffect(() => {
     if (groupId) {
@@ -83,28 +88,37 @@ export default function GroupPage() {
 
   const fetchGroupData = async (id: string) => {
     try {
-      const [groupRes, postsRes, membersRes] = await Promise.all([
+      const [groupRes, postsRes, membersRes, eventsRes] = await Promise.all([
         fetch(`http://localhost:8080/api/groups/${id}`),
         fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
         fetch(`http://localhost:8080/api/groups/${id}/members`),
+        fetch(`http://localhost:8080/api/groups/${id}/events-with-responses`, {
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": userId,
+          },
+        }),
       ]);
-
-      if (!groupRes.ok || !postsRes.ok || !membersRes.ok) {
-        throw new Error("Failed to fetch group, posts, or members");
-      }
+      if (!groupRes.ok) throw new Error("Failed to fetch group");
+      if (!postsRes.ok) throw new Error("Failed to fetch posts");
+      if (!membersRes.ok) throw new Error("Failed to fetch members");
+      if (!eventsRes.ok) throw new Error("Failed to fetch events");
 
       const groupData = await groupRes.json();
       const postData = await postsRes.json();
       const membersData = await membersRes.json();
+      const eventsData = await eventsRes.json();
 
       setGroup(groupData);
       setPosts(Array.isArray(postData) ? postData : []);
       setMembers(Array.isArray(membersData) ? membersData : []);
+      setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
     } catch (error) {
       console.error("Error fetching group data:", error);
       setGroup(null);
       setPosts([]);
       setMembers([]);
+      setGroupEvents([]);
     } finally {
       setLoading(false);
     }
@@ -171,7 +185,6 @@ export default function GroupPage() {
       >
         ← Back to All Groups
       </button>
-
       {/* Group Info and Button Container */}
       <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -196,7 +209,6 @@ export default function GroupPage() {
           </button>
         </div>
       </div>
-
       <div className="w-full">
         <PostForm
           showPrivacy={false}
@@ -204,21 +216,137 @@ export default function GroupPage() {
           onPostCreated={() => fetchGroupData(groupId)}
         ></PostForm>
       </div>
-
-      {/* Group Posts */}
-      <div>
-        <h2 className="text-2xl font-semibold mb-4">Posts</h2>
-        <PostList
-          posts={posts}
-          isLoading={loading}
-          likesMap={Object.fromEntries(
-            posts.map((post) => [post.id, post.likes])
-          )}
-          isGroupPost={true}
-          groupId={groupId ? groupId.toString() : undefined}
-        />
+      {/* Tabs Navigation */}
+      <div className="flex space-x-4 mb-6">
+        <button
+          className={`px-4 py-2 rounded-t-lg font-semibold ${
+            activeTab === "posts"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-200 text-gray-700"
+          }`}
+          onClick={() => setActiveTab("posts")}
+        >
+          Posts
+        </button>
+        <button
+          className={`px-4 py-2 rounded-t-lg font-semibold ${
+            activeTab === "events"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-200 text-gray-700"
+          }`}
+          onClick={() => setActiveTab("events")}
+        >
+          Events
+        </button>
       </div>
+      {/* Posts Tab */}
+      {activeTab === "posts" && (
+        <div>
+          <h2 className="text-2xl font-semibold mb-4">Posts</h2>
+          <PostList
+            posts={posts}
+            isLoading={loading}
+            likesMap={Object.fromEntries(
+              posts.map((post) => [post.id, post.likes])
+            )}
+            isGroupPost={true}
+            groupId={groupId ? groupId.toString() : undefined}
+          />
+        </div>
+      )}
+      {/* Events Tab */}
+      {activeTab === "events" && (
+        <div className="mt-4">
+          <h2 className="text-xl font-semibold mb-4">Group Events</h2>
 
+          {groupEvents.length === 0 ? (
+            <p className="text-gray-500">No events have been created yet.</p>
+          ) : (
+            <div className="space-y-6">
+              {groupEvents.map((event: any) => (
+                <div
+                  key={event.id}
+                  className="border rounded-xl p-4 shadow-sm bg-white"
+                >
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h3 className="text-lg font-bold">{event.title}</h3>
+                      <p className="text-sm text-gray-600">
+                        {event.description}
+                      </p>
+                      <p className="text-sm text-gray-500 mt-1">
+                        Event Time:{" "}
+                        {new Date(event.event_time).toLocaleString("en-US", {
+                          weekday: "short",
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    </div>
+                    <div>
+                      {event.response ? (
+                        <p className="text-sm text-green-700">
+                          You responded: <strong>{event.response}</strong>
+                        </p>
+                      ) : (
+                        <div className="space-x-2">
+                          {["Going", "Not Going"].map((option) => (
+                            <button
+                              key={option}
+                              className={`px-3 py-1 rounded-full text-sm ${
+                                option === "Going"
+                                  ? "bg-green-500 text-white hover:bg-green-600"
+                                  : "bg-red-500 text-white hover:bg-red-600"
+                              }`}
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch(
+                                    `http://localhost:8080/api/events/${event.id}/respond`,
+                                    {
+                                      method: "POST",
+                                      headers: {
+                                        "Content-Type": "application/json",
+                                        "X-User-ID": userId,
+                                      },
+                                      body: JSON.stringify({
+                                        response: option,
+                                      }),
+                                    }
+                                  );
+
+                                  if (!res.ok) {
+                                    const errText = await res.text();
+                                    throw new Error(errText);
+                                  }
+
+                                  fetchGroupData(groupId);
+                                } catch (err: any) {
+                                  console.error(
+                                    "Error submitting response:",
+                                    err
+                                  );
+                                  alert(
+                                    "Failed to submit response: " + err.message
+                                  );
+                                }
+                              }}
+                            >
+                              {option}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {/* Group Members Modal */}
       {showMembersModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -293,7 +421,6 @@ export default function GroupPage() {
           </div>
         </div>
       )}
-
       {showEventModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-xl w-full max-w-md">
@@ -328,7 +455,50 @@ export default function GroupPage() {
               >
                 Cancel
               </button>
-              <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+              <button
+                onClick={async () => {
+                  if (!eventTitle || !eventDescription || !eventDateTime) {
+                    alert("Please fill in all fields.");
+                    return;
+                  }
+
+                  try {
+                    const res = await fetch(
+                      `http://localhost:8080/api/groups/${groupId}/events`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          "X-User-ID": String(userId),
+                        },
+                        body: JSON.stringify({
+                          title: eventTitle,
+                          description: eventDescription,
+                          event_time: eventDateTime,
+                        }),
+                      }
+                    );
+
+                    if (!res.ok) {
+                      const errText = await res.text();
+                      throw new Error(errText);
+                    }
+
+                    // Success: clear fields, close modal
+                    setEventTitle("");
+                    setEventDescription("");
+                    setEventDateTime("");
+                    setShowEventModal(false);
+
+                    // Optional: reload group data or events
+                    fetchGroupData(groupId);
+                  } catch (err: any) {
+                    console.error("Error creating event:", err);
+                    alert("Failed to create event: " + err.message);
+                  }
+                }}
+                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+              >
                 Create
               </button>
             </div>
