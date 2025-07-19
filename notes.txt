@@ -1,9 +1,10 @@
-accept/reject invite
-
-request to join logic
+accept/reject invite (notifications join with group_invites)
 
 add sections in the members list to see users who requested to join and accept or reject their request 
 
 add a button to create event 
 
 vote on event
+
+ui/ux 
+- view group button is ugly

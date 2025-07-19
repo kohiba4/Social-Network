@@ -291,33 +291,84 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Invitation sent"))
 }
 
-func GroupInviteHandler(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	groupIDStr := vars["id"]
-	groupID, err := strconv.Atoi(groupIDStr)
-	if err != nil {
-		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+// func GroupInviteHandler(w http.ResponseWriter, r *http.Request) {
+// 	vars := mux.Vars(r)
+// 	groupIDStr := vars["id"]
+// 	groupID, err := strconv.Atoi(groupIDStr)
+// 	if err != nil {
+// 		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+// 		return
+// 	}
+
+// 	var req InviteRequest
+// 	err = json.NewDecoder(r.Body).Decode(&req)
+// 	if err != nil || req.UserId == 0 {
+// 		http.Error(w, "Invalid request body", http.StatusBadRequest)
+// 		return
+// 	}
+
+// 	// Insert invite record with status 'pending'
+// 	_, err = sqlite.DB.Exec(`
+// 		INSERT INTO group_invitations (group_id, user_id, status) VALUES (?, ?, 'pending')
+// 	`, groupID, req.UserId)
+// 	if err != nil {
+// 		http.Error(w, "Failed to create invite (maybe already invited)", http.StatusInternalServerError)
+// 		return
+// 	}
+
+// 	w.Header().Set("Content-Type", "application/json")
+// 	w.Header().Set("Access-Control-Allow-Origin", "*") // CORS header
+// 	w.WriteHeader(http.StatusCreated)
+// 	w.Write([]byte(`{"message": "Invite sent"}`))
+// }
+
+func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
+	groupID := mux.Vars(r)["id"]
+	userID := r.Header.Get("X-User-ID")
+
+	if groupID == "" || userID == "" {
+		http.Error(w, "Missing group ID or user ID", http.StatusBadRequest)
 		return
 	}
 
-	var req InviteRequest
-	err = json.NewDecoder(r.Body).Decode(&req)
-	if err != nil || req.UserId == 0 {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+	// Check if already a member
+	isMember, err := models.IsGroupMember(groupID, userID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	// Insert invite record with status 'pending'
-	_, err = sqlite.DB.Exec(`
-		INSERT INTO group_invitations (group_id, user_id, status) VALUES (?, ?, 'pending')
-	`, groupID, req.UserId)
+	if isMember {
+		http.Error(w, "Already a group member", http.StatusBadRequest)
+		return
+	}
+
+	// Check if there's already a pending invitation/request
+	exists, err := models.IsInvitationPending(groupID, userID)
 	if err != nil {
-		http.Error(w, "Failed to create invite (maybe already invited)", http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if exists {
+		w.WriteHeader(http.StatusNoContent)
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "Request already pending",
+		})
+		return
+	}
+
+	// Create a "request" (tracked the same as invitation)
+	err = models.CreateGroupInvitation(groupID, userID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*") // CORS header
 	w.WriteHeader(http.StatusCreated)
-	w.Write([]byte(`{"message": "Invite sent"}`))
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Request to join group sent successfully",
+	})
 }
+

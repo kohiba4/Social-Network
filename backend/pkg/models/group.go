@@ -46,6 +46,7 @@ type GroupWithMembership struct {
 	Description string `json:"description"`
 	Category    string `json:"category"`
 	IsMember    bool   `json:"is_member"`
+	HasPendingRequest bool   `json:"has_pending_request"`
 }
 
 func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembership, error) {
@@ -55,9 +56,13 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 			EXISTS (
 				SELECT 1 FROM group_members gm 
 				WHERE gm.group_id = g.id AND gm.user_id = ?
-			) as is_member
+			) as is_member,
+			EXISTS (
+				SELECT 1 FROM group_invitations gi
+				WHERE gi.group_id = g.id AND gi.user_id = ? AND gi.status = 'pending'
+			) as has_pending_request
 		FROM groups g
-	`, userID)
+	`, userID, userID) // Pass userID twice for both subqueries
 	if err != nil {
 		log.Printf("Error fetching groups with membership: %v", err)
 		return nil, err
@@ -67,7 +72,14 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 	var groups []GroupWithMembership
 	for rows.Next() {
 		var group GroupWithMembership
-		if err := rows.Scan(&group.ID, &group.Title, &group.Description, &group.Category, &group.IsMember); err != nil {
+		if err := rows.Scan(
+			&group.ID,
+			&group.Title,
+			&group.Description,
+			&group.Category,
+			&group.IsMember,
+			&group.HasPendingRequest, // ✅ scan the new field
+		); err != nil {
 			log.Printf("Error scanning group with membership: %v", err)
 			return nil, err
 		}
@@ -76,6 +88,7 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 
 	return groups, nil
 }
+
 
 // CreateGroup inserts a new group and adds the creator as a member
 func CreateGroup(title, description, category string, creatorID int) (*Group, error) {
@@ -162,3 +175,30 @@ func GetPostsByGroupID(db *sql.DB, groupID int) ([]GroupPost, error) {
 
 	return posts, nil
 }
+
+func IsGroupMember(groupID, userID string) (bool, error) {
+	var count int
+	err := sqlite.DB.QueryRow(`
+		SELECT COUNT(*) FROM group_members
+		WHERE group_id = ? AND user_id = ?
+	`, groupID, userID).Scan(&count)
+	return count > 0, err
+}
+
+func IsInvitationPending(groupID, userID string) (bool, error) {
+	var count int
+	err := sqlite.DB.QueryRow(`
+		SELECT COUNT(*) FROM group_invitations
+		WHERE group_id = ? AND user_id = ? AND status = 'pending'
+	`, groupID, userID).Scan(&count)
+	return count > 0, err
+}
+
+func CreateGroupInvitation(groupID, userID string) error {
+	_, err := sqlite.DB.Exec(`
+		INSERT INTO group_invitations (group_id, user_id, status, created_at)
+		VALUES (?, ?, 'pending', datetime('now'))
+	`, groupID, userID)
+	return err
+}
+
