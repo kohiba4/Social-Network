@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"errors"
 	"log"
 	"strings"
 	"time"
@@ -202,3 +203,28 @@ func CreateGroupInvitation(groupID, userID string) error {
 	return err
 }
 
+// Events
+
+func CreateGroupEvent(db *sql.DB, groupID, creatorID int, title, description, eventTime string) error {
+	// Check membership
+	var exists bool
+	err := db.QueryRow(`
+		SELECT EXISTS (
+			SELECT 1 FROM group_members 
+			WHERE group_id = ? AND user_id = ?
+		)
+	`, groupID, creatorID).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return errors.New("user is not a member of the group")
+	}
+
+	// Insert event
+	_, err = db.Exec(`
+		INSERT INTO group_events (group_id, creator_id, title, description, event_time) 
+		VALUES (?, ?, ?, ?, ?)
+	`, groupID, creatorID, title, description, eventTime)
+	return err
+}

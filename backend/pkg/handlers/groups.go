@@ -291,37 +291,6 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Invitation sent"))
 }
 
-// func GroupInviteHandler(w http.ResponseWriter, r *http.Request) {
-// 	vars := mux.Vars(r)
-// 	groupIDStr := vars["id"]
-// 	groupID, err := strconv.Atoi(groupIDStr)
-// 	if err != nil {
-// 		http.Error(w, "Invalid group ID", http.StatusBadRequest)
-// 		return
-// 	}
-
-// 	var req InviteRequest
-// 	err = json.NewDecoder(r.Body).Decode(&req)
-// 	if err != nil || req.UserId == 0 {
-// 		http.Error(w, "Invalid request body", http.StatusBadRequest)
-// 		return
-// 	}
-
-// 	// Insert invite record with status 'pending'
-// 	_, err = sqlite.DB.Exec(`
-// 		INSERT INTO group_invitations (group_id, user_id, status) VALUES (?, ?, 'pending')
-// 	`, groupID, req.UserId)
-// 	if err != nil {
-// 		http.Error(w, "Failed to create invite (maybe already invited)", http.StatusInternalServerError)
-// 		return
-// 	}
-
-// 	w.Header().Set("Content-Type", "application/json")
-// 	w.Header().Set("Access-Control-Allow-Origin", "*") // CORS header
-// 	w.WriteHeader(http.StatusCreated)
-// 	w.Write([]byte(`{"message": "Invite sent"}`))
-// }
-
 func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
 	userID := r.Header.Get("X-User-ID")
@@ -372,3 +341,38 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Events
+
+func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
+	userIDStr := r.Header.Get("X-User-ID")
+	userID, err := strconv.Atoi(userIDStr)
+	if err != nil || userID == 0 {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	vars := mux.Vars(r)
+	groupID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid group ID", http.StatusBadRequest)
+		return
+	}
+
+	var payload struct {
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		EventTime   string `json:"event_time"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid payload", http.StatusBadRequest)
+		return
+	}
+
+	err = models.CreateGroupEvent(db.DB, groupID, userID, payload.Title, payload.Description, payload.EventTime)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}

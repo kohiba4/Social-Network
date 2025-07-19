@@ -42,6 +42,10 @@ export default function GroupPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventDescription, setEventDescription] = useState("");
+  const [eventDateTime, setEventDateTime] = useState("");
 
   useEffect(() => {
     if (groupId) {
@@ -169,19 +173,30 @@ export default function GroupPage() {
       </button>
 
       {/* Group Info and Button Container */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold">{group.title}</h1>
           <p className="text-gray-500">{group.category}</p>
           <p className="mt-2 text-lg">{group.description}</p>
         </div>
-        <button
-          onClick={() => setShowMembersModal(true)}
-          className="ml-4 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
-        >
-          View & Invite Members
-        </button>
+
+        <div className="flex gap-3">
+          <button
+            onClick={() => setShowMembersModal(true)}
+            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
+          >
+            View & Invite Members
+          </button>
+
+          <button
+            onClick={() => setShowEventModal(true)}
+            className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
+          >
+            + Create Event
+          </button>
+        </div>
       </div>
+
       <div className="w-full">
         <PostForm
           showPrivacy={false}
@@ -273,6 +288,48 @@ export default function GroupPage() {
                 className="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showEventModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-xl w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">Create New Event</h2>
+
+            <input
+              type="text"
+              placeholder="Event Title"
+              value={eventTitle}
+              onChange={(e) => setEventTitle(e.target.value)}
+              className="w-full mb-2 border px-2 py-1 rounded"
+            />
+
+            <textarea
+              placeholder="Description"
+              value={eventDescription}
+              onChange={(e) => setEventDescription(e.target.value)}
+              className="w-full mb-2 border px-2 py-1 rounded"
+            />
+
+            <input
+              type="datetime-local"
+              value={eventDateTime}
+              onChange={(e) => setEventDateTime(e.target.value)}
+              className="w-full mb-4 border px-2 py-1 rounded"
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowEventModal(false)}
+                className="text-gray-500"
+              >
+                Cancel
+              </button>
+              <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Create
               </button>
             </div>
           </div>
