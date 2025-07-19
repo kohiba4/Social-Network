@@ -3,8 +3,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useNotifications } from "@/hooks/useNotifications";
-import {NotificationEvent} from "@/lib/api";
-
+import { NotificationEvent } from "@/lib/api";
 
 interface NotificationContextType {
   notifications: NotificationEvent[];
@@ -23,16 +22,56 @@ export function NotificationProvider({
 }) {
   const { data: session } = useSession();
   const [unreadCount, setUnreadCount] = useState(0);
-const notifications = useNotifications(session?.user?.id) || [];
+  const { notifications, updateNotifications } = useNotifications(session?.user?.id);
 
-  // Update unread count whenever new notifications arrive
-  useEffect(() => {
-    setUnreadCount(notifications.length);
-  }, [notifications]);
+  const markAsRead = async () => {
+    if (!session?.user?.id) return;
 
-  const markAsRead = () => {
-    setUnreadCount(0);
+    try {
+      const response = await fetch(
+        "http://localhost:8080/api/notifications/mark-read",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session.user.id,
+          },
+        }
+      );
+if (response.ok) {
+  setUnreadCount(0);
+  updateNotifications((prev) => 
+    Array.isArray(prev) 
+      ? prev.map((n) => ({ ...n, isRead: true })) 
+      : []
+  );
+}
+
+      // if (response.ok) {
+      //   setUnreadCount(0);
+      //   // Update local notification state to mark all as read
+      //   updateNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      // }
+    } catch (error) {
+      console.error("Error marking notifications as read:", error);
+    }
   };
+
+  // useEffect(() => {
+  //   const unreadNotifications = notifications.filter((n) => !n.isRead);
+  //   setUnreadCount(unreadNotifications.length);
+  // }, [notifications]);
+
+  useEffect(() => {
+  if (!notifications) {
+    setUnreadCount(0);
+    return;
+  }
+  const unreadNotifications = notifications.filter((n) => !n.isRead);
+  setUnreadCount(unreadNotifications.length);
+}, [notifications]);
+
 
   return (
     <NotificationContext.Provider

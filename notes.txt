@@ -37,7 +37,8 @@ new:
     - increase count of notifications ✓
 - following count for other user increases in real time
 - optional: add pfp in notifications
-- notifications for requests on private accounts 
+- notifications for requests on private accounts
+- notifications not deletd after unfollow 
 - merge with ysif branch to check private acc handling in follow requests
 - merge with posting branch to handle private account's post view
 

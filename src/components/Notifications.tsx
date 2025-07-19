@@ -10,11 +10,11 @@ export default function NotificationsContainer() {
   // Mark notifications as read when viewing the notifications page
   useEffect(() => {
     markAsRead();
-  }, []);
+  }, [markAsRead]); // Add markAsRead as dependency
 
   return (
     <div className="notifications-container space-y-3">
-      {notifications.map((notification, index) => (
+      {(notifications ?? []).map((notification, index) => (
         <div
           key={index}
           className={clsx(

@@ -49,8 +49,9 @@ func main() {
 	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/profile/{id:[0-9]+}/follow", handlers.FollowRequestsHandler).Methods("POST", "OPTIONS")
-	protected.HandleFunc("/notifications/stream", handlers.NotificationsHandler).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/notifications/stream", handlers.NotificationsHandler).Methods("GET", "OPTIONS") //
+	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS") //
+	protected.HandleFunc("/notifications/mark-read", handlers.MarkAsReadHandler).Methods("POST", "OPTIONS")
 
 
 

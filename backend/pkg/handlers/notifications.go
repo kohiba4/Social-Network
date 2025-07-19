@@ -188,8 +188,25 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
     return notifications, nil
 }
 
+func MarkAsReadHandler(w http.ResponseWriter, r *http.Request) {
+    userIDVal := r.Context().Value(UserIDKey)
+    if userIDVal == nil {
+        http.Error(w, "Unauthorized", http.StatusUnauthorized)
+        return
+    }
+    userID := userIDVal.(int)
+
+    if err := MarkNotificationsAsRead(userID); err != nil {
+        log.Printf("Error marking notifications as read: %v", err)
+        http.Error(w, "Internal server error", http.StatusInternalServerError)
+        return
+    }
+
+    w.WriteHeader(http.StatusOK)
+}
+
 func MarkNotificationsAsRead(userID int) error {
-    query := `UPDATE notifications SET is_read = TRUE WHERE user_id = ?`
+    query := `UPDATE notifications SET is_read = 1 WHERE user_id = ?`
     _, err := sqlite.DB.Exec(query, userID)
     return err
 }

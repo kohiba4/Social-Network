@@ -98,5 +98,8 @@ export function useNotifications(userId: string | undefined) {
     };
   }, [userId]);
 
-  return notifications;
+  return {
+    notifications,
+    updateNotifications: setNotifications,
+  };
 }
