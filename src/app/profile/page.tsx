@@ -7,12 +7,10 @@ import {
   Heart,
   MessageCircle,
   // Share,
-  MapPin,
   Eye,
   TrendingUp,
   Settings,
   Camera,
-  // CameraIcon,
   X,
   Edit,
   BarChart,
@@ -28,7 +26,6 @@ interface ProfileData {
   pfp: string;
   cover: string;
   isPrivate: boolean;
-  createdAt: string;
 }
 
 interface PostData {
@@ -46,8 +43,9 @@ export default function Page() {
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState("posts");
   const [posts] = useState<PostData[]>([]);
+  const [isPrivate, setIsPrivate] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState(true);
   // const [isPublic, setIsPublic] = useState(true);
-  const [isPrivate, setIsPrivate] = useState(false);
 
   // Popup and edit states
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -61,7 +59,7 @@ export default function Page() {
 
   useEffect(() => {
     if (!session) {
-      router.push("http://localhost:3000/profile");
+      router.push("localhost:3000/profile");
       return;
     }
 
@@ -72,6 +70,7 @@ export default function Page() {
 
     // Fetch full profile data from backend
     const fetchProfile = async () => {
+      setIsLoading(true);
       try {
         console.log(" fetching profile for user:", session.user?.id);
 
@@ -92,8 +91,9 @@ export default function Page() {
           const data = await response.json();
 
           console.log("✅ Profile data received:", data);
+          console.log("🔒 Privacy setting from database:", data.is_private);
           setProfileData(data);
-          setIsPrivate(data.isPrivate || false);
+          setIsPrivate(data.is_private);
           // Initialize edit form with current data
           setEditFormData({
             firstName: data.firstName || "",
@@ -116,11 +116,24 @@ export default function Page() {
         }
       } catch (error) {
         console.error("💥 Network error fetching profile:", error);
+      } finally {
+        setIsLoading(false);
       }
     };
 
     fetchProfile();
   }, [session, router]);
+
+  if (isLoading || isPrivate === null) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
 
   const sanitizeUsername = (username: string) => {
     // Remove all whitespace
@@ -287,23 +300,6 @@ export default function Page() {
   const userAbout = profileData?.about || "";
   const userUsername =
     profileData?.username || session.user?.username || "username";
-  // const joinDate = profileData?.createdAt
-  //   ? new Date(profileData.createdAt).toLocaleDateString()
-  //   : "";
-  const joinDate = profileData?.createdAt
-    ? new Date(profileData.createdAt).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    : "";
-
-  // useEffect(() => {
-  //   if (profileData) {
-  //     console.log("📅 Profile createdAt:", profileData.createdAt);
-  //     console.log("📅 Formatted joinDate:", joinDate);
-  //   }
-  // }, [profileData, joinDate]);
 
   // Get initials for fallback
   const getInitials = (name: string) => {
@@ -418,10 +414,6 @@ export default function Page() {
               {userName || "Loading..."}
             </h1>
             <p className="text-gray-600 mt-1">@{userUsername}</p>
-            <div className="flex items-center mt-2 text-gray-600">
-              <MapPin className="w-4 h-4 mr-1" />
-              <span>Joined {joinDate || "unknown date"}</span>
-            </div>
             <p className="mt-3 text-gray-800">{userAbout || ""}</p>
 
             {/* Social Stats */}
@@ -900,12 +892,6 @@ export default function Page() {
                           Account Information
                         </h3>
                         <div className="space-y-3 text-sm font-bold">
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">
-                              Account Created:
-                            </span>
-                            <span className="font-medium">{joinDate}</span>
-                          </div>
                           <div className="flex justify-between text-black font-bold">
                             <span className="text-gray-600">Email:</span>
                             <span className="font-medium">{userEmail}</span>

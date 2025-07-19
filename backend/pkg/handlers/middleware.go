@@ -41,7 +41,7 @@ func SessionMiddleware(next http.Handler) http.Handler {
 					if _, userErr := models.GetUserByID(sqlite.DB, uid); userErr == nil {
 						userID = uid
 						sessionFound = true
-						fmt.Printf("✅ Valid user ID from header/query: %d\n", userID)
+						// fmt.Printf("✅ Valid user ID from header/query: %d\n", userID)
 					}
 				}
 			}

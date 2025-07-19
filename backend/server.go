@@ -31,12 +31,12 @@ func recoveryMiddleware(next http.Handler) http.Handler {
 }
 
 // Request logging middleware
-func loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		log.Printf("📥 %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
-		next.ServeHTTP(w, r)
-	})
-}
+// func loggingMiddleware(next http.Handler) http.Handler {
+// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// 		log.Printf("📥 %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+// 		next.ServeHTTP(w, r)
+// 	})
+// }
 
 func main() {
 	if err := sqlite.InitDB(); err != nil {
@@ -48,8 +48,8 @@ func main() {
 
 	// Middleware in correct order
 	router.Use(recoveryMiddleware) // First - catch all panics
-	router.Use(loggingMiddleware)  // Second - log requests
-	router.Use(enableCORS)         // Third - handle CORS
+	// router.Use(loggingMiddleware)  // Second - log requests
+	router.Use(enableCORS) // Third - handle CORS
 
 	// FIX: Correct static file serving
 
@@ -78,7 +78,7 @@ func main() {
 	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST", "OPTIONS")
 
 	log.Printf("🚀 Server starting on http://localhost%s", serverPort)
-	log.Printf("📁 Static files served from: ./uploads/ and ./pkg/db/images/")
+	log.Printf("📁 Static files served from: ./uploads/ and ./pkg/db/images/\n")
 	log.Fatal(http.ListenAndServe(serverPort, router))
 }
 

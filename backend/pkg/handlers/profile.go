@@ -31,7 +31,6 @@ type ProfileResponse struct {
 	IsPrivate   bool   `json:"isPrivate"`
 	IsFollowing bool   `json:"isFollowing,omitempty"`
 	CanView     bool   `json:"canView"`
-	CreatedAt   string `json:"createdAt"`
 }
 
 // Safe user ID extraction helper
@@ -72,7 +71,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("🔍 Getting profile for user ID: %d", profileID)
+	// log.Printf("🔍 Getting profile for user ID: %d", profileID)
 
 	// Get profile from database using our internal function
 	profile, err := getUserProfile(profileID)
@@ -82,10 +81,12 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("✅ Profile found: %+v", profile)
+	log.Printf("\n ✅ Profile found: %+v", profile)
 
 	// Return profile data
 	json.NewEncoder(w).Encode(profile)
+
+	log.Printf("🔍 Profile query result: %+v", profile)
 }
 
 // EditProfileHandler handles PUT /profile/edit
@@ -147,7 +148,7 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("firstName: %s", r.FormValue("firstName"))
 	log.Printf("lastName: %s", r.FormValue("lastName"))
 	log.Printf("username: %s", r.FormValue("username"))
-	log.Printf("about: %s", r.FormValue("about"))
+	// log.Printf("about: %s", r.FormValue("about"))
 	log.Printf("isPrivate: %s", r.FormValue("isPrivate"))
 
 	isPrivate := false
@@ -158,15 +159,11 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 	_, avatarHeader, avatarErr := r.FormFile("avatar")
 	if avatarErr == nil {
 		log.Printf("✅ Avatar file received: %s", avatarHeader.Filename)
-	} else {
-		log.Printf("❌ No avatar file: %v", avatarErr)
 	}
 
 	_, coverHeader, coverErr := r.FormFile("cover")
 	if coverErr == nil {
 		log.Printf("✅ Cover file received: %s", coverHeader.Filename)
-	} else {
-		log.Printf("❌ No cover file: %v", coverErr)
 	}
 
 	// Handle AVATAR upload
@@ -305,18 +302,17 @@ func updateUserProfile(userID int, firstName, lastName, username, about, avatarP
 func getUserProfile(userID int) (*models.User, error) {
 	db := sqlite.DB
 
-	query := `SELECT id, email, firstName, lastName, dob, profile_picture, cover, username, about, is_private, created_at FROM users WHERE id = ?`
+	query := `SELECT id, email, firstName, lastName, dob, profile_picture, cover, username, about, is_private FROM users WHERE id = ?`
 	var user models.User
 	var pfp, cover sql.NullString
 	var firstName, lastName, username, about sql.NullString
-	var createdAt sql.NullTime
 
-	log.Printf("🔍 Executing query for user ID: %d", userID)
+	// log.Printf("🔍 Executing query for user ID: %d\n", userID)
 
 	err := db.QueryRow(query, userID).Scan(
 		&user.ID, &user.Email, &firstName, &lastName,
 		&user.Dob, &pfp, &cover, &username, &about,
-		&user.IsPrivate, &createdAt,
+		&user.IsPrivate,
 	)
 
 	if err != nil {
@@ -343,10 +339,7 @@ func getUserProfile(userID int) (*models.User, error) {
 	if cover.Valid {
 		user.Cover = cover.String
 	}
-	if createdAt.Valid {
-		user.CreatedAt = createdAt.Time.Format("2006-01-02T15:04:05Z")
-	}
 
-	log.Printf("✅ User profile retrieved successfully: %+v", user)
+	log.Printf("✅ User profile retrieved successfully: %+v\n", user)
 	return &user, nil
 }
