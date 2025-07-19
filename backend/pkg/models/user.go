@@ -17,6 +17,7 @@ type User struct {
 	Pfp          string `json:"pfp"`
 	Cover        string `json:"cover"`
 	PasswordHash string `json:"-"`
+	CreatedAt    string `json:"created_at"`
 	IsPrivate    bool   `json:"is_private"`
 }
 
@@ -39,6 +40,7 @@ func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 		&user.Email,
 		&user.About,
 		&user.Pfp, // This maps profile_picture to Pfp
+		&user.CreatedAt,
 		&user.IsPrivate,
 		&user.PasswordHash,
 	)
@@ -58,9 +60,9 @@ func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 
 func CreateUser(db *sql.DB, user *User) error {
 	query := `
-		INSERT INTO users (email, password_hash, firstName, lastName, dob, username, gender, about, profile_picture, is_private)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	_, err := db.Exec(query, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.Dob, user.Username, user.Gender, user.About, user.Pfp, user.IsPrivate)
+		INSERT INTO users (email, password_hash, firstName, lastName, dob, username, gender, about, profile_picture, created_at, is_private)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	_, err := db.Exec(query, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.Dob, user.Username, user.Gender, user.About, user.Pfp, user.CreatedAt, user.IsPrivate)
 	if err != nil {
 		return fmt.Errorf("failed to create user: %v", err)
 	}
@@ -86,6 +88,7 @@ func GetUserByID(db *sql.DB, userID int) (*User, error) {
 		&user.Email,
 		&user.About,
 		&user.Pfp, // This maps profile_picture to Pfp
+		&user.CreatedAt,
 		&user.IsPrivate,
 		&user.PasswordHash,
 	)

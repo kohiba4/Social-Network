@@ -31,6 +31,7 @@ type ProfileResponse struct {
 	IsPrivate   bool   `json:"isPrivate"`
 	IsFollowing bool   `json:"isFollowing,omitempty"`
 	CanView     bool   `json:"canView"`
+	CreatedAt   string `json:"createdAt"`
 }
 
 // Safe user ID extraction helper
@@ -87,6 +88,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(profile)
 
 	log.Printf("🔍 Profile query result: %+v", profile)
+	log.Printf("🔍 Created_at field: %s", profile.CreatedAt)
 }
 
 // EditProfileHandler handles PUT /profile/edit
@@ -302,17 +304,18 @@ func updateUserProfile(userID int, firstName, lastName, username, about, avatarP
 func getUserProfile(userID int) (*models.User, error) {
 	db := sqlite.DB
 
-	query := `SELECT id, email, firstName, lastName, dob, profile_picture, cover, username, about, is_private FROM users WHERE id = ?`
+	query := `SELECT id, email, firstName, lastName, dob, profile_picture, cover, username, about, is_private, created_at FROM users WHERE id = ?`
 	var user models.User
 	var pfp, cover sql.NullString
 	var firstName, lastName, username, about sql.NullString
+	var createdAt sql.NullTime
 
 	// log.Printf("🔍 Executing query for user ID: %d\n", userID)
 
 	err := db.QueryRow(query, userID).Scan(
 		&user.ID, &user.Email, &firstName, &lastName,
 		&user.Dob, &pfp, &cover, &username, &about,
-		&user.IsPrivate,
+		&user.IsPrivate, &createdAt,
 	)
 
 	if err != nil {
@@ -338,6 +341,11 @@ func getUserProfile(userID int) (*models.User, error) {
 	}
 	if cover.Valid {
 		user.Cover = cover.String
+	}
+	if createdAt.Valid {
+		user.CreatedAt = createdAt.Time.Format("2006-01-02T15:04:05Z")
+	} else {
+		user.CreatedAt = ""
 	}
 
 	log.Printf("✅ User profile retrieved successfully: %+v\n", user)

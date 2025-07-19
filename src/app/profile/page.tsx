@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Settings,
   Camera,
+  // CameraIcon,
   X,
   Edit,
   BarChart,
@@ -59,7 +60,7 @@ export default function Page() {
 
   useEffect(() => {
     if (!session) {
-      router.push("localhost:3000/profile");
+      router.push("/");
       return;
     }
 
