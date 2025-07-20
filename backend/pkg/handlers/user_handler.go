@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/services"
@@ -29,6 +30,17 @@ func FetchFollowers(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(followers); err != nil {
+		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
+		return
+	}
+}
+
+func OnlineUsersHandler(w http.ResponseWriter, r *http.Request) {
+
+	onlineUsers := GetOnlineUsers()
+	fmt.Println("Online users:", onlineUsers)
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(onlineUsers); err != nil {
 		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
 		return
 	}

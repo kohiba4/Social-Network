@@ -9,8 +9,8 @@ import { useWebSocket } from '@/lib/websocketContext';
 export default function Page() {
   const [users, setUsers] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<SelectedUser | null>(null);
-  const { socket, messages, setMessages } = useWebSocket()!;
-  
+  const { socket, messages, setMessages, onlineUsers } = useWebSocket()!;
+
   const { data: session } = useSession();
 
   useEffect(() => {
@@ -31,12 +31,13 @@ export default function Page() {
       }
     }
     fetchUsers();
-  }, [session, messages]);
+  }, [session, messages, onlineUsers]);
 
   return (
     <div className='flex w-[calc(100%+6rem)] h-screen -m-12'>
       <UsersListComponent
         users={users}
+        onlineUsers={onlineUsers}
         selectedUser={selectedUser}
         setSelectedUser={setSelectedUser}
       />

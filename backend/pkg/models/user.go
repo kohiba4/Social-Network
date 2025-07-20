@@ -15,6 +15,11 @@ type User struct {
 	IsPrivate    bool   `json:"is_private"`
 }
 
+type ChatUser struct {
+	UserID       string `json:"id"`
+	Username     string `json:"username"`
+	Pfp          string `json:"profile_picture"`
+}
 type UserFollowers struct {
 	ID          int      `json:"id"`
 	FollowerID  string   `json:"follower_id"`  // ID of the user who is following

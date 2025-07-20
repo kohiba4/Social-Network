@@ -1,8 +1,14 @@
 'use client';
 
+import { use } from "react";
+import {UserLogo} from "@/components/user-logo";
+
+
+
 export type User = {
   id: string;
   username: string;
+  pfp?: string; // Optional profile picture URL
   lastMessage: string;
   lastMessageDate: string;
 };
@@ -10,16 +16,19 @@ export type User = {
 export type SelectedUser = {
   id: string;
   username: string;
+  pfp?: string; // Optional profile picture URL
 };
 
 type UsersListProps = {
   users: User[];
+  onlineUsers: string[];
   selectedUser: SelectedUser | null;
   setSelectedUser: (user: SelectedUser) => void;
 };
 
 export default function UsersListComponent({
   users,
+  onlineUsers,
   selectedUser,
   setSelectedUser,
 }: UsersListProps) {
@@ -28,7 +37,7 @@ export default function UsersListComponent({
       <div className="p-4 border-b">
         <input
           type="text"
-          placeholder="Search conversations..."
+          placeholder="Search users..."
           className="w-full p-2 border rounded text-sm"
         />
       </div>
@@ -36,12 +45,17 @@ export default function UsersListComponent({
         {users.map((user) => (
           <li
             key={user.username}
-            onClick={() => setSelectedUser({ id: user.id, username: user.username })}
+            onClick={() => setSelectedUser({ id: user.id, username: user.username, pfp: user.pfp })}
             className={`flex items-center gap-3 p-4 hover:bg-gray-100 cursor-pointer border-b ${
               selectedUser?.id === user.id ? 'bg-gray-200' : ''
             }`}
           >
-            <div className="w-10 h-10 bg-gray-300 rounded-full" />
+            <div className="relative w-10 h-10">
+              <UserLogo pfp={user.pfp} username={user.username} />
+              {onlineUsers.includes(String(user.id)) && (
+                <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+              )}
+            </div>
             <div className="flex-1">
               <div className="font-semibold">{user.username}</div>
               <div className="text-sm text-gray-500 truncate">{user.lastMessage}</div>

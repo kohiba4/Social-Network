@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PostForm from "@/components/postForm";
+import ChatBox from "@/components/chatbox";
 
 interface Group {
   id: number;
@@ -197,6 +198,12 @@ export default function GroupPage() {
           </div>
         </div>
       )}
+
+      {/* Group chat box */}
+      <ChatBox selectedGroup={group.id}/>
+
     </div>
+
+    
   );
 }

@@ -7,19 +7,21 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {faFaceSmile} from '@fortawesome/free-solid-svg-icons';
 import EmojiPicker from 'emoji-picker-react';
 import type { EmojiClickData } from 'emoji-picker-react';
+import {UserLogo} from "@/components/user-logo";
+import React, { useEffect, useRef, useState } from 'react';
+
 
 
 
 interface ChatBoxProps {
-  selectedUser: SelectedUser;
+  selectedUser?: SelectedUser;
+  selectedGroup?: number;
 }
 
-import { useEffect, useState } from 'react';
-
-export default function ChatBox({ selectedUser }: ChatBoxProps) {
+export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
   const [chatInput, setChatInput] = useState('');
   const [error, setError] = useState('');
-  const { socket, messages, setMessages } = useWebSocket()!;
+  const { socket, messages, setMessages, onlineUsers, setOnlineUsers } = useWebSocket()!;
   const { data: session } = useSession();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
@@ -30,13 +32,23 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
           console.log(session?.user?.id)
     
           try {
-            const res = await fetch('http://localhost:8080/api/chatMessages', {
+            const res = selectedUser ? 
+            // for private chat
+            await fetch('http://localhost:8080/api/chatMessages', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
               },
               body: JSON.stringify({ senderID: session.user.id, receiverID: selectedUser.id }),
-            });
+            }):
+            // for group chat
+            await fetch('http://localhost:8080/api/groupChatMessages', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ groupID: selectedGroup }),
+            })
     
             if (res.ok) {
               const data = await res.json();
@@ -52,22 +64,43 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
         }
     
         fetchChatMessages();
-      }, [session, selectedUser]);
+      }, [session, selectedUser, selectedGroup]);
 
   // Filter and map messages for this chat
+  console.log("messages", messages)
     const chatMessages = (messages ?? [])
     .filter(
         msg =>
-        (msg.sender === String(selectedUser.id) && msg.receiver === String(session?.user?.id)) ||
-        (msg.sender === String(session?.user?.id) && msg.receiver === String(selectedUser.id))
+        (msg.sender === String(selectedUser?.id) && msg.receiver === String(session?.user?.id)) ||
+        (msg.sender === String(session?.user?.id) && msg.receiver === String(selectedUser?.id)) ||
+        (msg.receiver === String(selectedGroup))
     )
     .map((msg, idx) => (
         <div key={msg.msgdate + idx} className={`mb-2 flex ${msg.sender === String(session?.user?.id)  ? 'justify-end' : 'justify-start'}`}>
-        <span className={`inline-block px-2 py-1 rounded max-w-2/3 break-words ${msg.sender === String(session?.user?.id)  ? 'bg-blue-500 text-white' : 'bg-gray-200'} mb-1`}>
-            {msg.content}
+          
+          { msg.msgtype == "group_text" && (
+            <div>
+              <span className='flex justify_start text-xs'>
+                <div className="w-10 h-10">
+                  <UserLogo pfp={msg.senderPfp} username={msg.senderUserName} />
+                </div>
+                {msg.senderUserName}
+              </span>
+              <br />
+            </div>
+          )}
+          <span className={`inline-block px-2 py-1 rounded max-w-2/3 break-words ${msg.sender === String(session?.user?.id)  ? 'bg-blue-500 text-white' : 'bg-gray-200'} mb-1`}>
+            {msg.content.split('\n').map((line, i) => (
+              <React.Fragment key={i}>
+                {line}
+                {i < msg.content.split('\n').length - 1 && <br />}
+              </React.Fragment>
+            ))}
             <br />
-            <span className={`flex justify-end text-xs ${msg.sender === String(session?.user?.id)  ? 'text-gray-200' : 'text-gray-500'} ml-2`}>{new Date(msg.msgdate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
-        </span>
+            <span className={`flex justify-end text-xs ${msg.sender === String(session?.user?.id)  ? 'text-gray-200' : 'text-gray-500'} ml-2`}>
+              {new Date(msg.msgdate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+            </span>
+          </span>
         </div>
     ));
 
@@ -78,17 +111,23 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
       console.log("WebSocket not connected.");
       return;
     }
-    if (!session?.user?.id || !selectedUser?.id) {
+    if (!session?.user?.id || (!selectedUser?.id && !selectedGroup)) {
       console.log("Missing sender or receiver ID.");
       return;
     }
-    const payload = {
+    const payload = selectedUser ? {
       sender: String(session.user.id),
       receiver: String(selectedUser.id),
       content: chatInput,
       msgdate: new Date().toISOString(),
       msgtype: 'text'
-    };
+    } : {
+      sender: String(session.user.id),
+      receiver: String(selectedGroup),
+      content: chatInput,
+      msgdate: new Date().toISOString(),
+      msgtype: 'group_text'
+    }
     socket.send(JSON.stringify(payload));
     setChatInput('');
   }
@@ -105,11 +144,17 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
       <div className="flex items-center justify-between p-4 border-b bg-white shadow-sm">
         <div className="flex items-center gap-3">
           {/* profile picture if available */}
-          <div className="w-10 h-10 bg-gray-300 rounded-full" />
+          {selectedUser &&
+          <div className="w-15 h-15">
+            <UserLogo pfp={selectedUser.pfp} username={selectedUser.username} />
+          </div>
+          }
           <div>
-            <div className="font-semibold">{selectedUser.username}</div>
+            <div className="font-semibold">{selectedUser?.username}</div>
             {/* online or offline indicator */}
-            <div className="text-sm text-green-500">Online</div>
+            <div className={`text-sm ${onlineUsers.includes(String(selectedUser?.id)) ? 'text-green-500' : 'text-gray-500'} `}>
+              {onlineUsers.includes(String(selectedUser?.id)) ? 'Online' : 'Offline'}
+            </div>
           </div>
         </div>
         <div className="flex gap-4 text-gray-600">
@@ -130,15 +175,32 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
 
       {/* Input */}
       <div className="flex items-center gap-2 p-4 border-t bg-white">
-        <button onClick={() => setShowEmojiPicker(v => !v)}>
-          <FontAwesomeIcon icon={faFaceSmile} className="text-xl text-gray-500" />
-        </button>
-        <input
-          type="text"
-          className="flex-1 border p-2 rounded-full text-sm"
+        <div className="relative">
+          <button onClick={() => setShowEmojiPicker(v => !v)}>
+            <FontAwesomeIcon icon={faFaceSmile} className="text-xl text-gray-500" />
+          </button>
+          {showEmojiPicker && (
+            <div className="absolute bottom-full mb-2 z-50">
+              <EmojiPicker onEmojiClick={handleEmojiClick} />
+            </div>
+          )}
+        </div>
+        <textarea
+          className="flex-1 border p-2 rounded-full text-sm resize-none overflow-auto"
           placeholder="Type a message..."
           value={chatInput}
+          rows={1}
+          style={{
+            maxHeight: '4.5em', // ~3 lines
+            minHeight: '2.25em', // ~1 line
+          }}
           onChange={e => setChatInput(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              sendMessage();
+            }
+          }}
         />
         <button
           className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full"
@@ -146,11 +208,6 @@ export default function ChatBox({ selectedUser }: ChatBoxProps) {
         >
           Send
         </button>
-        {showEmojiPicker && (
-          <div className="absolute bottom-20 left-4 z-50">
-            <EmojiPicker onEmojiClick={handleEmojiClick} />
-          </div>
-        )}
       </div>
     </div>
   );
