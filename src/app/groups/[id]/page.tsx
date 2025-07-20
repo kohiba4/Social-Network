@@ -294,13 +294,15 @@ export default function GroupPage() {
                         </p>
                       ) : (
                         <div className="space-x-2">
-                          {["Going", "Not Going"].map((option) => (
+                          {["going", "not going", "maybe"].map((option) => (
                             <button
                               key={option}
                               className={`px-3 py-1 rounded-full text-sm ${
-                                option === "Going"
+                                option === "going"
                                   ? "bg-green-500 text-white hover:bg-green-600"
-                                  : "bg-red-500 text-white hover:bg-red-600"
+                                  : option === "not going"
+                                  ? "bg-red-500 text-white hover:bg-red-600"
+                                  : "bg-yellow-500 text-white hover:bg-yellow-600"
                               }`}
                               onClick={async () => {
                                 try {
@@ -313,6 +315,7 @@ export default function GroupPage() {
                                         "X-User-ID": userId,
                                       },
                                       body: JSON.stringify({
+                                        user_id: userId,
                                         response: option,
                                       }),
                                     }
@@ -323,7 +326,7 @@ export default function GroupPage() {
                                     throw new Error(errText);
                                   }
 
-                                  fetchGroupData(groupId);
+                                  fetchGroupData(groupId); // Refresh to get updated response
                                 } catch (err: any) {
                                   console.error(
                                     "Error submitting response:",
@@ -335,9 +338,16 @@ export default function GroupPage() {
                                 }
                               }}
                             >
-                              {option}
+                              {option.charAt(0).toUpperCase() + option.slice(1)}
                             </button>
                           ))}
+                        </div>
+                      )}
+                      {event.responses_summary && (
+                        <div className="mt-2 text-sm text-gray-600">
+                          ✅ Going: {event.responses_summary.going || 0} — ❌
+                          Not Going: {event.responses_summary["not going"] || 0}{" "}
+                          — 🤔 Maybe: {event.responses_summary.maybe || 0}
                         </div>
                       )}
                     </div>

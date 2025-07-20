@@ -20,7 +20,7 @@ func GetGroupEventsWithResponsesHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Missing X-User-ID header", http.StatusBadRequest)
 		return
 	}
-	
+
 	groupID, err := strconv.Atoi(groupIDStr)
 	userID, err2 := strconv.Atoi(userIDStr)
 	if err != nil || err2 != nil {
@@ -28,7 +28,6 @@ func GetGroupEventsWithResponsesHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Get all events for the group
 	rows, err := db.DB.Query(`
 		SELECT e.id, e.title, e.description, e.event_time, e.creator_id, e.created_at,
 		       r.response
@@ -70,51 +69,74 @@ func GetGroupEventsWithResponsesHandler(w http.ResponseWriter, r *http.Request) 
 		} else {
 			event["user_response"] = nil
 		}
+
+		// ✅ Add responses_summary with vote counts
+		var goingCount, notGoingCount, maybeCount int
+		err = db.DB.QueryRow(`
+			SELECT 
+				SUM(CASE WHEN response = 'going' THEN 1 ELSE 0 END),
+				SUM(CASE WHEN response = 'not going' THEN 1 ELSE 0 END),
+				SUM(CASE WHEN response = 'maybe' THEN 1 ELSE 0 END)
+			FROM group_events_responses
+			WHERE event_id = ?
+		`, id).Scan(&goingCount, &notGoingCount, &maybeCount)
+		if err == nil {
+			event["responses_summary"] = map[string]int{
+				"going":     goingCount,
+				"not going": notGoingCount,
+				"maybe":     maybeCount,
+			}
+		}
+
 		events = append(events, event)
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(events)
 }
 
+
+
 func SubmitEventResponseHandler(w http.ResponseWriter, r *http.Request) {
 	eventIDStr := mux.Vars(r)["id"]
+	userIDStr := r.Header.Get("X-User-ID")
 
-	eventID, err := strconv.Atoi(eventIDStr)
-	if err != nil {
-		http.Error(w, "Invalid event ID", http.StatusBadRequest)
+	if userIDStr == "" {
+		http.Error(w, "Missing X-User-ID header", http.StatusBadRequest)
 		return
 	}
 
-	var req struct {
-		UserID   int    `json:"user_id"`
-		Response string `json:"response"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+	eventID, err1 := strconv.Atoi(eventIDStr)
+	userID, err2 := strconv.Atoi(userIDStr)
+	if err1 != nil || err2 != nil {
+		http.Error(w, "Invalid event ID or user ID", http.StatusBadRequest)
 		return
 	}
 
-	// Validate response option
-	if req.Response != "going" && req.Response != "not going" && req.Response != "maybe" {
-		http.Error(w, "Invalid response option", http.StatusBadRequest)
+	var body struct {
+		Response string `json:"response"` // "going", "not going", "maybe"
+	}
+	err := json.NewDecoder(r.Body).Decode(&body)
+	if err != nil || (body.Response != "going" && body.Response != "not going" && body.Response != "maybe") {
+		http.Error(w, "Invalid request body or response value", http.StatusBadRequest)
 		return
 	}
 
-	// Upsert (insert or replace)
 	_, err = db.DB.Exec(`
-		INSERT INTO group_events_responses (user_id, event_id, response, created_at)
-		VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-		ON CONFLICT(event_id, user_id) DO UPDATE SET response = excluded.response
-	`, req.UserID, eventID, req.Response)
+		INSERT INTO group_events_responses (event_id, user_id, response)
+		VALUES (?, ?, ?)
+		ON CONFLICT(event_id, user_id)
+		DO UPDATE SET response = excluded.response
+	`, eventID, userID, body.Response)
 
 	if err != nil {
 		http.Error(w, "Failed to submit response", http.StatusInternalServerError)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
+	w.WriteHeader(http.StatusOK)
 }
+
 
 func GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("X-User-ID")
