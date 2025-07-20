@@ -152,9 +152,9 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
           <div>
             <div className="font-semibold">{selectedUser?.username}</div>
             {/* online or offline indicator */}
-            <div className={`text-sm ${onlineUsers.includes(String(selectedUser?.id)) ? 'text-green-500' : 'text-gray-500'} `}>
+            {selectedUser && ( <div className={`text-sm ${onlineUsers.includes(String(selectedUser?.id)) ? 'text-green-500' : 'text-gray-500'} `}>
               {onlineUsers.includes(String(selectedUser?.id)) ? 'Online' : 'Offline'}
-            </div>
+            </div>)}
           </div>
         </div>
         <div className="flex gap-4 text-gray-600">
@@ -203,8 +203,9 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
           }}
         />
         <button
-          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full"
+          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full disabled:bg-gray-300 disabled:text-gray-500"
           onClick={sendMessage}
+          disabled={chatInput.trim() === ''}
         >
           Send
         </button>
