@@ -1,0 +1,16 @@
+CREATE TABLE chats_tmp (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id   INTEGER NOT NULL,
+    receiver_id INTEGER NOT NULL,
+    content     TEXT    NOT NULL,
+    sent_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(sender_id)   REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY(receiver_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+INSERT INTO chats_tmp (id, sender_id, receiver_id, content, sent_at)
+  SELECT id, sender_id, receiver_id, content, sent_at
+    FROM chats;
+
+DROP TABLE chats;
+ALTER TABLE chats_tmp RENAME TO chats;
