@@ -19,7 +19,6 @@ export default function Page() {
   const router = useRouter();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isUploading, setIsUploading] = useState(false);
   const { userid } = useParams();
       const [followStatus, setFollowStatus] = useState<
     "Follow" | "Requested" | "Following"

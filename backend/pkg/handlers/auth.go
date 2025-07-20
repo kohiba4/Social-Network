@@ -18,7 +18,7 @@ import (
 
 func saveFile(file io.Reader, filename string) (string, error) {
 	// Create the images directory if it doesn't exist
-	imagesDir := "pkg/db/images"
+	imagesDir := "uploads/avatars"
 	if err := os.MkdirAll(imagesDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create images directory: %v", err)
 	}
@@ -95,6 +95,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
+			"pfp":       user.Pfp,
 		},
 	})
 }
@@ -116,6 +117,19 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		Gender:    r.FormValue("gender"),
 		Dob:       r.FormValue("dob"),
 		About:     r.FormValue("about"),
+	}
+
+	username := r.FormValue("username")
+
+	// Sanitize username
+	if username != "" {
+		username = strings.ReplaceAll(username, " ", "")
+
+		// Validate no spaces
+		if strings.Contains(username, " ") {
+			http.Error(w, "Username cannot contain spaces", http.StatusBadRequest)
+			return
+		}
 	}
 
 	// Handle password hashing
@@ -174,6 +188,8 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	log.Printf("User registered successfully: %s", newUser.Username)
 	log.Printf("User ID: %d", newUser.ID)
+	// After inserting the user into the database
+	log.Printf("✅ New user created_at: %s", newUser.CreatedAt)
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {

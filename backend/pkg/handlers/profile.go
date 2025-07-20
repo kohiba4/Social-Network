@@ -18,12 +18,54 @@ import (
 	"github.com/gorilla/mux"
 )
 
+// ProfileResponse represents profile data for API responses
+// type ProfileResponse struct {
+// 	ID          int    `json:"id"`
+// 	Email       string `json:"email,omitempty"`
+// 	FirstName   string `json:"firstName"`
+// 	LastName    string `json:"lastName"`
+// 	DateOfBirth string `json:"dateOfBirth,omitempty"`
+// 	Pfp         string `json:"pfp"`
+// 	Username    string `json:"username"`
+// 	About       string `json:"about"`
+// 	IsPrivate   bool   `json:"isPrivate"`
+// 	IsFollowing bool   `json:"isFollowing,omitempty"`
+// 	CanView     bool   `json:"canView"`
+// 	CreatedAt   string `json:"createdAt"`
+// }
+
+// Safe user ID extraction helper
+func getUserIDFromContext(r *http.Request) (int, error) {
+	contextValue := r.Context().Value("userID")
+	if contextValue == nil {
+		return 0, fmt.Errorf("no userID in context")
+	}
+	userID, ok := contextValue.(int)
+	if !ok {
+		return 0, fmt.Errorf("invalid userID type: %T", contextValue)
+	}
+	log.Printf("✅ User ID from context: %d", userID)
+	return userID, nil
+}
+
 // GetProfileHandler handles GET /profile/{id}
 func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	// Get profile ID from URL
+
+	// Get profile ID from URL path or query parameter
 	vars := mux.Vars(r)
 	profileIDStr := vars["id"]
+
+	// If no ID in path, try query parameter
+	if profileIDStr == "" {
+		profileIDStr = r.URL.Query().Get("userId")
+	}
+
+	if profileIDStr == "" {
+		http.Error(w, "Profile ID required", http.StatusBadRequest)
+		return
+	}
+
 	profileID, err := strconv.Atoi(profileIDStr)
 	if err != nil {
 		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
@@ -38,15 +80,11 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
     log.Printf("No user ID in context, proceeding as unauthenticated user")
 }
 
-	// Get profile from database
+	// Get profile from database using our internal function
 	profile, err := getUserProfile(profileID)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			http.Error(w, "Profile not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error getting profile: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		log.Printf("❌ Error getting profile: %v", err)
+		http.Error(w, "Profile not found", http.StatusNotFound)
 		return
 	}
 
@@ -80,13 +118,14 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
 			followingCount = len(following)
 		}
 
-	var postsCount int
+		// get posts count
+		var postsCount int
 		postsCount, err = getPostsCount(profileID)
 		if err != nil {
 			log.Printf("Error getting posts count: %v", err)
 			postsCount = 0
 		}
-
+		//get posts
 		var posts []models.Post
 		posts, err = getPosts(profileID)
 		if err != nil {
@@ -100,6 +139,7 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
 		FirstName:   profile.FirstName,
 		LastName:    profile.LastName,
 		Pfp:         profile.Pfp,
+		Cover: 		profile.Cover,
 		Username:    profile.Username,
 		About:       profile.About,
 		IsPrivate:   profile.IsPrivate,
@@ -126,6 +166,7 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
 			FirstName: profile.FirstName,
 			LastName:  profile.LastName,
 			Pfp:       profile.Pfp,
+			Cover: 		profile.Cover,
 			IsPrivate: true,
 			HasRequestedFollow: hasRequested,
 			CanView:   false,
@@ -141,219 +182,173 @@ if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
 // EditProfileHandler handles PUT /profile/edit
 func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
-	// Get current user ID from query parameter or header (temporary for testing)
-	var userID int
-	var err error
-	
-	userIDStr := r.URL.Query().Get("userId")
-	if userIDStr == "" {
-		userIDStr = r.Header.Get("X-User-ID")
-	}
-	
-	if userIDStr != "" {
-		userID, err = strconv.Atoi(userIDStr)
-		if err != nil {
-			http.Error(w, "Invalid user ID", http.StatusBadRequest)
-			return
+	userID, err := getUserIDFromContext(r)
+	if err != nil {
+		userIDStr := r.URL.Query().Get("userId")
+		if userIDStr == "" {
+			userIDStr = r.Header.Get("X-User-ID")
 		}
-	} else {
-		// Try to get from authentication context if available
-		if contextUserID := r.Context().Value(UserIDKey); contextUserID != nil {
-			userID = contextUserID.(int)
+		if userIDStr != "" {
+			userID, err = strconv.Atoi(userIDStr)
+			if err != nil {
+				http.Error(w, "Invalid user ID", http.StatusBadRequest)
+				return
+			}
 		} else {
-			http.Error(w, "User ID required", http.StatusBadRequest)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
 	}
 
-	// Parse multipart form (for potential avatar upload)
-	parseErr := r.ParseMultipartForm(10 << 20) // 10 MB
-	if parseErr != nil {
+	err = r.ParseMultipartForm(10 << 20)
+	if err != nil {
 		http.Error(w, "Error parsing form", http.StatusBadRequest)
 		return
 	}
 
-	// Get form values
 	firstName := r.FormValue("firstName")
 	lastName := r.FormValue("lastName")
-	nickname := r.FormValue("nickname")
+	username := r.FormValue("username")
 	about := r.FormValue("about")
 	isPrivateStr := r.FormValue("isPrivate")
 
-	// Validate required fields
-	if firstName == "" || lastName == "" {
-		http.Error(w, "First name and last name are required", http.StatusBadRequest)
-		return
+	// Add username validation and sanitization
+	if username != "" {
+		// Remove all whitespace from username
+		username = strings.ReplaceAll(username, " ", "")
+		// Optional: Also remove tabs, newlines, etc.
+		username = strings.ReplaceAll(username, "\t", "")
+		username = strings.ReplaceAll(username, "\n", "")
+		username = strings.ReplaceAll(username, "\r", "")
+
+		// Validate username (no spaces allowed)
+		if strings.Contains(username, " ") {
+			http.Error(w, "Username cannot contain spaces", http.StatusBadRequest)
+			return
+		}
+
+		// Optional: Add length validation
+		if len(username) < 3 || len(username) > 20 {
+			http.Error(w, "Username must be between 3 and 20 characters", http.StatusBadRequest)
+			return
+		}
 	}
 
-	// Parse privacy setting
+	log.Printf("🔍 Form values received:")
+	log.Printf("firstName: %s", r.FormValue("firstName"))
+	log.Printf("lastName: %s", r.FormValue("lastName"))
+	log.Printf("username: %s", r.FormValue("username"))
+	// log.Printf("about: %s", r.FormValue("about"))
+	log.Printf("isPrivate: %s", r.FormValue("isPrivate"))
+
 	isPrivate := false
 	if isPrivateStr == "true" || isPrivateStr == "1" {
 		isPrivate = true
 	}
 
-	// Handle avatar upload
-	avatarPath := ""
-	file, header, err := r.FormFile("avatar")
-	if err == nil {
-		defer file.Close()
+	_, avatarHeader, avatarErr := r.FormFile("avatar")
+	if avatarErr == nil {
+		log.Printf("✅ Avatar file received: %s", avatarHeader.Filename)
+	}
 
-		// Validate file type
-		if !isValidImageType(header.Filename) {
-			http.Error(w, "Invalid image type", http.StatusBadRequest)
+	_, coverHeader, coverErr := r.FormFile("cover")
+	if coverErr == nil {
+		log.Printf("✅ Cover file received: %s", coverHeader.Filename)
+	}
+
+	// Handle AVATAR upload
+	avatarPath := ""
+	avatarFile, avatarHeader, avatarErr := r.FormFile("avatar")
+	if avatarErr == nil {
+		defer avatarFile.Close()
+
+		if !isValidImageType(avatarHeader.Filename) {
+			http.Error(w, "Invalid avatar image type", http.StatusBadRequest)
 			return
 		}
 
-		// Create uploads directory
 		uploadDir := "uploads/avatars"
 		if err := os.MkdirAll(uploadDir, 0755); err != nil {
-			log.Printf("Error creating upload directory: %v", err)
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 
-		// Generate unique filename
-		ext := filepath.Ext(header.Filename)
+		ext := filepath.Ext(avatarHeader.Filename)
 		filename := fmt.Sprintf("avatar_%d_%d%s", userID, time.Now().Unix(), ext)
 		avatarPath = filepath.Join(uploadDir, filename)
 
-		// Save file
 		dst, err := os.Create(avatarPath)
 		if err != nil {
-			log.Printf("Error creating avatar file: %v", err)
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 		defer dst.Close()
 
-		if _, err := io.Copy(dst, file); err != nil {
-			log.Printf("Error saving avatar: %v", err)
+		if _, err := io.Copy(dst, avatarFile); err != nil {
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 	}
 
-	// Update profile in database
-	err = updateUserProfile(userID, firstName, lastName, nickname, about, avatarPath, isPrivate)
+	// Handle COVER upload
+	coverPath := ""
+	coverFile, coverHeader, coverErr := r.FormFile("cover")
+	if coverErr == nil {
+		defer coverFile.Close()
+
+		if !isValidImageType(coverHeader.Filename) {
+			http.Error(w, "Invalid cover image type", http.StatusBadRequest)
+			return
+		}
+
+		uploadDir := "uploads/covers"
+		if err := os.MkdirAll(uploadDir, 0755); err != nil {
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
+		ext := filepath.Ext(coverHeader.Filename)
+		filename := fmt.Sprintf("cover_%d_%d%s", userID, time.Now().Unix(), ext)
+		coverPath = filepath.Join(uploadDir, filename)
+
+		dst, err := os.Create(coverPath)
+		if err != nil {
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+		defer dst.Close()
+
+		if _, err := io.Copy(dst, coverFile); err != nil {
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	// Update profile with both avatar and cover paths
+	err = updateUserProfile(userID, firstName, lastName, username, about, avatarPath, coverPath, isPrivate)
 	if err != nil {
 		log.Printf("Error updating profile: %v", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	// Return success response
+	updatedProfile, err := getUserProfile(userID)
+	if err != nil {
+		log.Printf("Warning: profile updated but fetch failed: %v", err)
+	}
+
 	response := map[string]interface{}{
 		"message": "Profile updated successfully",
 		"status":  "success",
 	}
-
-	json.NewEncoder(w).Encode(response)
-}
-
-// GetFollowersHandler handles GET /profile/followers
-func GetFollowersHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	// Get profile ID from URL
-	vars := mux.Vars(r)
-	profileIDStr := vars["id"]
-	profileID, err := strconv.Atoi(profileIDStr)
-	if err != nil {
-		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
-		return
-	}
-
-	// Get current user ID from session
-	currentUserID := r.Context().Value(UserIDKey).(int)
-
-	// Check if current user can view followers list
-	canView := canViewFollowersList(currentUserID, profileID)
-	if !canView {
-		http.Error(w, "Access denied", http.StatusForbidden)
-		return
-	}
-
-	// Get followers from database
-	followers, err := getFollowersList(profileID)
-	if err != nil {
-		log.Printf("Error getting followers: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"followers": followers,
-		"count":     len(followers),
-	})
-}
-
-// GetFollowingHandler handles GET /profile/following
-func GetFollowingHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	// Get profile ID from URL
-	vars := mux.Vars(r)
-	profileIDStr := vars["id"]
-	profileID, err := strconv.Atoi(profileIDStr)
-	if err != nil {
-		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
-		return
-	}
-
-	// Get current user ID from session
-	currentUserID := r.Context().Value(UserIDKey).(int)
-
-	// Check if current user can view following list
-	canView := canViewFollowingList(currentUserID, profileID)
-	if !canView {
-		http.Error(w, "Access denied", http.StatusForbidden)
-		return
-	}
-
-	// Get following list from database
-	following, err := getFollowingList(profileID)
-	if err != nil {
-		log.Printf("Error getting following list: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"following": following,
-		"count":     len(following),
-	})
-}
-
-// TogglePrivacyHandler handles POST /profile/privacy
-func TogglePrivacyHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	// Get current user ID from session
-	userID := r.Context().Value(UserIDKey).(int)
-
-	// Parse JSON body
-	var requestBody struct {
-		IsPrivate bool `json:"isPrivate"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&requestBody); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
-
-	// Update privacy setting in database
-	err := updatePrivacySetting(userID, requestBody.IsPrivate)
-	if err != nil {
-		log.Printf("Error updating privacy setting: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
-
-	response := map[string]interface{}{
-		"message":   "Privacy setting updated successfully",
-		"isPrivate": requestBody.IsPrivate,
-		"status":    "success",
+	if updatedProfile != nil {
+		response["pfp"] = updatedProfile.Pfp
+		response["cover"] = updatedProfile.Cover
+		response["firstName"] = updatedProfile.FirstName
+		response["lastName"] = updatedProfile.LastName
+		response["username"] = updatedProfile.Username
+		response["about"] = updatedProfile.About
+		response["isPrivate"] = updatedProfile.IsPrivate
 	}
 
 	json.NewEncoder(w).Encode(response)
@@ -364,19 +359,54 @@ func TogglePrivacyHandler(w http.ResponseWriter, r *http.Request) {
 func getUserProfile(userID int) (*models.User, error) {
 	db := sqlite.DB
 
-	query := `
-        SELECT id, email, firstName, lastName, dob, profile_picture, username, about, is_private, created_at
-        FROM users WHERE id = ?`
-
+	query := `SELECT id, email, firstName, lastName, dob, profile_picture, cover, username, about, is_private, created_at FROM users WHERE id = ?`
 	var user models.User
+	var pfp, cover sql.NullString
+	var firstName, lastName, username, about sql.NullString
+	var createdAt sql.NullTime
+
+	// log.Printf("🔍 Executing query for user ID: %d\n", userID)
+
 	err := db.QueryRow(query, userID).Scan(
-		&user.ID, &user.Email, &user.FirstName, &user.LastName,
-		&user.Dob, &user.Pfp, &user.Username, &user.About,
-		&user.IsPrivate, &user.CreatedAt,
+		&user.ID, &user.Email, &firstName, &lastName,
+		&user.Dob, &pfp, &cover, &username, &about,
+		&user.IsPrivate, &createdAt,
 	)
 
-	return &user, err
+	if err != nil {
+		log.Printf("❌ Database error: %v", err)
+		return nil, err
+	}
+
+	// Handle nullable string fields
+	if firstName.Valid {
+		user.FirstName = firstName.String
+	}
+	if lastName.Valid {
+		user.LastName = lastName.String
+	}
+	if username.Valid {
+		user.Username = username.String
+	}
+	if about.Valid {
+		user.About = about.String
+	}
+	if pfp.Valid {
+		user.Pfp = pfp.String
+	}
+	if cover.Valid {
+		user.Cover = cover.String
+	}
+	if createdAt.Valid {
+		user.CreatedAt = createdAt.Time.Format("2006-01-02T15:04:05Z")
+	} else {
+		user.CreatedAt = ""
+	}
+
+	log.Printf("✅ User profile retrieved successfully: %+v\n", user)
+	return &user, nil
 }
+
 
 func checkProfileAccess(currentUserID, profileID int) (canView bool, isFollowing bool) {
 	// If it's the user's own profile, they can always view it
@@ -398,24 +428,35 @@ func checkProfileAccess(currentUserID, profileID int) (canView bool, isFollowing
 	return isFollowing, isFollowing
 }
 
-func updateUserProfile(userID int, firstName, lastName, nickname, about, avatarPath string, isPrivate bool) error {
-	db := sqlite.DB
+func isValidImageType(filename string) bool {
+	ext := strings.ToLower(filepath.Ext(filename))
+	validExts := []string{".jpg", ".jpeg", ".png", ".gif"}
+	for _, validExt := range validExts {
+		if ext == validExt {
+			return true
+		}
+	}
+	return false
+}
 
+func updateUserProfile(userID int, firstName, lastName, username, about, avatarPath, coverPath string, isPrivate bool) error {
+	db := sqlite.DB
 	var query string
 	var args []interface{}
 
-	if avatarPath != "" {
-		query = `
-            UPDATE users 
-            SET firstName = ?, lastName = ?, username = ?, about = ?, profile_picture = ?, is_private = ?
-            WHERE id = ?`
-		args = []interface{}{firstName, lastName, nickname, about, avatarPath, isPrivate, userID}
+	// Build query based on what needs to be updated
+	if avatarPath != "" && coverPath != "" {
+		query = `UPDATE users SET firstName = ?, lastName = ?, username = ?, about = ?, profile_picture = ?, cover = ?, is_private = ? WHERE id = ?`
+		args = []interface{}{firstName, lastName, username, about, avatarPath, coverPath, isPrivate, userID}
+	} else if avatarPath != "" {
+		query = `UPDATE users SET firstName = ?, lastName = ?, username = ?, about = ?, profile_picture = ?, is_private = ? WHERE id = ?`
+		args = []interface{}{firstName, lastName, username, about, avatarPath, isPrivate, userID}
+	} else if coverPath != "" {
+		query = `UPDATE users SET firstName = ?, lastName = ?, username = ?, about = ?, cover = ?, is_private = ? WHERE id = ?`
+		args = []interface{}{firstName, lastName, username, about, coverPath, isPrivate, userID}
 	} else {
-		query = `
-            UPDATE users 
-            SET firstName = ?, lastName = ?, username = ?, about = ?, is_private = ?
-            WHERE id = ?`
-		args = []interface{}{firstName, lastName, nickname, about, isPrivate, userID}
+		query = `UPDATE users SET firstName = ?, lastName = ?, username = ?, about = ?, is_private = ? WHERE id = ?`
+		args = []interface{}{firstName, lastName, username, about, isPrivate, userID}
 	}
 
 	_, err := db.Exec(query, args...)
@@ -438,44 +479,6 @@ func canViewFollowingList(currentUserID, profileID int) bool {
 	return canViewFollowersList(currentUserID, profileID)
 }
 
-func getFollowersList(userID int) ([]map[string]interface{}, error) {
-	db := sqlite.DB
-
-	query := `
-        SELECT u.id, u.firstName, u.lastName, u.profile_picture, u.username
-        FROM users u
-        JOIN followers f ON u.id = f.follower_id
-        WHERE f.following_id = ? AND f.status = 'accepted'
-        ORDER BY u.firstName, u.lastName`
-
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var followers []map[string]interface{}
-	for rows.Next() {
-		var id int
-		var firstName, lastName, avatar, username sql.NullString
-
-		err := rows.Scan(&id, &firstName, &lastName, &avatar, &username)
-		if err != nil {
-			return nil, err
-		}
-
-		follower := map[string]interface{}{
-			"id":        id,
-			"firstName": firstName.String,
-			"lastName":  lastName.String,
-			"avatar":    avatar.String,
-			"username":  username.String,
-		}
-		followers = append(followers, follower)
-	}
-
-	return followers, nil
-}
 
 func getFollowingList(userID int) ([]map[string]interface{}, error) {
 	db := sqlite.DB
@@ -515,6 +518,45 @@ func getFollowingList(userID int) ([]map[string]interface{}, error) {
 
 	return following, nil
 }
+func getFollowersList(userID int) ([]map[string]interface{}, error) {
+	db := sqlite.DB
+
+	query := `
+        SELECT u.id, u.firstName, u.lastName, u.profile_picture, u.username
+        FROM users u
+        JOIN followers f ON u.id = f.follower_id
+        WHERE f.following_id = ? AND f.status = 'accepted'
+        ORDER BY u.firstName, u.lastName`
+
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var followers []map[string]interface{}
+	for rows.Next() {
+		var id int
+		var firstName, lastName, avatar, username sql.NullString
+
+		err := rows.Scan(&id, &firstName, &lastName, &avatar, &username)
+		if err != nil {
+			return nil, err
+		}
+
+		follower := map[string]interface{}{
+			"id":        id,
+			"firstName": firstName.String,
+			"lastName":  lastName.String,
+			"avatar":    avatar.String,
+			"username":  username.String,
+		}
+		followers = append(followers, follower)
+	}
+
+	return followers, nil
+}
+
 
 func getPostsCount(userID int) (int, error) {
 	db := sqlite.DB
@@ -558,18 +600,6 @@ func updatePrivacySetting(userID int, isPrivate bool) error {
 	query := `UPDATE users SET isPrivate = ? WHERE id = ?`
 	_, err := db.Exec(query, isPrivate, userID)
 	return err
-}
-
-func isValidImageType(filename string) bool {
-	ext := strings.ToLower(filepath.Ext(filename))
-	validExts := []string{".jpg", ".jpeg", ".png", ".gif"}
-
-	for _, validExt := range validExts {
-		if ext == validExt {
-			return true
-		}
-	}
-	return false
 }
 
 // ListProfilesHandler returns all users as Profiles except the current user

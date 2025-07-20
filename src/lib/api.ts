@@ -65,6 +65,7 @@ export type ProfileData = {
     posts: Post[];
     isFollowing?: boolean; // Optional, if not always present
     hasRequestedFollow?: boolean; // Optional, if not always present
+      cover: string;
 };
 
 export type FollowRequest = {
@@ -76,6 +77,7 @@ export type FollowRequest = {
 }
 
 export interface NotificationEvent {
+    id?: number;
   type: "follow_request" | "new_follower" | "unfollow";
   message: string;
   fromUser: string;

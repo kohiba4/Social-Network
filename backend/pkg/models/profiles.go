@@ -18,6 +18,7 @@ type ProfileResponse struct {
 	LastName    string `json:"lastName"`
 	DateOfBirth string `json:"dateOfBirth,omitempty"` // Only show to profile owner
 	Pfp         string `json:"pfp"`
+	Cover	   string `json:"cover"` // Optional cover image
 	Username    string `json:"username"`
 	About       string `json:"about"`
 	IsPrivate   bool   `json:"isPrivate"`
@@ -40,3 +41,16 @@ type FollowRequest struct {
 	FollowersCount       int    `json:"followers"`
 }
 
+// type AcceptFollowRequest struct {
+// 	FollowerID int    `json:"followerId"`
+// 	TargetID   int    `json:"targetId"`
+// 	IsFollowing bool  `json:"isFollowing,omitempty"`
+// 	FollowersCount       int    `json:"followers"`
+// }
+
+// type RejectFollowRequest struct {
+// 	FollowerID int    `json:"followerId"`
+// 	TargetID   int    `json:"targetId"`
+// 	IsFollowing bool  `json:"isFollowing,omitempty"`
+// 	FollowersCount       int    `json:"followers"`
+// }

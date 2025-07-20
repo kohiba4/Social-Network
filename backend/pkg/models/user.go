@@ -15,6 +15,7 @@ type User struct {
 	Email        string `json:"email"`
 	About        string `json:"about"`
 	Pfp          string `json:"pfp"`
+	Cover        string `json:"cover"`
 	PasswordHash string `json:"-"`
 	CreatedAt    string `json:"created_at"`
 	IsPrivate    bool   `json:"is_private"`
@@ -53,7 +54,7 @@ func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 		return nil, err
 	}
 
-	fmt.Printf("✅ Found user: ID=%d, Email=%s, Username=%s\n", user.ID, user.Email, user.Username)
+	// fmt.Printf("✅ Found user: ID=%d, Email=%s, Username=%s\n", user.ID, user.Email, user.Username)
 	return user, nil
 }
 
@@ -101,6 +102,6 @@ func GetUserByID(db *sql.DB, userID int) (*User, error) {
 		return nil, err
 	}
 
-	fmt.Printf("✅ Found user: ID=%d, Email=%s, Username=%s\n", user.ID, user.Email, user.Username)
+	// fmt.Printf("✅ Found user: ID=%d, Email=%s, Username=%s\n", user.ID, user.Email, user.Username)
 	return user, nil
 }

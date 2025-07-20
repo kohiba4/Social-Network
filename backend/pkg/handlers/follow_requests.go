@@ -54,7 +54,9 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// to get the username of follower and privacy status
-		getProfile, err := GetProfileByID(sqlite.DB, followerID)
+		// getProfile, err := GetProfileByID(sqlite.DB, followerID)
+				getProfile, err := GetProfileByID(sqlite.DB, targetID)
+
 		if err != nil {
 			log.Printf("Error getting username for user %d: %v", followerID, err)
 			http.Error(w, "Failed to get username", http.StatusInternalServerError)
@@ -64,16 +66,16 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		isPrivate := getProfile.IsPrivate
 
 	if isFollowing || hasRequested {
- // Unfollow and remove notification
-    if err := UnfollowUser(sqlite.DB, followerID, targetID); err != nil {
-        log.Printf("Error unfollowing: %v", err)
-        http.Error(w, "Failed to unfollow", http.StatusInternalServerError)
-        return
-    }
-    if err := DeleteFollowNotification(followerID, targetID); err != nil {
-        log.Printf("Error deleting notification: %v", err)
-    }
-    log.Printf("User %d unfollowed user %d", followerID, targetID)
+ 		// Unfollow and remove notification
+    	if err := UnfollowUser(sqlite.DB, followerID, targetID); err != nil {
+    	    log.Printf("Error unfollowing: %v", err)
+    	    http.Error(w, "Failed to unfollow", http.StatusInternalServerError)
+    	    return
+    	}
+    	if err := DeleteFollowNotification(followerID, targetID); err != nil {
+    	    log.Printf("Error deleting notification: %v", err)
+    	}
+    	log.Printf("User %d unfollowed user %d", followerID, targetID)
 	} else {
 		// Follow
 		err = FollowUser(sqlite.DB, followerID, targetID)
@@ -97,9 +99,9 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 
 		
 
-	if err == nil {
 		// Send notification based on the action
 		var notificationType string
+		var notificationMessage string
 
 		if isFollowing || hasRequested {
 			// Delete the previous follow notification instead of creating an unfollow notification
@@ -107,26 +109,32 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 				log.Printf("Error deleting follow notification: %v", err)
 			}
 		} else {
-			if isPrivate {
+						if isPrivate {
+				log.Printf("The user %d is private, sending follow request notification", targetID)
 				notificationType = "follow_request"
+				notificationMessage = "has requested to follow you"  // Custom message for follow_request
 			} else {
+				log.Printf("The user %d is public, sending new follower notification", targetID)
 				notificationType = "new_follower"
+				notificationMessage = "started following you"
 			}
-
+		
 			notification := models.NotificationEvent{
+				ID: 0,
 				Type:      notificationType,
-				Message:   "started following you",
+				Message:   notificationMessage,
 				From:      followerID,
 				FromUser:  username,
 				ToUser:    targetID,
 				Timestamp: time.Now().Format(time.RFC3339),
 			}
 			log.Printf("Attempting to send notification: %+v", notification)
-
+		
 			go SendNotification(targetID, notification)
 			log.Printf("Notification dispatched for user %d", targetID)
+
 		}
-	}
+
 }
 
 func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest, error) {
@@ -242,3 +250,139 @@ func GetProfileByID(db *sql.DB, userID int) (*models.ProfileResponse, error) {
 
 	return &profile, nil
 }
+
+func AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
+    vars := mux.Vars(r)
+    notificationIdStr := vars["notificationId"]
+
+    notificationId, err := strconv.Atoi(notificationIdStr)
+    if err != nil {
+        http.Error(w, "Invalid notification ID", http.StatusBadRequest)
+        return
+    }
+
+    // Fetch user_id (acceptor) and reference_id (follower) from notifications table
+    var userID, referenceID int
+    var username string // to send in notification
+
+    query := `SELECT user_id, reference_id FROM notifications WHERE id = ?`
+    err = sqlite.DB.QueryRow(query, notificationId).Scan(&userID, &referenceID)
+    if err != nil {
+        http.Error(w, "Notification not found", http.StatusNotFound)
+        return
+    }
+
+    // fetch usernames for notifications
+    username, err = GetUsernameByID(sqlite.DB, userID)
+    if err != nil {
+        username = "Someone" // fallback name
+    }
+    followerUsername, err := GetUsernameByID(sqlite.DB, referenceID)
+    if err != nil {
+        followerUsername = "Someone"
+    }
+
+    // Delete the notification
+    _, err = sqlite.DB.Exec(`DELETE FROM notifications WHERE id = ?`, notificationId)
+    if err != nil {
+        http.Error(w, "Failed to delete notification", http.StatusInternalServerError)
+        return
+    }
+
+    // Update followers table to accepted
+    err = AcceptFollowRequest(sqlite.DB, referenceID, userID)
+    if err != nil {
+        http.Error(w, "Failed to accept follow request", http.StatusInternalServerError)
+        return
+    }
+
+    // Return updated profile or confirmation
+    profile, err := GetUserProfile(sqlite.DB, userID, referenceID)
+    if err != nil {
+        log.Printf("Error getting updated profile for user %d: %v", userID, err)
+        http.Error(w, "Failed to get updated profile", http.StatusInternalServerError)
+        return
+    }
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(profile)
+
+    // Send notification to follower (referenceID)
+    go func() {
+        notif := models.NotificationEvent{
+            Type:      "accepted_follow_request",
+            Message:   "has accepted your follow request",
+            From:      userID,
+            FromUser:  username,
+            ToUser:    referenceID,
+            Timestamp: time.Now().Format(time.RFC3339),
+        }
+        SendNotification(referenceID, notif)
+        log.Printf("Accepted follow notification sent to user %d", referenceID)
+    }()
+
+    // Send notification to acceptor (userID)
+    go func() {
+        notif := models.NotificationEvent{
+            Type:      "new_follower",
+            Message:   "has started following you",
+            From:      referenceID,
+            FromUser:  followerUsername,
+            ToUser:    userID,
+            Timestamp: time.Now().Format(time.RFC3339),
+        }
+        SendNotification(userID, notif)
+        log.Printf("New follower notification sent to user %d", userID)
+    }()
+}
+
+func RejectFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
+	 vars := mux.Vars(r)
+    notificationIdStr := vars["notificationId"]
+
+    notificationId, err := strconv.Atoi(notificationIdStr)
+    if err != nil {
+        http.Error(w, "Invalid notification ID", http.StatusBadRequest)
+        return
+    }
+	// Reject the follow request
+	err = RejectFollowRequest(sqlite.DB, notificationId)
+	if err != nil {
+		http.Error(w, "Failed to reject follow request", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func AcceptFollowRequest(db *sql.DB, followerID int, targetID int) error {
+    query := `UPDATE followers SET status = 'accepted' WHERE follower_id = ? AND following_id = ? AND status = 'requested'`
+    _, err := db.Exec(query, followerID, targetID)
+    return err
+}
+
+
+func RejectFollowRequest(db *sql.DB, notificationId int) error {
+    // Get user_id and reference_id from notifications table
+    var userID, referenceID int
+    query := `SELECT user_id, reference_id FROM notifications WHERE id = ?`
+    err := db.QueryRow(query, notificationId).Scan(&userID, &referenceID)
+    if err != nil {
+        return err
+    }
+
+    // Delete the notification
+    _, err = db.Exec(`DELETE FROM notifications WHERE id = ?`, notificationId)
+    if err != nil {
+        return err
+    }
+
+    // Delete the follow request row where follower_id = referenceID and following_id = userID and status = 'requested'
+    delQuery := `DELETE FROM followers WHERE follower_id = ? AND following_id = ? AND status = 'requested'`
+    _, err = db.Exec(delQuery, referenceID, userID)
+    if err != nil {
+        return err
+    }
+
+    return nil
+}
+

@@ -6,6 +6,7 @@ import { NotificationProvider } from "@/components/NotificationContext";
 import { ReactNode } from "react";
 import { Session } from "next-auth";
 
+
 interface Props {
   children: ReactNode;
   session: Session | null;
@@ -13,8 +14,8 @@ interface Props {
 
 export default function RootLayout({ children, session }: Props) {
   return (
-    <html>
-      <body>
+    <html lang="en" suppressHydrationWarning={true}>
+      <body suppressHydrationWarning={true}>
         <SessionProvider session={session}>
           <NotificationProvider>
             <div className="flex h-screen flex-col md:flex-row md:overflow-hidden">

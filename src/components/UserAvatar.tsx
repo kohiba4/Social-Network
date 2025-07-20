@@ -23,7 +23,7 @@ export default function UserAvatar({
   const imageSize = `${size}px`;
 
   return (
-    <div className="relative" style={{ width: imageSize, height: imageSize }}>
+    <>
       {userImage ? (
         <Image
           src={`http://localhost:8080/${userImage}`}
@@ -53,6 +53,6 @@ export default function UserAvatar({
       >
         {getInitials(userName) || <UserCircleIcon style={{ width: `${size * 0.6}px`, height: `${size * 0.6}px` }} />}
       </div>
-    </div>
+    </>
   );
 }
