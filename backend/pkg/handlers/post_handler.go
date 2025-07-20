@@ -83,8 +83,35 @@ func LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//check if the post is already liked by the user
+	// Start a transaction
+	tx, err := sqlite.DB.Begin()
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "Failed to start transaction: "+err.Error())
+		log.Printf("Error starting transaction: %v", err)
+		return
+	}
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
+
+	// Check if post exists
+	var postExists bool
+	err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM posts WHERE id = ?)", postID).Scan(&postExists)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "Failed to check post existence: "+err.Error())
+		log.Printf("Error checking post existence: %v", err)
+		return
+	}
+	if !postExists {
+		writeJSONError(w, http.StatusNotFound, "Post not found")
+		return
+	}
+
+	// Check for existing like
 	var existingLike models.PostLike
-	err := sqlite.DB.QueryRow("SELECT id, post_id, user_id, is_like FROM likes_dislikes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(
+	err = tx.QueryRow("SELECT id, post_id, user_id, is_like FROM likes_dislikes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(
 		&existingLike.ID,
 		&existingLike.PostID,
 		&existingLike.UserID,
@@ -97,23 +124,30 @@ func LikePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if existingLike.ID > 0 {
-		//if the like exists toggle the like status
+		// If the like exists, toggle the like status
 		like.IsLike = !existingLike.IsLike
-		_, err = sqlite.DB.Exec("UPDATE likes_dislikes SET is_like = ? WHERE id = ?", like.IsLike, existingLike.ID)
+		_, err = tx.Exec("UPDATE likes_dislikes SET is_like = ? WHERE id = ?", like.IsLike, existingLike.ID)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "Failed to update like: "+err.Error())
 			log.Printf("Error updating like: %v", err)
 			return
 		}
 	} else {
-		//if the like does not exist create a new like
+		// If the like does not exist, create a new like
 		like.IsLike = true
-		_, err = sqlite.DB.Exec("INSERT INTO likes_dislikes (post_id, user_id, is_like) VALUES (?, ?, ?)", like.PostID, like.UserID, like.IsLike)
+		_, err = tx.Exec("INSERT INTO likes_dislikes (post_id, user_id, is_like) VALUES (?, ?, ?)", like.PostID, like.UserID, like.IsLike)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "Failed to create like: "+err.Error())
 			log.Printf("Error creating like: %v", err)
 			return
 		}
+	}
+
+	// Commit the transaction
+	if err = tx.Commit(); err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "Failed to commit transaction: "+err.Error())
+		log.Printf("Error committing transaction: %v", err)
+		return
 	}
 
 	// Send success response
@@ -164,11 +198,30 @@ func GetPostLikesHandler() ([]models.PostLikeCount, error) {
 
 	var likesCounts []models.PostLikeCount
 	for rows.Next() {
-		var likeCount models.PostLikeCount
-		if err := rows.Scan(&likeCount.PostID, &likeCount.Count); err != nil {
+		var postID sql.NullInt64
+		var count int
+
+		if err := rows.Scan(&postID, &count); err != nil {
 			return nil, err
 		}
-		likesCounts = append(likesCounts, likeCount)
+
+		// Skip rows where post_id is NULL
+		if !postID.Valid {
+			continue
+		}
+
+		var likesCounts []models.PostLikeCount
+		for rows.Next() {
+			var likeCount models.PostLikeCount
+			if err := rows.Scan(&likeCount.PostID, &likeCount.Count); err != nil {
+				return nil, err
+			}
+			likesCounts = append(likesCounts, likeCount)
+		}
+
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
 	}
 
 	return likesCounts, nil

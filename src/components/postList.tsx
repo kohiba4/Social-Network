@@ -14,7 +14,7 @@ type PostListProps = {
     groupId?: string;
 };
 
-export default function PostList({ posts, isLoading, error, likesMap, isGroupPost, groupId }: PostListProps) {
+export default function PostList({ posts, isLoading, error, likes, isGroupPost, groupId }: PostListProps) {
     if (isLoading) {
         return (   
             <div className="space-y-4 w-200 self-center mx-auto">
@@ -90,7 +90,7 @@ export default function PostList({ posts, isLoading, error, likesMap, isGroupPos
                             <Post
                                 key={post.id}
                                 {...(post as GroupPost)}
-                                likes={likesMap?.[post.id] ?? 0}
+                                // likes={likesMap?.[post.id] ?? 0}
                                 isGroupPost={true}
                                 groupId={Number(groupId)}
                             />
@@ -101,7 +101,7 @@ export default function PostList({ posts, isLoading, error, likesMap, isGroupPos
                             key={post.id}
                             {...(post as PostType)}
                             privacy={(post as PostType).privacy}
-                            likes={likesMap?.[post.id] ?? 0}
+                            // likes={likesMap?.[post.id] ?? 0}
                             isGroupPost={false}
                         />
                     );

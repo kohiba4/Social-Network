@@ -9,7 +9,7 @@ import { useSession } from "next-auth/react";
 
 export default function Page() {
     const [posts, setPosts] = useState<Post[]>([]);
-    const [likesMap, setLikesMap] = useState<Record<number, number>>({});
+    // const [likesMap, setLikesMap] = useState<Record<number, number>>({});
     const [isLoading, setIsLoading] = useState(true);
     const [postError, setPostError] = useState('');
     // const [error, setError] = useState('');
@@ -27,23 +27,24 @@ export default function Page() {
         setIsLoading(true);
         setPostError('');
 
-        const [fetchedPosts, postLikes] = await Promise.all([
+        const [fetchedPosts] = await Promise.all([
             fetchUserPosts(userId!),
-            fetchPostLikes()
+            // fetchPostLikes()
         ]);
+        console.log("Fetched posts in loadPosts:", fetchedPosts);
 
         setPosts(fetchedPosts);
 
         //in case of null likes
-        const safeLikes = Array.isArray(postLikes) ? postLikes : [];
+        // const safeLikes = Array.isArray(postLikes) ? postLikes : [];
 
-        //convert array of likes to a map of postId -> count
-        const newLikesMap = safeLikes.reduce((acc, curr) => {
-            acc[curr.postId] = curr.count;
-            return acc;
-        }, {} as Record<number, number>);
+        // //convert array of likes to a map of postId -> count
+        // const newLikesMap = safeLikes.reduce((acc, curr) => {
+        //     acc[curr.postId] = curr.count;
+        //     return acc;
+        // }, {} as Record<number, number>);
 
-        setLikesMap(newLikesMap);
+        // setLikesMap(newLikesMap);
     } catch (err: unknown) {
         setPostError(err instanceof Error ? err.message : 'Failed to load posts');
     } finally {
@@ -72,7 +73,7 @@ export default function Page() {
                     posts={posts}
                     isLoading={isLoading}
                     error={postError}
-                    likesMap={likesMap}
+                    
                 />
             </div>
             <ScrollToTopButton targetRef={scrollRef} />

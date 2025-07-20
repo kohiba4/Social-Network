@@ -66,6 +66,7 @@ export async function fetchUserPosts(userId: string): Promise<Post[]> {
         if (response.status !== 200) {
             throw new Error(`Error fetching posts: ${response.statusText}`);
         }
+        console.log("Fetched posts:", response.data);
         return response.data;
     } catch (error) {
         console.error('Error fetching posts:', error);
@@ -144,11 +145,11 @@ export async function createGroupPostComment(formData: FormData, postId: number)
     }
 }
 
-export async function likeGroupPost(postId: number, userId: string): Promise<{ liked: boolean }> {
+export async function likeGroupPost(postId: number, groupId: number, userId: string): Promise<{ liked: boolean }> {
     console.log('Liking group post:', { postId, userId });
     try {
         const response = await axios.post<LikeResponse>(
-            `http://localhost:8080/api/groups/posts/${postId}/${userId}/like`,
+            `http://localhost:8080/api/posts/${postId}/${groupId}/${userId}/like`,
             null //no body
         );
 

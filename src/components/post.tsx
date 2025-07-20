@@ -21,7 +21,7 @@ interface PostPropsBase {
     username: string;
     profileImage?: string;
   };
-  likes: number; // Override the likes from PostType
+  likes: number;
   isGroupPost?: boolean;
 }
 
@@ -41,8 +41,15 @@ interface GroupPostProps extends PostPropsBase {
 
 type PostProps = RegularPostProps | GroupPostProps;
 
-export default function Post({ id, content, image, gif, privacy, likes: initialLikes, created_at, user, isGroupPost, groupId }: PostProps) {
-  const [likeCount, setLikeCount] = useState(initialLikes || 0)
+interface GroupPostResponse {
+  id: number;
+  likes: number;
+}
+
+export default function Post({ id, content, image, gif, privacy, likes, created_at, user, isGroupPost, groupId }: PostProps) {
+  const [likeCount, setLikeCount] = useState(likes)
+  const [currentLikeState, setCurrentLikeState] = useState(false)
+  const [isAnimating, setIsAnimating] = useState(false)
   const [showCommentInput, setShowCommentInput] = useState(false)
   const [commentText, setCommentText] = useState("")
   const [showMediaInput, setShowMediaInput] = useState(false)
@@ -51,37 +58,59 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
   const [isLoadingComments, setIsLoadingComments] = useState(false)
   const [error, setError] = useState("")
   const [isLiking, setIsLiking] = useState(false)
-  const [justLiked, setJustLiked] = useState(false)
 
+  // Keep local like count in sync with props
   useEffect(() => {
-    setLikeCount(initialLikes || 0)
-  }, [initialLikes])
+    setLikeCount(likes)
+  }, [likes])
 
-  console.log("PostProps:", {
-    id,
-    content,
-    image,
-    gif,
-    privacy,
-    created_at,
-    user,
-  })
+  // Handle animation when like state changes
+  useEffect(() => {
+    if (currentLikeState) {
+      setIsAnimating(true)
+      const timer = setTimeout(() => setIsAnimating(false), 600)
+      return () => clearTimeout(timer)
+    }
+  }, [currentLikeState])
 
   const { data: session } = useSession()
-  const userId = session?.user?.id ?? '' //nullish coalescing
+  const userId = session?.user?.id ?? ''
+
+  const handleLike = async () => {
+    if (isLiking) return
+    setIsLiking(true)
+
+    try {
+      const result = isGroupPost 
+        ? await likeGroupPost(id, Number(groupId), userId)
+        : await likePost(id, userId)
+      
+      setCurrentLikeState(result.liked)
+
+      if (isGroupPost) {
+        // Fetch updated group post data
+        const response = await fetch(`http://localhost:8080/api/groups/${groupId}/postsFetch`)
+        if (response.ok) {
+          const posts = await response.json() as GroupPostResponse[]
+          const updatedPost = posts.find(p => p.id === id)
+          if (updatedPost) {
+            setLikeCount(updatedPost.likes)
+          }
+        }
+      } else {
+        // Handle regular post like count
+        setLikeCount(prev => result.liked ? prev + 1 : prev - 1)
+      }
+    } catch (error) {
+      console.error("Error liking post:", error)
+    } finally {
+      setIsLiking(false)
+    }
+  }
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    //add error and validation
 
-    console.log("Submitting comment:", commentText, "with media:", media, "id:", id, "userId:", userId)
-    const formData = new FormData()
-    formData.append("userId", userId)
-    formData.append("postId", id.toString())
-    formData.append("text", commentText)
-    if (media) {
-      formData.append("media", media)
-    }
     if (!userId) {
       setError("You have to login to submit a comment")
       return
@@ -89,6 +118,14 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     if (!commentText.trim()) {
       setError("Cannot submit an empty comment")
       return
+    }
+
+    const formData = new FormData()
+    formData.append("userId", userId)
+    formData.append("postId", id.toString())
+    formData.append("text", commentText)
+    if (media) {
+      formData.append("media", media)
     }
 
     try {
@@ -102,11 +139,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
       setError("")
       setMedia(null)
       setShowMediaInput(false)
-
-      // Refresh comments after successful submission
       await handleFetchComments()
-
-      console.log("Comment submitted successfully")
     } catch (error) {
       console.error("Error submitting comment:", error instanceof Error ? error.message : String(error))
     }
@@ -116,7 +149,6 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     setIsLoadingComments(true)
     try {
       const response = await fetchComments(id)
-      console.log("comment respone", response)
       setComments(response)
     } catch (error) {
       console.error("Error fetching comments:", error instanceof Error ? error.message : String(error))
@@ -125,15 +157,11 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
     }
   }, [id])
 
-  // Fetch comments when the comment section is expanded
   useEffect(() => {
     if (showCommentInput) {
       handleFetchComments()
     }
   }, [showCommentInput, handleFetchComments])
-
-  console.log("post image url ", image)
-  // console.log("user pfp", user.profileImage)
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4 transition-all duration-300 hover:shadow-lg">
@@ -142,15 +170,11 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
         <div className="h-10 w-10 rounded-full overflow-hidden mr-3 transition-transform duration-200 hover:scale-105">
           {user.profileImage ? (
             <Image
-              // hardcoded image, needs fixing
-              // src="http://localhost:8080/images/1.gif"
               src={"http://localhost:8080" + user.profileImage}
               alt={`${user.username}'s profile`}
               width={40}
               height={40}
-              style={{
-                objectFit: "cover", // cover, contain, none
-              }}
+              style={{ objectFit: "cover" }}
               className="object-cover"
             />
           ) : (
@@ -162,7 +186,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
         <div>
           <h3 className="font-semibold text-gray-900 dark:text-white">{user.username}</h3>
           <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
-            <span>{formatDistanceToNow(new Date(created_at), { addSuffix: true })} </span>
+            <span>{formatDistanceToNow(new Date(created_at), { addSuffix: true })}</span>
             {!isGroupPost && privacy && (
               <>
                 <span className="mx-1">•</span>
@@ -194,36 +218,18 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
         </div>
       )}
 
-      {/* interaction divs */}
+      {/* Interactions */}
       <div className="flex items-start text-gray-500 dark:text-gray-400 gap-4">
         <button
-          onClick={async () => {
-            if (isLiking) return
-            setIsLiking(true)
-            setJustLiked(true)
-
-            // Reset the animation after it completes
-            setTimeout(() => setJustLiked(false), 600)
-
-            try {
-              const result = isGroupPost 
-                ? await likeGroupPost(id, userId)
-                : await likePost(id, userId)
-              //incrementing and decrementing the count for the frontend
-              setLikeCount((prev) => (result.liked ? prev + 1 : prev - 1))
-            } catch (error) {
-              console.error("Error liking post:", error)
-            } finally {
-              setIsLiking(false)
-            }
-          }}
-          className={`flex items-center hover:text-blue-500 transition-all duration-300 transform ${
-            justLiked ? "scale-110 text-blue-500" : "scale-100"
-          } ${isLiking ? "opacity-50" : ""}`}
+          onClick={handleLike}
+          className={`flex items-center hover:text-blue-500 transition-all duration-300 transform
+            ${currentLikeState ? "text-blue-500" : ""}
+            ${isAnimating ? "scale-110" : "scale-100"}
+            ${isLiking ? "opacity-50" : ""}`}
           disabled={isLiking}
         >
-          <HandThumbUpIcon className={`h-5 w-5 mr-1 transition-all duration-300 ${justLiked ? "animate-pulse" : ""}`} />
-          <span className={`transition-all duration-300 ${justLiked ? "font-semibold" : ""}`}>{likeCount}</span>
+          <HandThumbUpIcon className={`h-5 w-5 mr-1 transition-all duration-300 ${currentLikeState ? "text-blue-500" : ""}`} />
+          <span className={`transition-all duration-300 ${currentLikeState ? "font-semibold" : ""}`}>{likeCount}</span>
         </button>
 
         <div className="flex-1">
@@ -238,7 +244,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
             />
           </button>
 
-          {/* Comments Section with Smooth Animation */}
+          {/* Comments Section */}
           <div
             className={`transition-all duration-500 ease-in-out ${
               showCommentInput ? "max-h-[2000px] opacity-100 mt-4" : "max-h-0 opacity-0 mt-0"
@@ -268,7 +274,6 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                       onChange={(e) => {
                         if (e.target.files && e.target.files[0]) {
                           setMedia(e.target.files[0])
-                          console.log("Media file selected:", e.target.files[0])
                         }
                       }}
                       className="border p-2 rounded-lg w-full transition-all duration-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent mx-1"
@@ -318,7 +323,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                         <div className="h-8 w-8 rounded-full overflow-hidden flex-shrink-0 transition-transform duration-200 hover:scale-110">
                           {comment.user?.profileImage ? (
                             <Image
-                              src={"http://localhost:8080/" + comment.user.profileImage || "/placeholder.svg"}
+                              src={"http://localhost:8080" + comment.user.profileImage}
                               alt={`${comment.user.username}'s profile`}
                               width={32}
                               height={32}
@@ -351,7 +356,7 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
                           {comment.media && (
                             <div className="mt-2">
                               <Image
-                                src={"http://localhost:8080/" + comment.media || "/placeholder.svg"}
+                                src={"http://localhost:8080" + comment.media}
                                 alt="Comment media"
                                 width={200}
                                 height={150}
@@ -377,19 +382,6 @@ export default function Post({ id, content, image, gif, privacy, likes: initialL
           <ShareIcon className="h-5 w-5" />
         </button>
       </div>
-
-      <style jsx>{`
-        @keyframes slideInUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
     </div>
   )
 }

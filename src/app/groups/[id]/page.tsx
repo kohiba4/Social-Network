@@ -110,6 +110,7 @@ export default function GroupPage() {
       const eventsData = await eventsRes.json();
 
       setGroup(groupData);
+      console.log("Fetched posts data:", postData);
       setPosts(Array.isArray(postData) ? postData : []);
       setMembers(Array.isArray(membersData) ? membersData : []);
       setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
@@ -246,9 +247,9 @@ export default function GroupPage() {
           <PostList
             posts={posts}
             isLoading={loading}
-            likesMap={Object.fromEntries(
-              posts.map((post) => [post.id, post.likes])
-            )}
+            // likesMap={Object.fromEntries(
+            //   posts.map((post) => [post.id, post.likes])
+            // )}
             isGroupPost={true}
             groupId={groupId ? groupId.toString() : undefined}
           />

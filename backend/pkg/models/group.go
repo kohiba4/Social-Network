@@ -42,12 +42,21 @@ type GroupPostResponse struct {
 
 // GroupWithMembership includes group info + membership status
 type GroupWithMembership struct {
-	ID          int    `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Category    string `json:"category"`
-	IsMember    bool   `json:"is_member"`
+	ID                int    `json:"id"`
+	Title             string `json:"title"`
+	Description       string `json:"description"`
+	Category          string `json:"category"`
+	IsMember          bool   `json:"is_member"`
 	HasPendingRequest bool   `json:"has_pending_request"`
+}
+
+type GroupPostLike struct {
+	ID        int       `json:"id"`
+	PostID    string    `json:"postId"`
+	GroupID   string    `json:"groupId"`
+	UserID    string    `json:"userId"`
+	IsLike    bool      `json:"isLike"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembership, error) {
@@ -89,7 +98,6 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 
 	return groups, nil
 }
-
 
 // CreateGroup inserts a new group and adds the creator as a member
 func CreateGroup(title, description, category string, creatorID int) (*Group, error) {
@@ -134,14 +142,23 @@ func GetGroupByID(db *sql.DB, groupID int) (*Group, error) {
 // GetPostsByGroupID returns all posts in a specific group
 func GetPostsByGroupID(db *sql.DB, groupID int) ([]GroupPost, error) {
 	rows, err := db.Query(`
-	SELECT gp.id AS post_id, gp.group_id, gp.user_id, gp.content, gp.image, gp.gif, gp.likes, gp.created_at AS post_created_at,
-		u.id AS user_id, u.username, u.profile_picture
+	SELECT 
+		gp.id AS post_id, 
+		gp.group_id, 
+		gp.user_id, 
+		gp.content, 
+		gp.image, 
+		gp.gif, 
+		(SELECT COUNT(*) FROM likes_dislikes WHERE group_post_id = gp.id AND group_id = ? AND is_like = 1) as likes,
+		gp.created_at AS post_created_at,
+		u.id AS user_id, 
+		u.username, 
+		u.profile_picture
 	FROM group_posts gp
 	INNER JOIN users u ON gp.user_id = u.id
 	WHERE gp.group_id = ?
 	ORDER BY gp.created_at DESC;
-
-	`, groupID)
+	`, groupID, groupID)
 	if err != nil {
 		log.Printf("Error fetching posts: %v", err)
 		return nil, err

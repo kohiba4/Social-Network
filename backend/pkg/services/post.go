@@ -44,13 +44,15 @@ func CreateComment(db *sql.DB, comment models.PostComment) error {
 }
 
 func FetchPosts() ([]models.Post, error) {
-	query := `
-		SELECT posts.id, posts.user_id, posts.content, posts.privacy, posts.image, posts.gif, posts.likes, posts.created_at,
-		users.id, users.username, users.profile_picture
-		FROM posts
-		INNER JOIN users ON posts.user_id = users.id
-		ORDER BY posts.created_at DESC
-	`
+query := `
+SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
+       (SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+       p.created_at,
+       u.id, u.username, u.profile_picture
+FROM posts p
+INNER JOIN users u ON p.user_id = u.id
+ORDER BY p.created_at DESC
+`
 
 	rows, err := sqlite.DB.Query(query)
 	if err != nil {
@@ -79,38 +81,44 @@ func FetchPosts() ([]models.Post, error) {
 }
 func FetchUserPosts(userId string) ([]models.Post, error) {
 	query := `
-		SELECT posts.id, posts.user_id, posts.content, posts.privacy, posts.image, posts.gif, posts.likes, posts.created_at,
-		users.id, users.username, users.profile_picture
-		FROM posts
-		INNER JOIN users ON posts.user_id = users.id
-		WHERE posts.privacy = 'public'
-		ORDER BY posts.created_at DESC
+	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
+		(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+		p.created_at,
+		u.id, u.username, u.profile_picture
+	FROM posts p
+	INNER JOIN users u ON p.user_id = u.id
+	WHERE p.privacy = 'public'
+	ORDER BY p.created_at DESC
 	`
 
 	//query for private posts where we validate if the logged in user id exists in the followers table as a follower for the posts.id as following and is accepted as status
 	query2 := `
-		SELECT posts.id, posts.user_id, posts.content, posts.privacy, posts.image, posts.gif, posts.likes, posts.created_at,
-		users.id, users.username, users.profile_picture
-		FROM posts
-		INNER JOIN users ON posts.user_id = users.id
-		INNER JOIN followers ON followers.following_id = posts.user_id
-		WHERE posts.privacy = 'private'
-		AND followers.follower_id = ?
-		AND followers.status = 'accepted'
-		ORDER BY posts.created_at DESC;
+	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
+		(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+		p.created_at,
+		u.id, u.username, u.profile_picture
+	FROM posts p
+	INNER JOIN users u ON p.user_id = u.id
+	INNER JOIN followers f ON f.following_id = p.user_id
+	WHERE p.privacy = 'private'
+	AND f.follower_id = ?
+	AND f.status = 'accepted'
+	ORDER BY p.created_at DESC
 	`
 
 	//query for almost-private posts where we validate/select the posts if the logged in user id exists in the post_visibility for this post.id
 	//then return all the posts in the models.posts normally sorted by created_at DESC
 	query3 := `
-	SELECT posts.id, posts.user_id, posts.content, posts.privacy, posts.image, posts.gif, posts.likes, posts.created_at,
-	users.id, users.username, users.profile_picture
-	FROM posts
-	INNER JOIN users ON posts.user_id = users.id
-	INNER JOIN post_visibility ON post_visibility.post_id = posts.id
-	WHERE posts.privacy = 'almost-private'
-	AND post_visibility.user_id = ?
-	ORDER BY posts.created_at DESC;
+	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
+		(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+		p.created_at,
+		u.id, u.username, u.profile_picture
+	FROM posts p
+	INNER JOIN users u ON p.user_id = u.id
+	INNER JOIN post_visibility pv ON pv.post_id = p.id
+	WHERE p.privacy = 'almost-private'
+	AND pv.user_id = ?
+	ORDER BY p.created_at DESC
 	`
 
 	rows, err := sqlite.DB.Query(query, userId)

@@ -89,6 +89,36 @@ func CreateGroupPostHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
+func LikeGroupPostHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	postId := vars["postId"]
+	if postId == "" {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+
+	groupId := vars["groupId"]
+	userId := vars["userId"]
+
+	if userId == "" || groupId == "" {
+		http.Error(w, "Missing user ID or group ID", http.StatusBadRequest)
+		return
+	}
+
+err := services.LikeGroupPost(db.DB, postId, groupId, userId)
+if err != nil {
+    http.Error(w, "Failed to like post: "+err.Error(), http.StatusInternalServerError)
+    log.Printf("Error liking group post: %v", err)
+    return
+}
+
+w.Header().Set("Content-Type", "application/json")
+w.WriteHeader(http.StatusOK)
+json.NewEncoder(w).Encode(map[string]string{
+    "message": "Post like status updated successfully",
+})
+}
+
 // GET /api/groups/{id}/posts
 func GetGroupPostsHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
