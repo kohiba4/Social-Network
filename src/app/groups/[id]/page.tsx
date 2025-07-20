@@ -277,6 +277,7 @@ export default function GroupPage() {
                       <p className="text-sm text-gray-500 mt-1">
                         Event Time:{" "}
                         {new Date(event.event_time).toLocaleString("en-US", {
+                          timeZone: "UTC",
                           weekday: "short",
                           year: "numeric",
                           month: "short",
