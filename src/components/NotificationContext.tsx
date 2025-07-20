@@ -8,7 +8,7 @@ import { NotificationEvent } from "@/lib/api";
 interface NotificationContextType {
   notifications: NotificationEvent[];
   unreadCount: number;
-  markAsRead: () => void;
+    updateNotifications: React.Dispatch<React.SetStateAction<NotificationEvent[]>>;
 }
 
 const NotificationContext = createContext<NotificationContextType | null>(null);
@@ -24,58 +24,19 @@ export function NotificationProvider({
   const [unreadCount, setUnreadCount] = useState(0);
   const { notifications, updateNotifications } = useNotifications(session?.user?.id);
 
-  const markAsRead = async () => {
-    if (!session?.user?.id) return;
-
-    try {
-      const response = await fetch(
-        "http://localhost:8080/api/notifications/mark-read",
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": session.user.id,
-          },
-        }
-      );
-if (response.ok) {
-  setUnreadCount(0);
-  updateNotifications((prev) => 
-    Array.isArray(prev) 
-      ? prev.map((n) => ({ ...n, isRead: true })) 
-      : []
-  );
-}
-
-      // if (response.ok) {
-      //   setUnreadCount(0);
-      //   // Update local notification state to mark all as read
-      //   updateNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      // }
-    } catch (error) {
-      console.error("Error marking notifications as read:", error);
-    }
-  };
-
-  // useEffect(() => {
-  //   const unreadNotifications = notifications.filter((n) => !n.isRead);
-  //   setUnreadCount(unreadNotifications.length);
-  // }, [notifications]);
-
   useEffect(() => {
   if (!notifications) {
     setUnreadCount(0);
     return;
   }
-  const unreadNotifications = notifications.filter((n) => !n.isRead);
-  setUnreadCount(unreadNotifications.length);
+  const unreadNotifications = notifications?.filter((n) => !n.isRead);
+  setUnreadCount(unreadNotifications?.length);
 }, [notifications]);
 
 
   return (
     <NotificationContext.Provider
-      value={{ notifications, unreadCount, markAsRead }}
+            value={{ notifications, unreadCount, updateNotifications }}
     >
       {children}
     </NotificationContext.Provider>

@@ -69,7 +69,7 @@ func CreateUser(db *sql.DB, user *User) error {
 }
 
 func GetUserByID(db *sql.DB, userID int) (*User, error) {
-	fmt.Printf("🔍 Looking for user with ID: %d\n", userID)
+	// fmt.Printf("🔍 Looking for user with ID: %d\n", userID)
 
 	query := `
         SELECT id, username, dob, firstName, lastName, gender, email, about, profile_picture, created_at, is_private, password_hash

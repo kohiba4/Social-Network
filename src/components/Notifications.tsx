@@ -1,16 +1,40 @@
 "use client";
-
 import { useNotificationContext } from "@/components/NotificationContext";
 import { useEffect } from "react";
+import { useSession } from "next-auth/react";
 import clsx from "clsx";
 
 export default function NotificationsContainer() {
-  const { notifications, markAsRead } = useNotificationContext();
+  const { notifications, unreadCount, updateNotifications } = useNotificationContext();
+   const { data: session } = useSession();
 
-  // Mark notifications as read when viewing the notifications page
+  const markAllAsRead = async () => {
+    if (!session?.user?.id) return;
+    try {
+      const response = await fetch("http://localhost:8080/api/notifications/mark-read", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-User-ID": session.user.id,
+        },
+      });
+
+      if (response.ok) {
+        updateNotifications((prev) =>
+          Array.isArray(prev)
+            ? prev.map((n) => ({ ...n, isRead: true }))
+            : []
+        );
+      }
+    } catch (error) {
+      console.error("Failed to mark notifications as read", error);
+    }
+  };
+
   useEffect(() => {
-    markAsRead();
-  }, [markAsRead]); // Add markAsRead as dependency
+  markAllAsRead();
+}, [ unreadCount !== 0]);
 
   return (
     <div className="notifications-container space-y-3">

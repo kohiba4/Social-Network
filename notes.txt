@@ -38,7 +38,8 @@ new:
 - following count for other user increases in real time
 - optional: add pfp in notifications
 - notifications for requests on private accounts
-- notifications not deletd after unfollow 
+- notifications not deletd after unfollow ✓
+-cuz we are doing filtering make sure it doesn't crash on empty notifications
 - merge with ysif branch to check private acc handling in follow requests
 - merge with posting branch to handle private account's post view
 

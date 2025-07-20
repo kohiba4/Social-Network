@@ -189,6 +189,7 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
 }
 
 func MarkAsReadHandler(w http.ResponseWriter, r *http.Request) {
+    log.Printf("MarkAsReadHandler called")
     userIDVal := r.Context().Value(UserIDKey)
     if userIDVal == nil {
         http.Error(w, "Unauthorized", http.StatusUnauthorized)
