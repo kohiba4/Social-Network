@@ -1,10 +1,6 @@
 accept/reject invite (notifications join with group_invites)
 
-add sections in the members list to see users who requested to join and accept or reject their request 
-
 if the status changed to accepted the user would be a member and be able to view the group (with notifications - should be same logic as approve)
-
-(after that i want to add these users to the members with an icon to reject or decline their request) - if the request is accepted remove the row from the group invites and add the user as a member, otherwise just delete the record of the request any member can accept not just admin
 
 
 

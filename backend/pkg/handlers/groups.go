@@ -27,7 +27,6 @@ type SearchUsersRequest struct {
 	UserID     int    `json:"userId"`
 }
 
-
 type UserSearchResult struct {
 	ID       int    `json:"id"`
 	Username string `json:"username"`
@@ -405,4 +404,113 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusCreated)
+}
+
+func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
+	groupID := mux.Vars(r)["id"]
+
+	query := `
+		SELECT users.id, users.username
+		FROM group_invitations
+		JOIN users ON group_invitations.user_id = users.id
+		WHERE group_invitations.group_id = ? AND group_invitations.status = 'pending'
+	`
+
+	rows, err := db.DB.Query(query, groupID)
+	if err != nil {
+		http.Error(w, "Failed to fetch join requests", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	type RequestUser struct {
+		ID       int    `json:"id"`
+		Username string `json:"username"`
+	}
+
+	var requests []RequestUser
+	for rows.Next() {
+		var user RequestUser
+		if err := rows.Scan(&user.ID, &user.Username); err != nil {
+			http.Error(w, "Failed to scan request user", http.StatusInternalServerError)
+			return
+		}
+		requests = append(requests, user)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(requests)
+}
+
+func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
+	groupID := mux.Vars(r)["id"]
+
+	var req struct {
+		UserID int `json:"userId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	tx, err := db.DB.Begin()
+	if err != nil {
+		http.Error(w, "Failed to start transaction", http.StatusInternalServerError)
+		return
+	}
+
+	// Add user to group_members
+	_, err = tx.Exec(`
+	INSERT INTO group_members (group_id, user_id, role, created_at)
+	VALUES (?, ?, ?, ?)
+`, groupID, req.UserID, "member", time.Now())
+	if err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to add user to group", http.StatusInternalServerError)
+		return
+	}
+
+	// Update invitation status to 'accepted'
+	_, err = tx.Exec(`
+		UPDATE group_invitations
+		SET status = 'accepted'
+		WHERE group_id = ? AND user_id = ? AND status = 'pending'
+	`, groupID, req.UserID)
+	if err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to update request status", http.StatusInternalServerError)
+		return
+	}
+
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to commit transaction", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
+	groupID := mux.Vars(r)["id"]
+
+	var req struct {
+		UserID int `json:"userId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	// Update invitation status to 'declined'
+	_, err := db.DB.Exec(`
+		UPDATE group_invitations
+		SET status = 'declined'
+		WHERE group_id = ? AND user_id = ? AND status = 'pending'
+	`, groupID, req.UserID)
+	if err != nil {
+		http.Error(w, "Failed to reject join request", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }

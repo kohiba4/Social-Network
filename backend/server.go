@@ -48,6 +48,10 @@ func main() {
 	router.HandleFunc("/api/groups/{id}/events-with-responses", handlers.GetGroupEventsWithResponsesHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/events/{id}/respond", handlers.SubmitEventResponseHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups/{id}/events", handlers.GetGroupEventsHandler).Methods("GET", "OPTIONS")
+	router.HandleFunc("/api/groups/{id}/requests", handlers.GetJoinRequestsHandler).Methods("GET")
+	router.HandleFunc("/api/groups/{id}/requests/accept", handlers.AcceptJoinRequestHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/groups/{id}/requests/reject", handlers.RejectJoinRequestHandler).Methods("POST", "OPTIONS")
+
 
 
 

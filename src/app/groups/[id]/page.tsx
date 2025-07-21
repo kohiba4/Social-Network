@@ -51,6 +51,7 @@ export default function GroupPage() {
   const [eventDescription, setEventDescription] = useState("");
   const [eventDateTime, setEventDateTime] = useState("");
   const [groupEvents, setGroupEvents] = useState<any[]>([]);
+  const [joinRequests, setJoinRequests] = useState<any[]>([]);
 
   useEffect(() => {
     if (groupId) {
@@ -88,17 +89,23 @@ export default function GroupPage() {
 
   const fetchGroupData = async (id: string) => {
     try {
-      const [groupRes, postsRes, membersRes, eventsRes] = await Promise.all([
-        fetch(`http://localhost:8080/api/groups/${id}`),
-        fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
-        fetch(`http://localhost:8080/api/groups/${id}/members`),
-        fetch(`http://localhost:8080/api/groups/${id}/events-with-responses`, {
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": userId,
-          },
-        }),
-      ]);
+      const [groupRes, postsRes, membersRes, eventsRes, requestsRes] =
+        await Promise.all([
+          fetch(`http://localhost:8080/api/groups/${id}`),
+          fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
+          fetch(`http://localhost:8080/api/groups/${id}/members`),
+          fetch(
+            `http://localhost:8080/api/groups/${id}/events-with-responses`,
+            {
+              headers: {
+                "Content-Type": "application/json",
+                "X-User-ID": userId,
+              },
+            }
+          ),
+          fetch(`http://localhost:8080/api/groups/${id}/requests`),
+        ]);
+
       if (!groupRes.ok) throw new Error("Failed to fetch group");
       if (!postsRes.ok) throw new Error("Failed to fetch posts");
       if (!membersRes.ok) throw new Error("Failed to fetch members");
@@ -108,12 +115,14 @@ export default function GroupPage() {
       const postData = await postsRes.json();
       const membersData = await membersRes.json();
       const eventsData = await eventsRes.json();
+      const requestsData = await requestsRes.json();
 
       setGroup(groupData);
       console.log("Fetched posts data:", postData);
       setPosts(Array.isArray(postData) ? postData : []);
       setMembers(Array.isArray(membersData) ? membersData : []);
       setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
+      setJoinRequests(Array.isArray(requestsData) ? requestsData : []);
     } catch (error) {
       console.error("Error fetching group data:", error);
       setGroup(null);
@@ -173,6 +182,24 @@ export default function GroupPage() {
       alert("Error sending invite");
     }
   }
+
+  const handleAccept = async (userId: number) => {
+    await fetch(`http://localhost:8080/api/groups/${groupId}/requests/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    fetchGroupData(groupId); // Refresh group data after accepting
+  };
+
+  const handleReject = async (userId: number) => {
+    await fetch(`http://localhost:8080/api/groups/${groupId}/requests/reject`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+    fetchGroupData(groupId); // Refresh group data after rejecting
+  };
 
   if (loading) return <p className="p-6">Loading...</p>;
   if (!group) return <p className="p-6 text-red-600">Group not found</p>;
@@ -421,6 +448,36 @@ export default function GroupPage() {
                 </li>
               ))}
             </ul>
+
+            {joinRequests.length > 0 && (
+              <div className="mt-6">
+                <h2 className="text-lg font-bold">Join Requests</h2>
+                <ul>
+                  {joinRequests.map((user) => (
+                    <li
+                      key={user.id}
+                      className="flex items-center justify-between py-2 border-b"
+                    >
+                      <span>{user.username}</span>
+                      <div className="flex gap-2">
+                        <button
+                          className="px-3 py-1 bg-green-500 text-white rounded"
+                          onClick={() => handleAccept(user.id)}
+                        >
+                          Accept
+                        </button>
+                        <button
+                          className="px-3 py-1 bg-red-500 text-white rounded"
+                          onClick={() => handleReject(user.id)}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mt-6 flex justify-between">
               <button
