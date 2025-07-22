@@ -2,6 +2,8 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 const handler = NextAuth({
+  secret: process.env.NEXTAUTH_SECRET,
+
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
@@ -17,9 +19,15 @@ const handler = NextAuth({
     },
     async session({ session, token }) {
       // Add custom fields to session
-      if (session.user) {
+      if (session.user && token) {
         session.user.id = token.id;
         session.user.pfp = (token.pfp as string) || null; // Handle profile picture
+        session.user.name = token.name;
+        session.user.email = token.email;
+        // session.user.firstName = token.firstName;
+        // session.user.lastName = token.lastName;
+        // session.user.username = token.username;
+        // session.user.image = token.image || null;
       }
       console.log("Session Info:", session);
       return session;
@@ -33,30 +41,50 @@ const handler = NextAuth({
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials, req) {
-        const res = await fetch("http://localhost:8080/api/login", {
-          method: "POST",
-          headers: { 
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            email: credentials?.email,
-            password: credentials?.password,
-          }),
-        });
+      async authorize(credentials) {
+        console.log("🔐 Login attempt:", { email: credentials?.email });
 
-        // if (!res.ok) {
-        //   throw new Error("Invalid credentials");
-        // }
+        try {
+          const res = await fetch("http://localhost:8080/api/login", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: credentials?.email,
+              password: credentials?.password,
+            }),
+          });
 
-        const user = await res.json();
-        if (user) {
-          console.log("User Info:", user);
-          //how we access the user id, user.user because the user object is nested first user is the user 
-          // const and 2nd user is the user object from the api response
-          console.log("User Info:", user.user.id);
-          return user;
-        } else {
+          console.log("📡 Backend response status:", res.status);
+          console.log("📡 Backend response ok:", res.ok);
+
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("❌ Backend error response:", errorText);
+            return null;
+          }
+
+          const data = await res.json();
+          console.log("✅ Backend response data:", data);
+
+          // Check if we have valid user data structure
+          if (data && data.user && data.user.id) {
+            console.log("✅ Valid user found:", data.user);
+            return {
+              id: data.user.id.toString(),
+              email: data.user.email,
+              username: data.user.username,
+              firstName: data.user.firstName,
+              lastName: data.user.lastName,
+              pfp: data.user.pfp,
+            };
+          } else {
+            console.error("❌ Invalid response structure:", data);
+            return null;
+          }
+        } catch (error) {
+          console.error("💥 Network error:", error);
           return null;
         }
       },
@@ -68,7 +96,7 @@ const handler = NextAuth({
   },
 
   pages: {
-    signIn: "login", //login page
+    signIn: "/api/auth/login", //login page
   },
 });
 

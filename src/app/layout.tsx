@@ -1,30 +1,33 @@
 "use client";
-//for layout UI components/elements that are shared across all pages
-import type { Metadata } from "next";
-// import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import SideNav from '@/app/ui/dashboard/sidenav';
+import SideNav from "@/app/ui/dashboard/sidenav";
 import { SessionProvider } from "next-auth/react";
 import { WebSocketProvider } from '@/lib/websocketContext';
+import { NotificationProvider } from "@/components/NotificationContext";
 import { ReactNode } from "react";
+import { Session } from "next-auth";
+
+
 interface Props {
   children: ReactNode;
-  session: any;
+  session: Session | null;
 }
 
-export default function RootLayout({ children, session }: Props ) {
+export default function RootLayout({ children, session }: Props) {
   return (
-    <html>
-      <body>
+    <html lang="en" suppressHydrationWarning={true}>
+      <body suppressHydrationWarning={true}>
         <SessionProvider session={session}>
-          <WebSocketProvider>
-          <div className="flex h-screen flex-col md:flex-row md:overflow-hidden">
-            <div className="w-full flex-none md:w-64">
-              <SideNav />
+          <NotificationProvider>
+            <WebSocketProvider>
+            <div className="flex h-screen flex-col md:flex-row md:overflow-hidden">
+              <div className="w-full flex-none md:w-64">
+                <SideNav />
+              </div>
+              <div className="flex-grow p-6 md:overflow-y-auto md:p-12">{children}</div>
             </div>
-            <div className="flex-grow p-6 md:overflow-y-auto md:p-12">{children}</div>
-          </div>
-          </WebSocketProvider>
+            </WebSocketProvider>
+          </NotificationProvider>
         </SessionProvider>
       </body>
     </html>

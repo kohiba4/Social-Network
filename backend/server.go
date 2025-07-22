@@ -12,6 +12,33 @@ import (
 
 const serverPort = ":8080"
 
+// Panic recovery middleware
+func recoveryMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if err := recover(); err != nil {
+				log.Printf("🚨 PANIC RECOVERED: %v", err)
+				log.Printf("📍 Request: %s %s", r.Method, r.URL.Path)
+				log.Printf("🔍 User-Agent: %s", r.Header.Get("User-Agent"))
+
+				// Send error response
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusInternalServerError)
+				w.Write([]byte(`{"error": "Internal server error", "message": "Server panic recovered"}`))
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Request logging middleware
+// func loggingMiddleware(next http.Handler) http.Handler {
+// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// 		log.Printf("📥 %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+// 		next.ServeHTTP(w, r)
+// 	})
+// }
+
 func main() {
 	if err := sqlite.InitDB(); err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
@@ -19,6 +46,56 @@ func main() {
 	log.Println("Database initialized successfully!")
 
 	router := mux.NewRouter()
+
+	// Middleware in correct order
+	router.Use(recoveryMiddleware) // First - catch all panics
+	// router.Use(loggingMiddleware)  // Second - log requests
+	router.Use(enableCORS) // Third - handle CORS
+
+	// FIX: Correct static file serving
+
+	router.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads/"))))
+	router.PathPrefix("/pkg/db/images/").Handler(http.StripPrefix("/pkg/db/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
+
+	router.HandleFunc("/ping", healthCheckHandler).Methods("GET")
+
+	// Public routes (no authentication required)
+
+	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
+	
+	// // Temporarily make profile routes public for testing
+	// router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
+	// router.HandleFunc("/api/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
+
+	 // Public routes with optional auth
+    publicWithAuth := router.PathPrefix("/api").Subrouter()
+    publicWithAuth.Use(handlers.OptionalAuthMiddleware)
+    publicWithAuth.HandleFunc("/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
+
+	// Protected routes (authentication required)
+	protected := router.PathPrefix("/api").Subrouter()
+	protected.Use(handlers.SessionMiddleware)
+
+	// Separate GET and PUT handlers for profile
+	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
+	// protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET", "OPTIONS")
+	// protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
+	// protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
+
+	// Other protected routes
+	protected.HandleFunc("/posts", handlers.CreatePostHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/profile/{id:[0-9]+}/follow", handlers.FollowRequestsHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/profile/follow/reject/{notificationId}", handlers.RejectFollowRequestHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/profile/follow/accept/{notificationId}", handlers.AcceptFollowRequestHandler).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/notifications/stream", handlers.NotificationsHandler).Methods("GET", "OPTIONS") //
+	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS") //
+	protected.HandleFunc("/notifications/mark-read", handlers.MarkAsReadHandler).Methods("POST", "OPTIONS")
+
+
+
+	log.Printf("🚀 Server starting on http://localhost%s", serverPort)
+	log.Printf("📁 Static files served from: ./uploads/ and ./pkg/db/images/\n")
 	router.Use(enableCORS)
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
@@ -67,14 +144,44 @@ func main() {
 
 func enableCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-ID")
+		// ADD: Error handling in CORS middleware
+		defer func() {
+			if err := recover(); err != nil {
+				log.Printf("🚨 CORS middleware panic: %v", err)
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
+		}()
 
-		if r.Method == http.MethodOptions || r.Method == "OPTIONS" {
+		// Set CORS headers
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control, X-File-Name, X-User-ID")
+		w.Header().Set("Access-Control-Expose-Headers", "Authorization")
+
+		// SSE notifications
+		// w.Header().Set("Content-Type", "text/event-stream")
+		// w.Header().Set("Cache-Control", "no-cache")
+		// w.Header().Set("Connection", "keep-alive")
+		 // Special handling for SSE endpoints
+        if r.URL.Path == "/api/notifications/stream" {
+            w.Header().Set("Content-Type", "text/event-stream")
+            w.Header().Set("Cache-Control", "no-cache")
+            w.Header().Set("Connection", "keep-alive")
+        }
+
+		// Handle preflight OPTIONS request
+		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+
 		next.ServeHTTP(w, r)
 	})
+}
+
+func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(`{"status": "healthy", "message": "Server is running"}`))
 }
