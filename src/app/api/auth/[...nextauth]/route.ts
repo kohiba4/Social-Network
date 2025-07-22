@@ -72,12 +72,15 @@ const handler = NextAuth({
           if (data && data.user && data.user.id) {
             console.log("✅ Valid user found:", data.user);
             return {
-              id: data.user.id.toString(),
-              email: data.user.email,
-              username: data.user.username,
-              firstName: data.user.firstName,
-              lastName: data.user.lastName,
-              pfp: data.user.pfp,
+              user: {
+                id: data.user.id.toString(),
+                email: data.user.email,
+                username: data.user.username,
+                firstName: data.user.firstName,
+                lastName: data.user.lastName,
+                pfp: data.user.pfp,
+              },
+              message: "Login successful"
             };
           } else {
             console.error("❌ Invalid response structure:", data);

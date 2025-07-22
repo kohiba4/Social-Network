@@ -74,7 +74,7 @@ func main() {
 
 	// Protected routes (authentication required)
 	protected := router.PathPrefix("/api").Subrouter()
-	protected.Use(handlers.SessionMiddleware)
+	// protected.Use(handlers.SessionMiddleware)
 
 	// Separate GET and PUT handlers for profile
 	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
@@ -92,10 +92,6 @@ func main() {
 	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS") //
 	protected.HandleFunc("/notifications/mark-read", handlers.MarkAsReadHandler).Methods("POST", "OPTIONS")
 
-
-
-	log.Printf("🚀 Server starting on http://localhost%s", serverPort)
-	log.Printf("📁 Static files served from: ./uploads/ and ./pkg/db/images/\n")
 	router.Use(enableCORS)
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
@@ -128,9 +124,6 @@ func main() {
 	router.HandleFunc("/api/groups/{id}/requests", handlers.GetJoinRequestsHandler).Methods("GET")
 	router.HandleFunc("/api/groups/{id}/requests/accept", handlers.AcceptJoinRequestHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups/{id}/requests/reject", handlers.RejectJoinRequestHandler).Methods("POST", "OPTIONS")
-
-
-
 
 	router.HandleFunc("/api/usersList", handlers.UsersListHandler)
 	router.HandleFunc("/api/chatMessages", handlers.ChatBoxHandler)

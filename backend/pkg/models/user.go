@@ -1,5 +1,10 @@
 package models
 
+import (
+	"database/sql"
+	"fmt"
+)
+
 type User struct {
 	ID           int    `json:"id"`
 	Username     string `json:"username"`
@@ -23,39 +28,39 @@ type UserFollowers struct {
 	User        PostUser `json:"user"`
 }
 
-// func GetUserByID(db *sql.DB, userID int) (*User, error) {
-// 	// fmt.Printf("🔍 Looking for user with ID: %d\n", userID)
+func GetUserByID(db *sql.DB, userID int) (*User, error) {
+	// fmt.Printf("🔍 Looking for user with ID: %d\n", userID)
 
-// 	query := `
-//         SELECT id, username, dob, firstName, lastName, gender, email, about, profile_picture, created_at, is_private, password_hash
-//         FROM users
-//         WHERE id = ?`
+	query := `
+        SELECT id, username, dob, firstName, lastName, gender, email, about, profile_picture, created_at, is_private, password_hash
+        FROM users
+        WHERE id = ?`
 
-// 	user := &User{}
-// 	err := db.QueryRow(query, userID).Scan(
-// 		&user.ID,
-// 		&user.Username,
-// 		&user.Dob,
-// 		&user.FirstName,
-// 		&user.LastName,
-// 		&user.Gender,
-// 		&user.Email,
-// 		&user.About,
-// 		&user.Pfp, // This maps profile_picture to Pfp
-// 		&user.CreatedAt,
-// 		&user.IsPrivate,
-// 		&user.PasswordHash,
-// 	)
+	user := &User{}
+	err := db.QueryRow(query, userID).Scan(
+		&user.ID,
+		&user.Username,
+		&user.Dob,
+		&user.FirstName,
+		&user.LastName,
+		&user.Gender,
+		&user.Email,
+		&user.About,
+		&user.Pfp, // This maps profile_picture to Pfp
+		&user.CreatedAt,
+		&user.IsPrivate,
+		&user.PasswordHash,
+	)
 
-// 	if err == sql.ErrNoRows {
-// 		fmt.Printf("❌ No user found with ID: %d\n", userID)
-// 		return nil, fmt.Errorf("user not found")
-// 	}
-// 	if err != nil {
-// 		fmt.Printf("💥 Database error: %v\n", err)
-// 		return nil, err
-// 	}
+	if err == sql.ErrNoRows {
+		fmt.Printf("❌ No user found with ID: %d\n", userID)
+		return nil, fmt.Errorf("user not found")
+	}
+	if err != nil {
+		fmt.Printf("💥 Database error: %v\n", err)
+		return nil, err
+	}
 
-// 	// fmt.Printf("✅ Found user: ID=%d, Email=%s, Username=%s\n", user.ID, user.Email, user.Username)
-// 	return user, nil
-// }
+	// fmt.Printf("✅ Found user: ID=%d, Email=%s, Username=%s\n", user.ID, user.Email, user.Username)
+	return user, nil
+}

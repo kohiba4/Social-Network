@@ -14,8 +14,8 @@ import (
 
 var (
 	// Map to store client channels for each user
-	clients   = make(map[int][]chan models.NotificationEvent)
-	clientsMu sync.RWMutex
+	clientsNoti   = make(map[int][]chan models.NotificationEvent)
+	clientsNotiMu sync.RWMutex
 )
 
 func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
@@ -50,25 +50,25 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	notifications := make(chan models.NotificationEvent)
 
 	// Register client
-	clientsMu.Lock()
-	clients[userID] = append(clients[userID], notifications)
-	log.Printf("NotificationsHandler: Registered new client. Total clients for user %d: %d",
-		userID, len(clients[userID]))
-	clientsMu.Unlock()
+	clientsNotiMu.Lock()
+	clientsNoti[userID] = append(clientsNoti[userID], notifications)
+	log.Printf("NotificationsHandler: Registered new client. Total clientsNoti for user %d: %d",
+		userID, len(clientsNoti[userID]))
+	clientsNotiMu.Unlock()
 
 	// Clean up on disconnect
 	defer func() {
-		clientsMu.Lock()
-		for i, ch := range clients[userID] {
+		clientsNotiMu.Lock()
+		for i, ch := range clientsNoti[userID] {
 			if ch == notifications {
-				clients[userID] = append(clients[userID][:i], clients[userID][i+1:]...)
+				clientsNoti[userID] = append(clientsNoti[userID][:i], clientsNoti[userID][i+1:]...)
 				break
 			}
 		}
-		if len(clients[userID]) == 0 {
-			delete(clients, userID)
+		if len(clientsNoti[userID]) == 0 {
+			delete(clientsNoti, userID)
 		}
-		clientsMu.Unlock()
+		clientsNotiMu.Unlock()
 		close(notifications)
 	}()
 
@@ -103,10 +103,10 @@ func SendNotification(userID int, event models.NotificationEvent) {
     }
     
     // Then send to active connections
-    clientsMu.RLock()
-    defer clientsMu.RUnlock()
+    clientsNotiMu.RLock()
+    defer clientsNotiMu.RUnlock()
 
-    channels, exists := clients[userID]
+    channels, exists := clientsNoti[userID]
     log.Printf("Active connections for user %d: %v", userID, exists)
     if exists {
         log.Printf("Number of channels for user %d: %d", userID, len(channels))
@@ -127,10 +127,10 @@ func SendNotificationRemoval(userID int, fromUser string) {
         FromUser: fromUser,
     }
 
-    clientsMu.RLock()
-    defer clientsMu.RUnlock()
+    clientsNotiMu.RLock()
+    defer clientsNotiMu.RUnlock()
 
-    if channels, exists := clients[userID]; exists {
+    if channels, exists := clientsNoti[userID]; exists {
         for _, ch := range channels {
             ch <- removal
         }
