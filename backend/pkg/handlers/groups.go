@@ -78,6 +78,24 @@ func CreateGroupPostHandler(w http.ResponseWriter, r *http.Request) {
 		CreatedAt: time.Now(),
 	}
 
+	file, header, err := r.FormFile("photo")
+	if err != nil && err != http.ErrMissingFile {
+		http.Error(w, "Error processing file upload", http.StatusBadRequest)
+		log.Printf("File upload error: %v", err)
+		return
+	}
+
+	if file != nil {
+		filepath, err := saveFile(file, header.Filename)
+		if err != nil {
+			http.Error(w, "Error saving file", http.StatusInternalServerError)
+			log.Printf("File save error: %v", err)
+			return
+		}
+		postReq.Image = filepath
+		defer file.Close()
+	}
+
 	if err := services.CreateGroupPost(db.DB, *postReq); err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "Failed to create group post: "+err.Error())
 		log.Printf("Group post creation error: %v", err)

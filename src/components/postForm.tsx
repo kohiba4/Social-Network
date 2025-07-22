@@ -24,7 +24,6 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
     const [postPhoto, setPostPhoto] = useState<File | null>(null);
     const [postVideo, setPostVideo] = useState<File | null>(null);
     const [showImageInput, setShowImageInput] = useState(false);
-    const [showVideoInput, setShowVideoInput] = useState(false);
     const [error, setError] = useState('');
 
     const {data: session} = useSession();
@@ -159,7 +158,7 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
             userId: session?.user?.id,
             groupId: groupId,
             text: postText,
-            photo: postPhoto?.name,
+            photo: postPhoto ? postPhoto.name : null,
         });
 
         try {

@@ -179,6 +179,10 @@ func GetPostsByGroupID(db *sql.DB, groupID int) ([]GroupPost, error) {
 		log.Print("Post User Profile Image:", user.ProfileImage)
 		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
 		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		if post.Image != nil {
+			trimmed := strings.TrimPrefix(*post.Image, "backend/pkg/db")
+			post.Image = &trimmed
+		}
 
 		log.Print("Trimmed Profile Image:", user.ProfileImage)
 
