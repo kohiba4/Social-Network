@@ -69,7 +69,7 @@ func main() {
 
 	 // Public routes with optional auth
     publicWithAuth := router.PathPrefix("/api").Subrouter()
-    publicWithAuth.Use(handlers.OptionalAuthMiddleware)
+    // publicWithAuth.Use(handlers.OptionalAuthMiddleware)
     publicWithAuth.HandleFunc("/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
 
 	// Protected routes (authentication required)

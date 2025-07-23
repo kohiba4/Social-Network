@@ -12,6 +12,7 @@ interface ProfileData {
 export default function UserLogo() {
   const { data: session } = useSession();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -19,11 +20,11 @@ export default function UserLogo() {
     const fetchProfile = async () => {
       try {
         const response = await fetch(
-          `http://localhost:8080/api/profile/${session.user?.id}?userId=${session.user?.id}`,
+          `http://localhost:8080/api/profile/${session.user.id}?userId=${session.user.id}`,
           {
-            credentials: "include",
+            credentials: 'include',
             headers: {
-              "X-User-ID": session.user?.id || "",
+              'X-User-ID': session.user.id || '',
             },
           }
         );
@@ -31,79 +32,178 @@ export default function UserLogo() {
         if (response.ok) {
           const data = await response.json();
           setProfileData(data);
+          setImageError(false); // Reset error state when new data arrives
         }
       } catch (error) {
-        console.error("Error fetching profile:", error);
+        console.error('Error fetching profile:', error);
       }
     };
 
     fetchProfile();
-  }, [session]);
+  }, [session?.user?.id]);
 
-  const userImage = profileData?.pfp || session?.user?.pfp || "";
-  const userName = profileData?.firstName && profileData?.lastName
-    ? `${profileData.firstName} ${profileData.lastName}`
-    : session?.user?.name || "";
+  const userImage = profileData?.pfp || session?.user?.pfp || '';
+  const userName =
+    profileData?.firstName && profileData?.lastName
+      ? `${profileData.firstName} ${profileData.lastName}`
+      : session?.user?.name || '';
 
-  // Get initials for fallback
-  const getInitials = (name: string) => {
-    if (!name) return "";
-    return name
-      .split(" ")
-      .map((n) => n.charAt(0).toUpperCase())
-      .join("")
-      .slice(0, 2);
+  const getImageUrl = (imagePath: string) => {
+    if (!imagePath) return '';
+    if (imagePath.startsWith('http')) return imagePath;
+    return `http://localhost:8080/${imagePath.startsWith('/') ? imagePath.slice(1) : imagePath}`;
   };
 
   return (
     <div className="gap-2 flex flex-row items-center leading-none text-black">
-      {userImage ? (
-        <div className="relative">
+      <div className="relative h-10 w-10">
+        {!imageError && userImage ? (
           <Image
-            src={`http://localhost:8080/${userImage}`}
+            src={getImageUrl(userImage)}
             alt={`${userName}'s profile`}
             width={40}
             height={40}
             className="h-10 w-10 rounded-full object-cover"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-              if (e.currentTarget.nextElementSibling) {
-                e.currentTarget.nextElementSibling.classList.remove("hidden");
-              }
+            onError={() => {
+              console.error('Failed to load image:', userImage);
+              setImageError(true);
             }}
+            priority
           />
-          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 items-center justify-center text-white font-bold text-sm hidden">
-            {getInitials(userName)}
+        ) : (
+          <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+            <UserCircleIcon className="h-6 w-6 text-gray-500" />
           </div>
-        </div>
-      ) : (
-        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
-          {getInitials(userName) || <UserCircleIcon className="h-6 w-6" />}
-        </div>
-      )}
+        )}
+      </div>
       <p>{userName}</p>
     </div>
-
-    //events branch:
-    // <div
-    //   className={`${lusitana.className} flex flex-row items-center leading-none text-white`}
-    // >
-    //   {/* place holder till we implement user pfp */}
-    //   {/* <p className="text-[44px]">"pfp"</p> */}
-    //   {session?.user.pfp? (
-    //     <Image
-    //     src= {"http://localhost:8080/"+session.user.pfp}
-    //     alt={`${session.user.name}'s profile`}
-    //     width={80}
-    //     height={80}
-    //     style={{
-    //       objectFit: 'cover', // cover, contain, none
-    //     }}
-    //     className="object-cover"
-    //     />
-    //   ) : (
-    //       <UserCircleIcon className="h-20 w-20" />
-    //     )}
-    // </div>
   );
 }
+
+
+// "use client"
+
+// import { UserCircleIcon } from "@heroicons/react/24/outline"
+// import { useSession } from "next-auth/react"
+// import Image from "next/image"
+// import { useState, useEffect } from "react"
+
+// interface ProfileData {
+//   pfp: string
+//   firstName: string
+//   lastName: string
+// }
+
+// export default function UserLogo() {
+//   const { data: session } = useSession()
+//   const [profileData, setProfileData] = useState<ProfileData | null>(null)
+//   const [imageError, setImageError] = useState(false)
+//   const [isLoading, setIsLoading] = useState(true)
+
+//   useEffect(() => {
+//     if (!session?.user?.id) {
+//       setIsLoading(false)
+//       return
+//     }
+
+//     const fetchProfile = async () => {
+//       try {
+//         setIsLoading(true)
+//         const response = await fetch(`http://localhost:8080/api/profile/${session.user.id}?userId=${session.user.id}`, {
+//           credentials: "include",
+//           headers: {
+//             "X-User-ID": session.user.id || "",
+//           },
+//         })
+
+//         if (response.ok) {
+//           const data = await response.json()
+//           console.log("Profile data received:", data) // Debug log
+//           setProfileData(data)
+//           setImageError(false) // Reset error state when new data arrives
+//         } else {
+//           console.error("Failed to fetch profile:", response.status)
+//         }
+//       } catch (error) {
+//         console.error("Error fetching profile:", error)
+//       } finally {
+//         setIsLoading(false)
+//       }
+//     }
+
+//     fetchProfile()
+//   }, [session?.user?.id])
+
+//   // Determine the image source with proper fallback logic
+//   const getImageSource = () => {
+//     // Priority: profileData.pfp > session.user.pfp > null
+//     let imagePath = ""
+
+//     if (profileData?.pfp) {
+//       imagePath = profileData.pfp
+//     } else if (session?.user?.pfp) {
+//       imagePath = session.user.pfp
+//     }
+
+//     if (!imagePath) return null
+
+//     // Handle different URL formats
+//     if (imagePath.startsWith("http")) {
+//       return imagePath
+//     }
+
+//     // Remove leading slash if present and add base URL
+//     const cleanPath = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath
+//     return `http://localhost:8080/${cleanPath}`
+//   }
+
+//   const getUserName = () => {
+//     if (profileData?.firstName && profileData?.lastName) {
+//       return `${profileData.firstName} ${profileData.lastName}`
+//     }
+//     return session?.user?.name || session?.user?.username || "User"
+//   }
+
+//   const imageSource = getImageSource()
+//   const userName = getUserName()
+
+//   console.log("Render state:", {
+//     imageSource,
+//     imageError,
+//     isLoading,
+//     profileData: profileData?.pfp,
+//     sessionPfp: session?.user?.pfp,
+//   }) // Debug log
+
+//   return (
+//     <div className="gap-2 flex flex-row items-center leading-none text-black">
+//       <div className="relative h-10 w-10">
+//         {!imageError && imageSource && !isLoading ? (
+//           <Image
+//             src={imageSource || "/placeholder.svg"}
+//             alt={`${userName}'s profile`}
+//             width={40}
+//             height={40}
+//             className="h-10 w-10 rounded-full object-cover"
+//             onError={(e) => {
+//               console.error("Image failed to load:", imageSource)
+//               console.error("Error event:", e)
+//               setImageError(true)
+//             }}
+//             onLoad={() => {
+//               console.log("Image loaded successfully:", imageSource)
+//             }}
+//             priority
+//             unoptimized // Add this to bypass Next.js image optimization if needed
+//           />
+//         ) : (
+//           <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center transition-all duration-200">
+//             <UserCircleIcon className="h-6 w-6 text-gray-500" />
+//           </div>
+//         )}
+//       </div>
+//       <p className="text-sm font-medium">{userName}</p>
+//     </div>
+//   )
+// }
