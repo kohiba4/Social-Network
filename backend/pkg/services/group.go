@@ -21,6 +21,31 @@ func CreateGroupPost(db *sql.DB, post models.GroupPostResponse) error {
     return nil
 }
 
+func GetGroupMemberID(db *sql.DB, groupID string) (error, []string){
+	rows, err := db.Query(`
+		SELECT user_id
+		FROM group_members
+		WHERE group_id = ?
+	`, groupID)
+	if err != nil {
+		return err, nil
+	}
+	defer rows.Close()
+
+
+	var members []string
+	
+	for rows.Next() {
+		var m string
+		if err := rows.Scan(&m); err != nil {
+			return err, nil
+		}
+		members = append(members, m)
+	}
+
+	return nil, members
+}
+
 func LikeGroupPost(db *sql.DB, postID, groupID, userID string) error {
     // Start transaction
     tx, err := db.Begin()

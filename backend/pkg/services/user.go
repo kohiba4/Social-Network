@@ -36,6 +36,27 @@ func GetUserByEmail(db *sql.DB, email string) (*models.User, error) {
 	return user, nil
 }
 
+func GetUserByID(db *sql.DB, userID string) (*models.ChatUser, error) {
+	query := `
+        SELECT id, username, profile_picture
+        FROM users
+        WHERE id = ?`
+
+	user := &models.ChatUser{}
+	err := db.QueryRow(query, userID).Scan(
+		&user.UserID,
+		&user.Username,
+		&user.Pfp,
+	)
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("user not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("database error: %v", err)
+	}
+	return user, nil
+}
+
 func CreateUser(db *sql.DB, user *models.User) error {
 	query := `
 		INSERT INTO users (email, password_hash, firstName, lastName, dob, username, gender, about, profile_picture, created_at, is_private)

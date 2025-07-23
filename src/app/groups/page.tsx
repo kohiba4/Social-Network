@@ -16,7 +16,8 @@ interface Group {
 
 export default function Page() {
   const { data: session } = useSession();
-  const userId = session?.user?.id || "";
+  const userId = parseInt(session?.user?.id || "0", 10);
+  console.log("user id groups page:", userId);
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -80,6 +81,8 @@ export default function Page() {
       }),
     });
 
+    console.log("create group response status:", res.status);
+    console.log("create group response ok:", res.ok);
     const data = await res.json();
 
     if (res.ok) {

@@ -127,6 +127,8 @@ func main() {
 
 	router.HandleFunc("/api/usersList", handlers.UsersListHandler)
 	router.HandleFunc("/api/chatMessages", handlers.ChatBoxHandler)
+	router.HandleFunc("/api/groupChatMessages", handlers.GroupChatBoxHandler)
+	router.HandleFunc("/api/onlineUsers", handlers.OnlineUsersHandler)
 	router.HandleFunc("/ws", handlers.HandleConnections)
 
 	go handlers.HandleMessages()

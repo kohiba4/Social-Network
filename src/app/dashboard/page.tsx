@@ -50,6 +50,8 @@ export default function Page() {
     } finally {
         setIsLoading(false);
     }
+
+    console.log("user session in loadPosts:", session);
 };
 
     

@@ -1,88 +1,75 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
-import ChatBox from './chatbox'; // adjust path if needed
+import { use } from "react";
+import {UserLogo} from "@/components/user-logo";
+
+
 
 export type User = {
   id: string;
   username: string;
+  pfp?: string; // Optional profile picture URL
+  lastMessage: string;
+  lastMessageDate: string;
 };
 
-export default function UsersListComponent() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [error, setError] = useState('');
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const { data: session } = useSession();
+export type SelectedUser = {
+  id: string;
+  username: string;
+  pfp?: string; // Optional profile picture URL
+};
 
-  useEffect(() => {
-    async function fetchUsers() {
-      if (!session?.user?.id) return;
+type UsersListProps = {
+  users: User[];
+  onlineUsers: string[];
+  selectedUser: SelectedUser | null;
+  setSelectedUser: (user: SelectedUser) => void;
+};
 
-      console.log(session?.user?.id)
-
-      try {
-        const res = await fetch('http://localhost:8080/api/usersList', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ userId: session.user.id }),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          setUsers(data);
-        } else {
-          const data = await res.json();
-          setError(data.message || 'Fetching users list failed');
-        }
-      } catch (error) {
-        console.error('Error:', error);
-        setError('Failed to connect to the server. Please try again.');
-      }
-    }
-
-    fetchUsers();
-  }, [session]);
-
+export default function UsersListComponent({
+  users,
+  onlineUsers,
+  selectedUser,
+  setSelectedUser,
+}: UsersListProps) {
   return (
-    <div className="flex w-full h-screen">
-      {/* Sidebar - Chat List */}
-      <div className="w-1/4 bg-white border-r overflow-y-auto">
-        <div className="p-4 border-b">
-          <input
-            type="text"
-            placeholder="Search conversations..."
-            className="w-full p-2 border rounded text-sm"
-          />
-        </div>
-        <ul>
-          {users.map((user) => (
-            <li
-              key={user.username}
-              onClick={() => setSelectedUser({ id: user.id, username: user.username })}
-              className="flex items-center gap-3 p-4 hover:bg-gray-100 cursor-pointer border-b"
-            >
-              <div className="w-10 h-10 bg-gray-300 rounded-full" />
-              <div className="flex-1">
-                <div className="font-semibold">{user.username}</div>
-                <div className="text-sm text-gray-500 truncate">Last message preview...</div>
-              </div>
-              <div className="text-xs text-gray-400">2:30 PM</div>
-            </li>
-          ))}
-        </ul>
+    <div className="w-1/4 bg-white border-r overflow-y-auto">
+      <div className="p-4 border-b">
+        <input
+          type="text"
+          placeholder="Search users..."
+          className="w-full p-2 border rounded text-sm"
+        />
       </div>
-
-      {/* Chat Window */}
-      <div className="flex-1 flex flex-col bg-gray-50 max-w-3/4">
-        {selectedUser ? (
-          <ChatBox selectedUser={selectedUser} />
-        ) : (
-          <div className="m-auto text-gray-400">Select a conversation to start chatting</div>
-        )}
-      </div>
+      <ul>
+        {users.map((user) => (
+          <li
+            key={user.username}
+            onClick={() => setSelectedUser({ id: user.id, username: user.username, pfp: user.pfp })}
+            className={`flex items-center gap-3 p-4 hover:bg-gray-100 cursor-pointer border-b ${
+              selectedUser?.id === user.id ? 'bg-gray-200' : ''
+            }`}
+          >
+            <div className="relative w-10 h-10">
+              <UserLogo pfp={user.pfp} username={user.username} />
+              {onlineUsers.includes(String(user.id)) && (
+                <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+              )}
+            </div>
+            <div className="flex-1">
+              <div className="font-semibold">{user.username}</div>
+              <div className="text-sm text-gray-500 truncate">{user.lastMessage}</div>
+            </div>
+            <div className="text-xs text-gray-400">
+              {new Date(user.lastMessageDate).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

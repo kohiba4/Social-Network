@@ -7,6 +7,7 @@ import PostForm from "@/components/postForm";
 import PostList from "@/components/postList";
 
 import { type GroupPost } from "@/lib/api";
+import ChatBox from "@/components/chatbox";
 
 interface Group {
   id: number;
@@ -405,7 +406,7 @@ export default function GroupPage() {
             {searchLoading && (
               <p className="mb-2 text-gray-600">Searching...</p>
             )}
-            {searchResults.length > 0 && (
+            {searchResults?.length > 0 && (
               <ul className="mb-4 max-h-40 overflow-y-auto border rounded">
                 {searchResults.map((user) => (
                   <li
@@ -574,6 +575,12 @@ export default function GroupPage() {
           </div>
         </div>
       )}
+
+      {/* Group chat box */}
+      <ChatBox selectedGroup={group.id}/>
+
     </div>
+
+    
   );
 }
