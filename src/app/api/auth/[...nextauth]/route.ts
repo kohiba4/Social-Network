@@ -1,5 +1,5 @@
-import NextAuth from "next-auth";
-import CredentialsProvider from "next-auth/providers/credentials";
+import NextAuth from "next-auth"
+import CredentialsProvider from "next-auth/providers/credentials"
 
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
@@ -8,29 +8,25 @@ const handler = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         // This runs when user signs in. Add custom fields to token
-        token.id = user.user.id;
-        token.name = user.user.username;
-        token.email = user.user.email;
-        token.firstName = user.user.firstName;
-        token.lastName = user.user.lastName;
-        token.pfp = user.user.pfp || null; // Handle profile picture
+        token.id = user.user.id
+        token.name = user.user.username
+        token.email = user.user.email
+        token.firstName = user.user.firstName
+        token.lastName = user.user.lastName
+        token.pfp = user.user.pfp || null
       }
-      return token;
+      return token
     },
     async session({ session, token }) {
       // Add custom fields to session
       if (session.user && token) {
-        session.user.id = token.id;
-        session.user.pfp = (token.pfp as string) || null; // Handle profile picture
-        session.user.name = token.name;
-        session.user.email = token.email;
-        // session.user.firstName = token.firstName;
-        // session.user.lastName = token.lastName;
-        // session.user.username = token.username;
-        // session.user.image = token.image || null;
+        session.user.id = token.id as string
+        session.user.pfp = (token.pfp as string) || null
+        session.user.name = token.name as string
+        session.user.email = token.email as string
       }
-      console.log("Session Info:", session);
-      return session;
+      console.log("Session Info:", session)
+      return session
     },
   },
 
@@ -42,8 +38,8 @@ const handler = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        console.log("Login attempt:", { email: credentials?.email });
-        const { email, password } = credentials as any;
+        console.log("Login attempt:", { email: credentials?.email })
+        const { email, password } = credentials as any
 
         try {
           const res = await fetch("http://localhost:8080/api/login", {
@@ -55,14 +51,14 @@ const handler = NextAuth({
               email,
               password,
             }),
-          });
+          })
 
-          const data = await res.json();
-          console.log("Backend response data:", data);
+          const data = await res.json()
+          console.log("Backend response data:", data)
 
           // Check if we have valid user data structure
           if (res.ok && data && data.user && data.user.id) {
-            console.log("Valid user found:", data.user);
+            console.log("Valid user found:", data.user)
             return {
               user: {
                 id: data.user.id.toString(),
@@ -72,17 +68,15 @@ const handler = NextAuth({
                 lastName: data.user.lastName,
                 pfp: data.user.pfp,
               },
-              message: "Login successful"
-            };
+              message: "Login successful",
+            }
           } else {
-            const errorText = await res.text();
-            console.error("Invalid login:", errorText);
-            console.error("Invalid response structure:", data);
-            return null;
+            console.error("Invalid login response:", data)
+            return null
           }
         } catch (error) {
-          console.error("Network error:", error);
-          return null;
+          console.error("Network error:", error)
+          return null
         }
       },
     }),
@@ -93,8 +87,11 @@ const handler = NextAuth({
   },
 
   pages: {
-    signIn: "/api/auth/login", //login page
+    signIn: "/api/auth/login", // This should be your login page path
   },
-});
 
-export { handler as GET, handler as POST };
+  // Add debug mode in development
+  debug: process.env.NODE_ENV === "development",
+})
+
+export { handler as GET, handler as POST }

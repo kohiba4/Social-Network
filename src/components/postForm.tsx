@@ -1,3 +1,5 @@
+"use Client";
+
 import { useSession } from 'next-auth/react';
 import React, { useState, useEffect, CSSProperties } from "react";
 import Select from "react-select";
