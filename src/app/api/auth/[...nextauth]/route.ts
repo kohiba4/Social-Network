@@ -42,7 +42,8 @@ const handler = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        console.log("🔐 Login attempt:", { email: credentials?.email });
+        console.log("Login attempt:", { email: credentials?.email });
+        const { email, password } = credentials as any;
 
         try {
           const res = await fetch("http://localhost:8080/api/login", {
@@ -51,26 +52,17 @@ const handler = NextAuth({
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              email: credentials?.email,
-              password: credentials?.password,
+              email,
+              password,
             }),
           });
 
-          console.log("📡 Backend response status:", res.status);
-          console.log("📡 Backend response ok:", res.ok);
-
-          if (!res.ok) {
-            const errorText = await res.text();
-            console.error("❌ Backend error response:", errorText);
-            return null;
-          }
-
           const data = await res.json();
-          console.log("✅ Backend response data:", data);
+          console.log("Backend response data:", data);
 
           // Check if we have valid user data structure
-          if (data && data.user && data.user.id) {
-            console.log("✅ Valid user found:", data.user);
+          if (res.ok && data && data.user && data.user.id) {
+            console.log("Valid user found:", data.user);
             return {
               user: {
                 id: data.user.id.toString(),
@@ -83,11 +75,13 @@ const handler = NextAuth({
               message: "Login successful"
             };
           } else {
-            console.error("❌ Invalid response structure:", data);
+            const errorText = await res.text();
+            console.error("Invalid login:", errorText);
+            console.error("Invalid response structure:", data);
             return null;
           }
         } catch (error) {
-          console.error("💥 Network error:", error);
+          console.error("Network error:", error);
           return null;
         }
       },

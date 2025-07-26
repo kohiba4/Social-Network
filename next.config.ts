@@ -1,6 +1,7 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/**
+ * @type {import('next').NextConfig}
+ */
+const nextConfig = {
   images: {
     //coming from merged branch
     remotePatterns: [
@@ -20,6 +21,7 @@ const nextConfig: NextConfig = {
     //
     domains: ['localhost'],
   },
+  reactStrictMode: true,
 };
 
-export default nextConfig;
+module.exports = nextConfig;

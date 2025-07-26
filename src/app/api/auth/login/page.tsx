@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Image from "next/image";
@@ -89,11 +89,14 @@ export default function LoginPage() {
 
       if (res?.ok) {
         router.push("/dashboard");
+      } else if (res?.error) {
+        setError(res.error || "Invalid credentials. Please check your email and password.");
       } else {
-        setError("Invalid credentials. Please check your email and password.");
+        setError("Login failed. Please try again.");
       }
-    } catch {
-      setError("An error occurred. Please try again.");
+    } catch (err) {
+      console.error("Login error:", err);
+      setError("An unexpected error occurred. Please try again later.");
     } finally {
       setIsLoading(false);
     }

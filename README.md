@@ -46,7 +46,7 @@ recommended for go backend
 
 ```
 social-network
-├─ README(1).md
+├─ README-profile.md
 ├─ README.md
 ├─ backend
 │  ├─ db
@@ -54,13 +54,15 @@ social-network
 │  ├─ pkg
 │  │  ├─ db
 │  │  │  ├─ images
-│  │  │  │  ├─ 1746629805892193324.jpg
-│  │  │  │  ├─ 1746630251371256422.jpg
-│  │  │  │  ├─ 1749048548902901955.jpg
-│  │  │  │  ├─ 1750187003571250752.jpg
-│  │  │  │  ├─ 1752674464564200249.jpg
-│  │  │  │  ├─ 1752996991392294368.gif
-│  │  │  │  └─ weed pfp 2.gif
+│  │  │  │  ├─ 1751537208763817700.jpg
+│  │  │  │  ├─ 1751537570638140200.jpg
+│  │  │  │  ├─ 1751805717129860000.jpg
+│  │  │  │  ├─ 1751805724571478500.jpg
+│  │  │  │  ├─ 1751805739477131900.jpg
+│  │  │  │  ├─ 1751805837480983500.jpg
+│  │  │  │  ├─ 1751805911125534100.jpg
+│  │  │  │  ├─ avatar_20_1752749997.jpg
+│  │  │  │  └─ avatar_20_1752750048.jpg
 │  │  │  ├─ migrations
 │  │  │  │  ├─ 000001_create_users_table.down.sql
 │  │  │  │  ├─ 000001_create_users_table.up.sql
@@ -95,33 +97,74 @@ social-network
 │  │  │  │  ├─ 000016_recreate_responses_table2.down.sql
 │  │  │  │  └─ 000016_recreate_responses_table2.up.sql
 │  │  │  └─ sqlite
-│  │  │     ├─ db.sql
 │  │  │     └─ sqlite.go
 │  │  ├─ handlers
 │  │  │  ├─ auth.go
+│  │  │  ├─ auth_handler.go
 │  │  │  ├─ chat.go
 │  │  │  ├─ comment_handler.go
 │  │  │  ├─ events.go
 │  │  │  ├─ fetchPosts_handler.go
+│  │  │  ├─ follow_requests.go
 │  │  │  ├─ groups.go
+│  │  │  ├─ middleware.go
+│  │  │  ├─ notifications.go
 │  │  │  ├─ post_handler.go
+│  │  │  ├─ profile.go
+│  │  │  ├─ session.go
 │  │  │  ├─ user_handler.go
 │  │  │  ├─ users.go
 │  │  │  └─ websockets.go
 │  │  ├─ models
 │  │  │  ├─ chat.go
 │  │  │  ├─ group.go
+│  │  │  ├─ notification.go
 │  │  │  ├─ post.go
+│  │  │  ├─ profiles.go
 │  │  │  └─ user.go
 │  │  └─ services
+│  │     ├─ chat.go
 │  │     ├─ group.go
 │  │     ├─ post.go
 │  │     └─ user.go
-│  └─ server.go
+│  ├─ server.go
+│  └─ uploads
+│     ├─ avatars
+│     │  ├─ 1752764657009235900.jpg
+│     │  ├─ 1752770819460389300.png
+│     │  ├─ 1752772565997644800.jpg
+│     │  ├─ 1752852862449910900.png
+│     │  ├─ 1752856415470732100.png
+│     │  ├─ 1752856440043046700.png
+│     │  ├─ 1752856472694937100.png
+│     │  ├─ 1752931968894640400.png
+│     │  ├─ avatar_14_1753027553.jpg
+│     │  ├─ avatar_1_1752771013.png
+│     │  ├─ avatar_1_1752771669.jpg
+│     │  ├─ avatar_20_1752765903.jpg
+│     │  └─ avatar_6_1752866564.jpg
+│     └─ covers
+│        ├─ cover_14_1753026698.jpg
+│        ├─ cover_14_1753026717.jpg
+│        ├─ cover_14_1753027403.jpg
+│        ├─ cover_14_1753028362.jpg
+│        ├─ cover_14_1753029216.jpg
+│        ├─ cover_1_1752771026.jpg
+│        ├─ cover_20_1752676922.jpg
+│        ├─ cover_20_1752742092.png
+│        ├─ cover_20_1752762787.png
+│        ├─ cover_21_1752765416.jpg
+│        ├─ cover_2_1752772598.jpg
+│        ├─ cover_2_1752772656.jpg
+│        ├─ cover_4_1752856530.jpg
+│        ├─ cover_6_1752866578.jpg
+│        └─ cover_7_1752932038.jpg
 ├─ bun.lock
+├─ delete.txt
 ├─ eslint.config.mjs
 ├─ go.mod
 ├─ go.sum
+├─ middleware.ts
 ├─ next.config.ts
 ├─ notes.txt
 ├─ package-lock.json
@@ -133,7 +176,6 @@ social-network
 │  ├─ next.svg
 │  ├─ vercel.svg
 │  └─ window.svg
-├─ social-network-CP.md
 ├─ src
 │  ├─ app
 │  │  ├─ api
@@ -143,6 +185,8 @@ social-network
 │  │  │  ├─ groups
 │  │  │  │  └─ [groupId]
 │  │  │  │     └─ posts
+│  │  │  │        ├─ likes
+│  │  │  │        │  └─ route.ts
 │  │  │  │        └─ route.ts
 │  │  │  ├─ posts
 │  │  │  │  ├─ [postId]
@@ -157,6 +201,7 @@ social-network
 │  │  │        │  └─ route.ts
 │  │  │        └─ postFetch
 │  │  │           └─ route.ts
+│  │  ├─ cookies.txt
 │  │  ├─ dashboard
 │  │  │  └─ page.tsx
 │  │  ├─ favicon.ico
@@ -171,21 +216,40 @@ social-network
 │  │  ├─ notifications
 │  │  │  └─ page.tsx
 │  │  ├─ page.tsx
-│  │  └─ ui
-│  │     ├─ dashboard
-│  │     │  ├─ nav-links.tsx
-│  │     │  ├─ sidenav.tsx
-│  │     │  └─ skeleton.tsx
-│  │     ├─ fonts.ts
-│  │     ├─ global.css
-│  │     └─ user-logo.tsx
+│  │  ├─ profile
+│  │  │  └─ page.tsx
+│  │  ├─ ui
+│  │  │  ├─ dashboard
+│  │  │  │  ├─ nav-links.tsx
+│  │  │  │  ├─ sidenav.tsx
+│  │  │  │  └─ skeleton.tsx
+│  │  │  ├─ fonts.ts
+│  │  │  ├─ global.css
+│  │  │  └─ user-logo.tsx
+│  │  └─ users
+│  │     ├─ [userid]
+│  │     │  └─ page.tsx
+│  │     └─ page.tsx
 │  ├─ components
+│  │  ├─ EditProfilePopup.tsx
+│  │  ├─ HydrationSafe.tsx
+│  │  ├─ LoginPromptModal.tsx
+│  │  ├─ Modal.tsx
+│  │  ├─ NotificationContext.tsx
+│  │  ├─ Notifications.tsx
+│  │  ├─ ProfileComponent.tsx
 │  │  ├─ ScrollButton.tsx
+│  │  ├─ UserAvatar.tsx
 │  │  ├─ chatbox.tsx
 │  │  ├─ post.tsx
 │  │  ├─ postForm.tsx
 │  │  ├─ postList.tsx
+│  │  ├─ profilesList.tsx
+│  │  ├─ user-logo.tsx
 │  │  └─ usersList.tsx
+│  ├─ hooks
+│  │  ├─ useAuth.ts
+│  │  └─ useNotifications.ts
 │  ├─ lib
 │  │  ├─ api.ts
 │  │  ├─ websocket.ts
