@@ -72,14 +72,23 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	 // Get current user ID from context first
-    var currentUserID int
-if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
-    currentUserID = userIDVal.(int)
-} else {
-    log.Printf("No user ID in context, proceeding as unauthenticated user")
-}
-
+// 	 // Get current user ID from context first
+//     var currentUserID int
+// if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
+//     currentUserID = userIDVal.(int)
+// } else {
+//     log.Printf("No user ID in context, proceeding as unauthenticated user")
+// }
+	userIDx := r.Header.Get("X-User-ID")
+	if userIDx == "" {
+		http.Error(w, "Missing user ID", http.StatusBadRequest)
+		return
+	}
+	currentUserID, err := strconv.Atoi(userIDx)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
 	// Get profile from database using our internal function
 	profile, err := getUserProfile(profileID)
 	if err != nil {
@@ -605,15 +614,16 @@ func updatePrivacySetting(userID int, isPrivate bool) error {
 // ListProfilesHandler returns all users as Profiles except the current user
 func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
 	    w.Header().Set("Content-Type", "application/json")
-    // Get current user ID from session cookie
-    
-    var currentUserID int
-if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
-    currentUserID = userIDVal.(int)
-    log.Printf("Current user ID from context: %d", currentUserID)
-} else {
-    log.Printf("No user ID in context, proceeding as unauthenticated user")
-}
+    userIDx := r.Header.Get("X-User-ID")
+	if userIDx == "" {
+		http.Error(w, "Missing user ID", http.StatusBadRequest)
+		return
+	}
+	currentUserID, err := strconv.Atoi(userIDx)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
 
     // Build query to exclude current user (only if logged in)
     var query string

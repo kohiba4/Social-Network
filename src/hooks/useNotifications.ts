@@ -61,12 +61,14 @@ export function useNotifications(userId: string | undefined) {
 
         // Handle notification removal
         if (data.type === "notification_removed") {
+          console.log("Removing notification:", data);
+          // console.log("Current toUser: ", data.toUser);
           setNotifications((prev) =>
             (prev || []).filter(
               (n) =>
                 !(
-                  n.fromUser === data.fromUser &&
-                  (n.type === "new_follower" || n.type === "follow_request")
+                  n.toUser === data.toUser &&
+                  (n.type === "new_follower" || n.type === "follow_request" || n.type === "accepted_follow_request")
                 )
             )
           );

@@ -21,12 +21,16 @@ export default function UserAvatar({
   };
 
   const imageSize = `${size}px`;
-
+  // Remove "backend/pkg/db/" from userImage if present
+  const sanitizedUserImage = userImage
+    ? userImage.replace(/^backend\/pkg\/db\//, '')
+    : undefined;
+  console.log("UserAvatar rendered with userImage:", sanitizedUserImage, "and userName:", userName);
   return (
     <>
       {userImage ? (
         <Image
-          src={`http://localhost:8080/${userImage}`}
+          src={`http://localhost:8080/${sanitizedUserImage}`}
           alt={`${userName}'s avatar`}
           width={size}
           height={size}

@@ -10,6 +10,7 @@ import (
 
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
+	// "github.com/gorilla/mux"
 )
 
 var (
@@ -20,7 +21,31 @@ var (
 
 func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("NotificationsHandler: New connection attempt")
+    	// Get userId from URL parameters
+	// vars := mux.Vars(r)
+	// userIDx := vars["userId"]
+    // if userIDx == "" {
+	// 	http.Error(w, "Missing user ID", http.StatusBadRequest)
+	// 	return
+	// }
+	// userID, err := strconv.Atoi(userIDx)
+	// if err != nil {
+	// 	http.Error(w, "Invalid user ID", http.StatusBadRequest)
+	// 	return
+	// }
 
+    userIDx := r.URL.Query().Get("userId")
+	if userIDx == "" {
+		http.Error(w, "Missing userId", http.StatusBadRequest)
+		return
+	}
+    	userID, err := strconv.Atoi(userIDx)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	log.Printf("NotificationsHandler: Connection established for user %d", userID)
 	// Set headers for SSE
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -28,7 +53,7 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
     w.Header().Set("Access-Control-Allow-Credentials", "true")
 
-	    // Flush headers immediately
+	// Flush headers immediately
     if f, ok := w.(http.Flusher); ok {
         f.Flush()
     } else {
@@ -36,14 +61,6 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
         http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
         return
     }
-
-	userIDVal := r.Context().Value(UserIDKey)
-	if userIDVal == nil {
-		log.Printf("NotificationsHandler: No user ID in context")
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
-	userID := userIDVal.(int)
 	log.Printf("NotificationsHandler: Connection established for user %d", userID)
 
 	// Create channel for this client
@@ -124,6 +141,7 @@ func SendNotification(userID int, event models.NotificationEvent) {
 func SendNotificationRemoval(userID int, fromUser string) {
     removal := models.NotificationEvent{
         Type:     "notification_removed",
+        ToUser:   userID, 
         FromUser: fromUser,
     }
 
@@ -205,13 +223,16 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
 
 func MarkAsReadHandler(w http.ResponseWriter, r *http.Request) {
     log.Printf("MarkAsReadHandler called")
-    userIDVal := r.Context().Value(UserIDKey)
-    if userIDVal == nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
-        return
-    }
-    userID := userIDVal.(int)
-
+    userIDx := r.Header.Get("X-User-ID")
+	if userIDx == "" {
+		http.Error(w, "Missing user ID", http.StatusBadRequest)
+		return
+	}
+	userID, err := strconv.Atoi(userIDx)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
     if err := MarkNotificationsAsRead(userID); err != nil {
         log.Printf("Error marking notifications as read: %v", err)
         http.Error(w, "Internal server error", http.StatusInternalServerError)
@@ -321,30 +342,3 @@ func DeleteFollowNotification(fromUserID int, toUserID int) error {
 
     return nil
 }
-
-// func DeleteFollowNotification(fromUserID int, toUserID int) error {
-//     log.Printf("Deleting follow notification for user %d from user %d", toUserID, fromUserID)
-    
-//     // Get username for the removal notification
-//     username, err := GetUsernameByID(sqlite.DB, fromUserID)
-//     if err != nil {
-//         log.Printf("Error getting username: %v", err)
-//         return err
-//     }
-
-//     query := `
-//         DELETE FROM notifications 
-//         WHERE reference_id = ? 
-//         AND user_id = ? 
-//         AND type IN ('new_follower', 'follow_request', 'accepted_follow_request)
-//     `
-//     _, err = sqlite.DB.Exec(query, fromUserID, toUserID)
-//     if err != nil {
-//         log.Printf("Error deleting follow notification: %v", err)
-//         return err
-//     }
-
-//     // Send real-time notification removal with username
-//     go SendNotificationRemoval(toUserID, username)
-//     return nil
-// }

@@ -24,13 +24,16 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get the follower's user ID from context middleware
-	userIDVal := r.Context().Value(UserIDKey)
-	if userIDVal == nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+	userIDx := r.Header.Get("X-User-ID")
+	if userIDx == "" {
+		http.Error(w, "Missing user ID", http.StatusBadRequest)
 		return
 	}
-	followerID := userIDVal.(int)
+	followerID, err := strconv.Atoi(userIDx)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
 
 	// Prevent users from following themselves, avoid such requests
 	if followerID == targetID {

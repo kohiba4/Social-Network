@@ -3,6 +3,11 @@ accept/reject invite (notifications join with group_invites)
 if the status changed to accepted the user would be a member and be able to view the group (with notifications - should be same logic as approve)
 
 
+zainab:
+- user profile of cuurent ser should not be sbhown in users
+- check if getprofilehandler works (only followers view profile?)
+- view followers and following
+
 
 
 - followers, following,posts count on user profile ✓
