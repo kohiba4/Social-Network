@@ -35,6 +35,9 @@ export interface BasePost {
 export interface Post extends BasePost {
     privacy: 'public' | 'private' | 'almost-private';
 }
+export interface OwnPost extends BasePost {
+    privacy: 'public' | 'private' | 'almost-private';
+}
 
 export interface GroupPost extends BasePost {
     groupId: number;
@@ -69,7 +72,7 @@ export type ProfileData = {
     followers: number;
     following: number;
     postsCount: number;
-    posts: Post[];
+    posts: OwnPost[];
     isFollowing?: boolean; // Optional, if not always present
     hasRequestedFollow?: boolean; // Optional, if not always present
       cover: string;
@@ -101,6 +104,24 @@ export async function fetchUserPosts(userId: string): Promise<Post[]> {
         //src/app/api/posts/[userId]/followers/route.ts
         console.log("Fetching posts for userId fetchUserPosts func:", userId);
         const response = await axios.get<Post[]>(`/api/user/${userId}/postFetch`);
+        if (response.status !== 200) {
+            throw new Error(`Error fetching posts: ${response.statusText}`);
+        }
+        console.log("Fetched posts:", response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching posts:', error);
+        throw new Error('Failed to fetch posts. Please try again later.');
+    }
+}
+
+export async function fetchUserOwnPosts(userId: string): Promise<OwnPost[]> {
+    try {
+        //had to move it to a diff file cuz can't have two different dynamic segments in the same parent file
+        //src/app/api/posts/[postId]/comments/route.ts
+        //src/app/api/posts/[userId]/followers/route.ts
+        console.log("Fetching posts for userId fetchUserPosts func:", userId);
+        const response = await axios.get<OwnPost[]>(`/api/user/${userId}/OwnPostFetch`);
         if (response.status !== 200) {
             throw new Error(`Error fetching posts: ${response.statusText}`);
         }

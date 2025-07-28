@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import PostList from "@/components/postList";
 import PostForm from "@/components/postForm";
-import { fetchPostLikes, fetchUserPosts, type Post } from "@/lib/api";
+import { fetchUserPosts, type Post } from "@/lib/api";
 import ScrollToTopButton from '@/components/ScrollButton';
 import { useSession } from "next-auth/react";
 
@@ -15,19 +15,23 @@ export default function Page() {
     // const [error, setError] = useState('');
     const scrollRef = useRef<HTMLDivElement>(null!) //! telling it it will start as null but will be assigned later
     
-    useEffect(() => {
-        loadPosts();
-    }, []);
-
-    const { data: session } = useSession()
+    const { data: session, status } = useSession()
     const userId = session?.user?.id
 
-    const loadPosts = async () => {
-    try {
-        setIsLoading(true);
-        setPostError('');
+    useEffect(() => {
+        if (status === "loading") return;
+        if (!userId) return;
+        loadPosts();
 
-        const [fetchedPosts] = await Promise.all([
+    }, [userId, status]);
+
+    const loadPosts = async () => {
+        try {
+            setIsLoading(true);
+            setPostError('');
+            
+            console.log("userId in Page component:", userId);
+            const [fetchedPosts] = await Promise.all([
             fetchUserPosts(userId!),
             // fetchPostLikes()
         ]);

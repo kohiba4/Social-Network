@@ -5,7 +5,6 @@ import (
 	"log"
 	"social-network/backend/pkg/db/sqlite"
 	"social-network/backend/pkg/models"
-	"sort"
 
 	"strings"
 	"time"
@@ -44,15 +43,15 @@ func CreateComment(db *sql.DB, comment models.PostComment) error {
 }
 
 func FetchPosts() ([]models.Post, error) {
-query := `
-SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
-       (SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
-       p.created_at,
-       u.id, u.username, u.profile_picture
-FROM posts p
-INNER JOIN users u ON p.user_id = u.id
-ORDER BY p.created_at DESC
-`
+	query := `
+	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
+		   (SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+		   p.created_at,
+		   u.id, u.username, u.profile_picture
+	FROM posts p
+	INNER JOIN users u ON p.user_id = u.id
+	ORDER BY p.created_at DESC
+	`
 
 	rows, err := sqlite.DB.Query(query)
 	if err != nil {
@@ -72,72 +71,53 @@ ORDER BY p.created_at DESC
 		//strip the backend prefix from the image cuz we're serving it as /images/... only
 		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
 
-		// log.Print(user.ProfileImage)
-
 		post.User = user
 		posts = append(posts, post)
 	}
 	return posts, nil
 }
+
 func FetchUserPosts(userId string) ([]models.Post, error) {
+	log.Printf("Fetching posts for user ID: %s", userId)
+
+	// Single comprehensive query that handles all privacy levels
 	query := `
 	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
-		(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
-		p.created_at,
-		u.id, u.username, u.profile_picture
+		   (SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+		   p.created_at,
+		   u.id, u.username, u.profile_picture
 	FROM posts p
 	INNER JOIN users u ON p.user_id = u.id
-	WHERE p.privacy = 'public'
+	WHERE 
+		-- Public posts (visible to everyone)
+		p.privacy = 'public'
+		
+		-- User's own posts (visible regardless of privacy)
+		OR p.user_id = ?
+		
+		-- Private posts where user is an accepted follower
+		OR (p.privacy = 'private' AND EXISTS (
+			SELECT 1 FROM followers f 
+			WHERE f.following_id = p.user_id 
+			AND f.follower_id = ? 
+			AND f.status = 'accepted'
+		))
+		
+		-- Almost-private posts where user has specific visibility
+		OR (p.privacy = 'almost-private' AND EXISTS (
+			SELECT 1 FROM post_visibility pv 
+			WHERE pv.post_id = p.id 
+			AND pv.user_id = ?
+		))
 	ORDER BY p.created_at DESC
 	`
 
-	//query for private posts where we validate if the logged in user id exists in the followers table as a follower for the posts.id as following and is accepted as status
-	query2 := `
-	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
-		(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
-		p.created_at,
-		u.id, u.username, u.profile_picture
-	FROM posts p
-	INNER JOIN users u ON p.user_id = u.id
-	INNER JOIN followers f ON f.following_id = p.user_id
-	WHERE p.privacy = 'private'
-	AND f.follower_id = ?
-	AND f.status = 'accepted'
-	ORDER BY p.created_at DESC
-	`
-
-	//query for almost-private posts where we validate/select the posts if the logged in user id exists in the post_visibility for this post.id
-	//then return all the posts in the models.posts normally sorted by created_at DESC
-	query3 := `
-	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
-		(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
-		p.created_at,
-		u.id, u.username, u.profile_picture
-	FROM posts p
-	INNER JOIN users u ON p.user_id = u.id
-	INNER JOIN post_visibility pv ON pv.post_id = p.id
-	WHERE p.privacy = 'almost-private'
-	AND pv.user_id = ?
-	ORDER BY p.created_at DESC
-	`
-
-	rows, err := sqlite.DB.Query(query, userId)
+	rows, err := sqlite.DB.Query(query, userId, userId, userId)
 	if err != nil {
+		log.Printf("Error executing query: %v", err)
 		return nil, err
 	}
 	defer rows.Close()
-
-	rows2, err := sqlite.DB.Query(query2, userId)
-	if err != nil {
-		return nil, err
-	}
-	defer rows2.Close()
-
-	rows3, err := sqlite.DB.Query(query3, userId)
-	if err != nil {
-		return nil, err
-	}
-	defer rows3.Close()
 
 	var posts []models.Post
 	for rows.Next() {
@@ -146,63 +126,74 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 
 		if err := rows.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
 			&user.ID, &user.Username, &user.ProfileImage); err != nil {
+			log.Printf("Error scanning post: %v", err)
 			return nil, err
 		}
-		//strip the backend prefix from the image cuz we're serving it as /images/... only
-		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
-		log.Print("user pfp", user.ProfileImage)
-		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
-		log.Print("post image", post.Image)
 
-		// log.Print(user.ProfileImage)
+		// Strip the backend prefix from the image paths
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
+
+		log.Printf("Found post: ID=%d, UserID=%d, Privacy=%s, Content=%.50s...",
+			post.ID, post.UserID, post.Privacy, post.Content)
 
 		post.User = user
 		posts = append(posts, post)
 	}
 
-	for rows2.Next() {
+	log.Printf("Total posts found: %d", len(posts))
+	return posts, nil
+}
+
+func FetchUserOwnPosts(userId string) ([]models.Post, error) {
+	log.Printf("Fetching own posts for user ID: %s", userId)
+
+	query := `
+		SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
+			(SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+			p.created_at,
+			u.id, u.username, u.profile_picture
+		FROM posts p
+		INNER JOIN users u ON p.user_id = u.id
+		WHERE p.user_id = ?
+		ORDER BY p.created_at DESC
+	`
+
+	rows, err := sqlite.DB.Query(query, userId)
+	if err != nil {
+		log.Printf("Error executing query: %v", err)
+		return nil, err
+	}
+	defer rows.Close()
+
+	log.Printf("Executing query to fetch own posts for user ID: %s", userId)
+	var posts []models.Post
+	
+	for rows.Next() {
 		var post models.Post
 		var user models.PostUser
+		log.Printf("here")
 
-		if err := rows2.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
+
+		if err := rows.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
 			&user.ID, &user.Username, &user.ProfileImage); err != nil {
+			log.Printf("Error scanning post: %v", err)
 			return nil, err
 		}
-		//strip the backend prefix from the image cuz we're serving it as /images/... only
+
+
+		// Strip the backend prefix from the image paths
 		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
 		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
 
-
-		// log.Print(user.ProfileImage)
+		log.Printf("Found post: ID=%d, UserID=%d, Privacy=%s, Content=%.50s...",
+			post.ID, post.UserID, post.Privacy, post.Content)
 
 		post.User = user
 		posts = append(posts, post)
 	}
 
-	for rows3.Next() {
-		var post models.Post
-		var user models.PostUser
-
-		if err := rows3.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
-			&user.ID, &user.Username, &user.ProfileImage); err != nil {
-			return nil, err
-		}
-		//strip the backend prefix from the image cuz we're serving it as /images/... only
-		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
-		post.Image = strings.TrimPrefix(post.Image, "backend/pkg/db")
-
-
-		// log.Print(user.ProfileImage)
-
-		post.User = user
-		posts = append(posts, post)
-	}
-
-	// Sort all posts by created_at DESC
-	sort.Slice(posts, func(i, j int) bool {
-		return posts[i].CreatedAt.After(posts[j].CreatedAt)
-	})
-
+	log.Printf("Total posts found: %d", len(posts))
 	return posts, nil
 }
 
@@ -235,7 +226,6 @@ func FetchComments(db *sql.DB, postId string) ([]models.PostComment, error) {
 		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
 		comment.Media = strings.TrimPrefix(comment.Media, "backend/pkg/db")
 
-
 		comment.User = user
 		comments = append(comments, comment)
 	}
@@ -244,4 +234,17 @@ func FetchComments(db *sql.DB, postId string) ([]models.PostComment, error) {
 		return nil, err
 	}
 	return comments, nil
+}
+
+// New function to check if user has liked a post
+func HasUserLikedPost(postId, userId string) (bool, error) {
+	var isLike bool
+	err := sqlite.DB.QueryRow("SELECT is_like FROM likes_dislikes WHERE post_id = ? AND user_id = ?", postId, userId).Scan(&isLike)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return false, nil // User hasn't liked the post
+		}
+		return false, err
+	}
+	return isLike, nil
 }

@@ -73,7 +73,7 @@ func GetFollowers(db *sql.DB, userID string) ([]models.UserFollowers, error) {
 		SELECT f.id, f.follower_id, f.following_id, u.id ,u.username, u.profile_picture
 		FROM followers f
 		JOIN users u ON f.follower_id = u.id
-		WHERE following_id = 1`
+		WHERE following_id = ?`
 	rows, err := db.Query(query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch followers: %v", err)
