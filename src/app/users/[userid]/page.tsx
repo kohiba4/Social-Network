@@ -1,18 +1,10 @@
 "use client";
 import { useSession } from "next-auth/react";
-import UserLogo from "@/app/ui/user-logo";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Profile from "@/components/ProfileComponent";
-import {
-  UserCircleIcon,
-  PencilIcon,
-  PhotoIcon,
-} from "@heroicons/react/24/outline";
-import Image from "next/image";
 import { ProfileData,FollowRequest } from "@/lib/api";
 import { useParams } from "next/navigation";
-import { set } from "date-fns";
 
 export default function Page() {
   const { data: session } = useSession();
@@ -28,7 +20,8 @@ export default function Page() {
 
 
 
-  console.log("userid:", userid);
+  console.log("userid in users/[userid]:", userid);
+  console.log("Session in users/[userid]:", session?.user.id);
   useEffect(() => {
     if (!session) {
       router.push("/api/auth/login");

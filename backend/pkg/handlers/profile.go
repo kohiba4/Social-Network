@@ -136,7 +136,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		//get posts
 		var posts []models.Post
-		posts, err = getPosts(profileID)
+		posts, err = getPosts(profileID, currentUserID)
 		if err != nil {
 			log.Printf("Error getting posts: %v", err)
 			posts = nil
@@ -581,26 +581,132 @@ func getPostsCount(userID int) (int, error) {
 	return count, nil
 }
 
-func getPosts(userID int) ([]models.Post, error) {
+// Updated getPosts function with proper privacy filtering
+func getPosts(userID int, currentUserID int) ([]models.Post, error) {
 	db := sqlite.DB
+    
+    log.Printf("getPosts called - userID: %d, currentUserID: %d", userID, currentUserID)
+    
+    // Complex query that handles all privacy levels
+    query := `
+    SELECT p.id, p.user_id, p.content, p.privacy, 
+           COALESCE(p.image, '') as image, 
+           COALESCE(p.gif, '') as gif,
+           (SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
+           p.created_at,
+           u.id, u.username, COALESCE(u.profile_picture, '') as profile_picture
+    FROM posts p
+    INNER JOIN users u ON p.user_id = u.id
+    WHERE p.user_id = ? 
+    AND (
+        -- Case 1: Public posts (visible to everyone)
+        p.privacy = 'public'
+        
+        -- Case 2: User viewing their own posts (visible regardless of privacy)
+        OR p.user_id = ?
+        
+        -- Case 3: Private posts where currentUser is an accepted follower
+        OR (p.privacy = 'private' AND EXISTS (
+            SELECT 1 FROM followers f 
+            WHERE f.following_id = p.user_id 
+            AND f.follower_id = ? 
+            AND f.status = 'accepted'
+        ))
+        
+        -- Case 4: Almost-private posts where currentUser has specific visibility
+        OR (p.privacy = 'almost-private' AND EXISTS (
+            SELECT 1 FROM post_visibility pv 
+            WHERE pv.post_id = p.id 
+            AND pv.user_id = ?
+        ))
+    )
+    ORDER BY p.created_at DESC
+    `
+    
+    log.Printf("Executing query with parameters: userID=%d, currentUserID=%d (x3)", userID, currentUserID)
+    
+    rows, err := db.Query(query, userID, currentUserID, currentUserID, currentUserID)
+    if err != nil {
+        log.Printf("Error executing getPosts query: %v", err)
+        return nil, err
+    }
+    defer rows.Close()
+    
+    var posts []models.Post
+    rowCount := 0
+    
+    for rows.Next() {
+        rowCount++
+        var p models.Post
+        var user models.PostUser
+        
+        if err := rows.Scan(&p.ID, &p.UserID, &p.Content, &p.Privacy, &p.Image, &p.Gif, &p.Likes, &p.CreatedAt,
+            &user.ID, &user.Username, &user.ProfileImage); err != nil {
+            log.Printf("Error scanning post row %d: %v", rowCount, err)
+            return nil, err
+        }
+        
+        // Clean up image paths - remove backend prefix
+        user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+        user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+        p.Image = strings.TrimPrefix(p.Image, "backend/pkg/db")
+        p.Image = strings.TrimPrefix(p.Image, "/backend/pkg/db")
+        
+        log.Printf("Found post %d: ID=%d, UserID=%d, Privacy=%s, Content=%.30s...",
+            rowCount, p.ID, p.UserID, p.Privacy, p.Content)
+        
+        p.User = user
+        posts = append(posts, p)
+    }
+    
+    // Check for any iteration errors
+    if err := rows.Err(); err != nil {
+        log.Printf("Error during row iteration: %v", err)
+        return nil, err
+    }
+    
+    log.Printf("Found %d posts for user %d that user %d can see", len(posts), userID, currentUserID)
+    
+    // Debug: If no posts found, let's check why
+    if len(posts) == 0 {
+        log.Printf("No posts found. Running debug checks...")
 
-	query := `SELECT * FROM posts WHERE user_id = ?`
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+        // Check total posts for this user
+        var totalPosts int
+        db.QueryRow("SELECT COUNT(*) FROM posts WHERE user_id = ?", userID).Scan(&totalPosts)
+        log.Printf("Total posts for user %d: %d", userID, totalPosts)
 
-	var posts []models.Post
-	for rows.Next() {
-		var p models.Post
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Content, &p.Privacy, &p.Image, &p.Gif, &p.Likes, &p.CreatedAt); err != nil {
-			return nil, err
-		}
-		posts = append(posts, p)
-	}
-
-	return posts, nil
+        // Check if users are following each other
+        var followStatus string
+        err := db.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", 
+            currentUserID, userID).Scan(&followStatus)
+        if err == sql.ErrNoRows {
+            log.Printf("User %d is not following user %d", currentUserID, userID)
+        } else if err == nil {
+            log.Printf("Follow status: %s", followStatus)
+        }
+        
+        // Check privacy distribution
+        privacyQuery := `
+            SELECT privacy, COUNT(*) 
+            FROM posts 
+            WHERE user_id = ? 
+            GROUP BY privacy
+        `
+        privacyRows, err := db.Query(privacyQuery, userID)
+        if err == nil {
+            log.Printf("Privacy distribution for user %d:", userID)
+            for privacyRows.Next() {
+                var privacy string
+                var count int
+                privacyRows.Scan(&privacy, &count)
+                log.Printf("   - %s: %d posts", privacy, count)
+            }
+            privacyRows.Close()
+        }
+    }
+    
+    return posts, nil
 }
 
 func updatePrivacySetting(userID int, isPrivate bool) error {
