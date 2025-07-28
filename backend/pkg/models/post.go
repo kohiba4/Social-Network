@@ -34,6 +34,11 @@ type Post struct {
 	User      PostUser  `json:"user"`
 }
 
+type PostPrivateFollowers struct {
+	PostID    string    `json:"postId"`
+	UserIDs   []string  `json:"userIds"`
+}
+
 type PostUser struct {
 	ID           int    `json:"id"`
 	Username     string `json:"username"`

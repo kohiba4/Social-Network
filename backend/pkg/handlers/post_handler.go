@@ -26,7 +26,6 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		Content:   r.FormValue("text"),
 		Privacy:   r.FormValue("privacy"),
 		Image:     r.FormValue("photo"),
-		Gif:       r.FormValue("video"),
 		CreatedAt: time.Now(),
 	}
 
@@ -48,21 +47,60 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		defer file.Close()
 	}
 
-	// Insert the post into the database
-	if err := services.CreatePost(sqlite.DB, *postReq); err != nil {
-		writeJSONError(w, http.StatusInternalServerError, "Failed to create post: "+err.Error())
-		log.Printf("Post creation error: %v", err)
-		return
-	}
+    // Insert the post into the database and get the post ID
+    postID, err := services.CreatePost(sqlite.DB, *postReq)
+    if err != nil {
+        writeJSONError(w, http.StatusInternalServerError, "Failed to create post: "+err.Error())
+        log.Printf("Post creation error: %v", err)
+        return
+    }
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
+    // Handle followers for private/almost-private posts
+    followersStr := r.FormValue("followers")
+    if followersStr != "" && (postReq.Privacy == "private" || postReq.Privacy == "almost-private") {
+        var followers []string
+        if err := json.Unmarshal([]byte(followersStr), &followers); err != nil {
+            writeJSONError(w, http.StatusBadRequest, "Invalid followers format")
+            log.Printf("Followers unmarshal error: %v", err)
+            return
+        }
 
-	response := map[string]string{"message": "Post created successfully"}
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		writeJSONError(w, http.StatusInternalServerError, "Failed to encode response: "+err.Error())
-		return
-	}
+        tx, err := sqlite.DB.Begin()
+        if err != nil {
+            writeJSONError(w, http.StatusInternalServerError, "Failed to start transaction: "+err.Error())
+            log.Printf("Transaction start error: %v", err)
+            return
+        }
+        success := true
+        for _, userID := range followers {
+            _, err := tx.Exec("INSERT INTO post_visibility (post_id, user_id) VALUES (?, ?)", postID, userID)
+            if err != nil {
+                log.Printf("Error inserting post_visibility: %v", err)
+                success = false
+                break
+            }
+        }
+        if success {
+            if err := tx.Commit(); err != nil {
+                writeJSONError(w, http.StatusInternalServerError, "Failed to commit transaction: "+err.Error())
+                log.Printf("Transaction commit error: %v", err)
+                return
+            }
+        } else {
+            tx.Rollback()
+            writeJSONError(w, http.StatusInternalServerError, "Failed to insert post_visibility")
+            return
+        }
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(http.StatusCreated)
+
+    response := map[string]string{"message": "Post created successfully"}
+    if err := json.NewEncoder(w).Encode(response); err != nil {
+        writeJSONError(w, http.StatusInternalServerError, "Failed to encode response: "+err.Error())
+        return
+    }
 }
 
 func LikePostHandler(w http.ResponseWriter, r *http.Request) {

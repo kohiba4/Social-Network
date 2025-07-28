@@ -10,20 +10,25 @@ import (
 	"time"
 )
 
-func CreatePost(db *sql.DB, post models.PostResponse) error {
+func CreatePost(db *sql.DB, post models.PostResponse) (int, error) {
 	query := `
     INSERT INTO posts (user_id, content, image, gif, privacy, created_at)
     VALUES (?, ?, ?, ?, ?, ?)`
 
-	_, err := db.Exec(
+	result, err := db.Exec(
 		query,
 		post.UserID, post.Content, post.Image, post.Gif, post.Privacy, time.Now(),
 	)
 	if err != nil {
 		log.Printf("Error creating post: %v", err)
-		return err
+		return 0, err
 	}
-	return nil
+	postID, err := result.LastInsertId()
+	if err != nil {
+		log.Printf("Error getting last insert id: %v", err)
+		return 0, err
+	}
+	return int(postID), nil
 }
 
 func CreateComment(db *sql.DB, comment models.PostComment) error {

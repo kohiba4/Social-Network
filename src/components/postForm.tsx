@@ -28,6 +28,11 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
     const [showImageInput, setShowImageInput] = useState(false);
     const [error, setError] = useState('');
 
+    // Debug: log selectedFollowers whenever it changes
+    useEffect(() => {
+        console.log('Selected followers:', selectedFollowers);
+    }, [selectedFollowers]);
+
     const {data: session} = useSession();
 
     const privacyOptions = [
@@ -103,19 +108,18 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
         formData.append('userId', session?.user?.id);
         formData.append('text', postText);
         formData.append('privacy', privacy);
+        formData.append('followers', JSON.stringify(selectedFollowers));
         if (postPhoto) {
             formData.append('photo', postPhoto);
         }
-        if (postVideo) {
-            formData.append('video', postVideo);
-        }
+
         // Log the form data for debugging
         console.log('Form data being sent:', {
             userId: session?.user?.id,
             text: postText,
             privacy: privacy,
             photo: postPhoto ? postPhoto.name : null,
-            video: postVideo ? postVideo.name : null,
+            followers: selectedFollowers,
         });
             // Create post using our API utility
             try {
