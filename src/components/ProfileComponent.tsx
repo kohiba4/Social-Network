@@ -158,7 +158,10 @@ export default function Profile({
   );
 };
 
-
+  // Remove "backend/pkg/db/" from userImage if present
+  const sanitizedUserCover = userCover
+    ? userCover.replace(/^backend\/pkg\/db\//, '')
+    : undefined;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -167,9 +170,10 @@ export default function Profile({
       <div className="relative h-64 w-full">
           <div className="w-full h-full">
             <div className="absolute inset-0">
+              
               {userCover ? (
                 <Image
-                  src={`http://localhost:8080/${userCover}`}
+                  src={`http://localhost:8080/${sanitizedUserCover}`}
                   alt={`${userName}'s cover`}
                   width={128}
                   height={128}
