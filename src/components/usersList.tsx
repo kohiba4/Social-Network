@@ -1,6 +1,6 @@
 'use client';
 
-import { use } from "react";
+import { use, useState } from "react";
 import {UserLogo} from "@/components/user-logo";
 
 
@@ -32,17 +32,26 @@ export default function UsersListComponent({
   selectedUser,
   setSelectedUser,
 }: UsersListProps) {
+  const [searchUser, setSearchUser] = useState("");
+
+  console.log("searchUser:", searchUser);
   return (
     <div className="w-1/4 bg-white border-r overflow-y-auto">
       <div className="p-4 border-b">
         <input
+          value={searchUser}
+          onChange={(e) => setSearchUser(e.target.value)}
           type="text"
           placeholder="Search users..."
           className="w-full p-2 border rounded text-sm"
         />
       </div>
       <ul>
-        {users.map((user) => (
+        {users
+        .filter(user =>
+          !searchUser || user.username.toLowerCase().includes(searchUser.toLowerCase())
+        )
+        .map((user) => (
           <li
             key={user.username}
             onClick={() => setSelectedUser({ id: user.id, username: user.username, pfp: user.pfp })}
@@ -61,15 +70,35 @@ export default function UsersListComponent({
               <div className="text-sm text-gray-500 truncate">{user.lastMessage}</div>
             </div>
             <div className="text-xs text-gray-400">
-              {new Date(user.lastMessageDate).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true,
-              })}
+              {user.lastMessageDate && formatLastMessageDate(user.lastMessageDate)}
             </div>
           </li>
-        ))}
+      ))}
+
       </ul>
     </div>
   );
+}
+
+function formatLastMessageDate(dateString: string) {
+  const date = new Date(dateString);
+  const now = new Date();
+
+  const isToday = date.toDateString() === now.toDateString();
+
+  const yesterday = new Date();
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday = date.toDateString() === yesterday.toDateString();
+
+  if (isToday) {
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } else if (isYesterday) {
+    return 'Yesterday';
+  } else {
+    return date.toLocaleDateString(); 
+  }
 }

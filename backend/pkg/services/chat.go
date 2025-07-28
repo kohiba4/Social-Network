@@ -25,7 +25,7 @@ func CreateChat(db *sql.DB, chat models.Chat) error {
 
 func GetChat(db *sql.DB, sender_id int, receiver_id int) ([]models.ChatToGet, error) {
 	query := `
-        SELECT sender_id, receiver_id, content, sent_at
+        SELECT sender_id, receiver_id, content, sent_at, is_read
         FROM chats
         WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)`
 
@@ -44,7 +44,7 @@ func GetChat(db *sql.DB, sender_id int, receiver_id int) ([]models.ChatToGet, er
 
 	for rows.Next() {
 		var chat models.ChatToGet
-		if err := rows.Scan(&chat.Sender, &chat.Receiver, &chat.Content, &chat.MsgDate); err != nil {
+		if err := rows.Scan(&chat.Sender, &chat.Receiver, &chat.Content, &chat.MsgDate, &chat.IsRead); err != nil {
 			return nil, fmt.Errorf("failed to scan chat: %v", err)
 		}
 		chat.SenderUserName = ""
@@ -54,6 +54,20 @@ func GetChat(db *sql.DB, sender_id int, receiver_id int) ([]models.ChatToGet, er
 	}
 
 	return chats, nil
+}
+
+func UpdateChatReadStatus(db *sql.DB, sender_id string, receiver_id string) error {
+	query := `
+	UPDATE chats
+	SET is_read = 1
+	WHERE sender_id = ? AND receiver_id = ?`
+
+	_, err := db.Exec(query, sender_id, receiver_id)
+	if err != nil {
+		fmt.Printf("Error updating chat read status: %v", err)
+		return err
+	}
+	return nil
 }
 
 func CreateGroupChat(db *sql.DB, chat models.Chat) error {
@@ -103,6 +117,7 @@ func GetGroupChat(db *sql.DB, group_id int) ([]models.ChatToGet, error) {
 		}
 		chat.SenderUserName = sender.Username
 		chat.SenderPfp = sender.Pfp
+		chat.IsRead = false
 		chat.MsgType = "group_text"
 		chats = append(chats, chat)
 	}

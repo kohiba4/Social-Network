@@ -4,7 +4,7 @@ import { useWebSocket } from '@/lib/websocketContext';
 import { useSession } from 'next-auth/react';
 import type { SelectedUser } from './usersList';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {faFaceSmile} from '@fortawesome/free-solid-svg-icons';
+import {faFaceSmile, faCheckDouble} from '@fortawesome/free-solid-svg-icons';
 import EmojiPicker from 'emoji-picker-react';
 import type { EmojiClickData } from 'emoji-picker-react';
 import {UserLogo} from "@/components/user-logo";
@@ -52,7 +52,9 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
     
             if (res.ok) {
               const data = await res.json();
-              setMessages(data);
+              setMessages(Array.isArray(data) ? data : []);
+              console.log("Fetched messages:", data);
+              sendMessage("isRead"); // Send a message to the server to notify about the new chat
             } else {
               const data = await res.json();
               setError('Fetching chat messages failed');
@@ -65,6 +67,26 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
     
         fetchChatMessages();
       }, [session, selectedUser, selectedGroup]);
+
+      useEffect(() => {
+        (messages ?? []).forEach(msg => {
+          if (
+            msg.sender === String(selectedUser?.id) &&
+            msg.receiver === String(session?.user?.id) &&
+            !msg.isRead
+          ) {
+            setMessages(prev => {
+              return prev.map(msg =>
+                  msg.sender === String(selectedUser?.id) && msg.receiver === String(session?.user?.id)
+                      ? { ...msg, isRead: true }
+                      : msg
+              );
+            });
+            sendMessage("isRead");
+          }
+        });
+      }, [messages, selectedUser?.id, session?.user?.id]);
+
 
   // Filter and map messages for this chat
   console.log("messages", messages)
@@ -99,6 +121,12 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
             <br />
             <span className={`flex justify-end text-xs ${msg.sender === String(session?.user?.id)  ? 'text-gray-200' : 'text-gray-500'} ml-2`}>
               {new Date(msg.msgdate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+              {/* Read ticks for sent messages */}
+              {msg.sender === String(session?.user?.id) && (
+                <span className={`ml-1 ${msg.isRead ? 'text-blue-400' : 'text-gray-400'}`}>
+                  <FontAwesomeIcon icon={faCheckDouble} />
+                </span>
+              )}
             </span>
           </span>
         </div>
@@ -106,7 +134,7 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
 
   
 
-  function sendMessage() {
+  function sendMessage(msgType: string) {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       console.log("WebSocket not connected.");
       return;
@@ -115,7 +143,14 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
       console.log("Missing sender or receiver ID.");
       return;
     }
-    const payload = selectedUser ? {
+    const payload = selectedUser && msgType === "isRead" ? 
+    {
+      sender: String(selectedUser.id),
+      receiver: String(session.user.id),
+      content: "read",
+      msgdate: new Date().toISOString(),
+      msgtype: 'isRead'
+    } : selectedUser ? {
       sender: String(session.user.id),
       receiver: String(selectedUser.id),
       content: chatInput,
@@ -198,13 +233,13 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
           onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              sendMessage();
+              sendMessage("text");
             }
           }}
         />
         <button
           className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full disabled:bg-gray-300 disabled:text-gray-500"
-          onClick={sendMessage}
+          onClick={() => sendMessage("text")}
           disabled={chatInput.trim() === ''}
         >
           Send

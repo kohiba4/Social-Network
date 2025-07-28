@@ -14,6 +14,7 @@ type ChatToGet struct {
 	Receiver string `json:"receiver"` // ID of the recipient
 	Content  string `json:"content"`  // Message content
 	MsgDate  string `json:"msgdate"`
+	IsRead bool `json:"isRead"`
 	MsgType  string `json:"msgtype"`
 }
 

@@ -9,6 +9,7 @@ type Message = {
   receiver: string;
   content: string;
   msgdate: string;
+  isRead: boolean;
   msgtype: string;
 };
 
@@ -83,6 +84,14 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                 }
                 return updated;
             });
+        } else if (data.msgtype === "isRead") {
+          setMessages(prev => {
+              return prev.map(msg =>
+                  msg.sender === data.sender && msg.receiver === data.receiver
+                      ? { ...msg, isRead: true }
+                      : msg
+              );
+          });
         }
         // } else if (data.msgtype === "online" || data.msgtype === "offline"){
         //     const chatIDElement = document.getElementById("chatID");
