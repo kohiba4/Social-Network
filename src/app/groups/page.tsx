@@ -147,12 +147,6 @@ export default function HomePage() {
     return groups.filter((group) => group.category === category).length
   }
 
-  if (!session) {
-    setLoading(true)
-  } else {
-    setLoading(false)
-  }
-
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
