@@ -100,16 +100,16 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 		-- User's own posts (visible regardless of privacy)
 		OR p.user_id = ?
 		
-		-- Private posts where user is an accepted follower
-		OR (p.privacy = 'private' AND EXISTS (
+		-- Almost-private posts where user is an accepted follower
+		OR (p.privacy = 'almost-private' AND EXISTS (
 			SELECT 1 FROM followers f 
 			WHERE f.following_id = p.user_id 
 			AND f.follower_id = ? 
 			AND f.status = 'accepted'
 		))
 		
-		-- Almost-private posts where user has specific visibility
-		OR (p.privacy = 'almost-private' AND EXISTS (
+		-- Private posts where user has specific visibility (chosen by creator)
+		OR (p.privacy = 'private' AND EXISTS (
 			SELECT 1 FROM post_visibility pv 
 			WHERE pv.post_id = p.id 
 			AND pv.user_id = ?
