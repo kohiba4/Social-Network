@@ -24,11 +24,11 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
         user: { id: number; username: string; profileImage?: string | undefined };
     }[]>([]);
     const [postPhoto, setPostPhoto] = useState<File | null>(null);
-    const [postVideo, setPostVideo] = useState<File | null>(null);
+    const imageInputRef = React.useRef<HTMLInputElement | null>(null);
     const [showImageInput, setShowImageInput] = useState(false);
     const [error, setError] = useState('');
 
-    // Debug: log selectedFollowers whenever it changes
+    //debuggin
     useEffect(() => {
         console.log('Selected followers:', selectedFollowers);
     }, [selectedFollowers]);
@@ -121,19 +121,19 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
             photo: postPhoto ? postPhoto.name : null,
             followers: selectedFollowers,
         });
-            // Create post using our API utility
-            try {
-                await createPost(formData);
-                
-                // Reset form fields after successful post
-                setPostText('');
-                setPostPhoto(null);
-                setPostVideo(null);
-                
-                // Refresh posts
-                onPostCreated?.();
+        try {
+            await createPost(formData);
+            // Reset form fields after successful post
+            setPostText('');
+            setPostPhoto(null);
+            setPostVideo(null);
+            // Clear the file input visually
+            if (imageInputRef.current) {
+                imageInputRef.current.value = '';
             }
-        catch (error: any) {
+            // Refresh posts
+            onPostCreated?.();
+        } catch (error: any) {
             console.error('Error creating post:', error);
             setError(error?.message || 'Failed to create post. Please try again.');
         }
@@ -171,7 +171,6 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
             await createGroupPost(formData);
             setPostText('');
             setPostPhoto(null);
-            setPostVideo(null);
             onPostCreated?.();
 
         } catch (error: any) {
@@ -219,26 +218,36 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
                     className="border p-2 rounded-xl "
                 />
                 <div className="flex gap-4">
-                    <button type="button" onClick={() => setShowImageInput(!showImageInput)}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (showImageInput) {
+                                setPostPhoto(null);
+                                if (imageInputRef.current) {
+                                    imageInputRef.current.value = '';
+                                }
+                            }
+                            setShowImageInput(!showImageInput);
+                        }}
+                    >
                         {showImageInput ? "Remove Media" : "Add Media"}
                     </button>
                 </div>
-                    {showImageInput && (
-                        <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                    setPostPhoto(e.target.files[0]);
-                                }
-                            }}
-                            className="border p-2 rounded-xl w-full"
-                        />
-                    )}
+                {showImageInput && (
+                    <input
+                        ref={imageInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                                setPostPhoto(e.target.files[0]);
+                            }
+                        }}
+                        className="border p-2 rounded-xl w-full"
+                    />
+                )}
 
-                    {showPrivacy && (
-
-
+                {showPrivacy && (
                 <div style = {groupBadgeStyles} >
                     <label className="block mb-2">Post Privacy</label>
                     <Select
