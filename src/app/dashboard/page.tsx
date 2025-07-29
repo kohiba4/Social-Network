@@ -6,12 +6,15 @@ import PostForm from "@/components/postForm"
 import { fetchUserPosts, type Post } from "@/lib/api"
 import ScrollToTopButton from "@/components/ScrollButton"
 import { useSession } from "next-auth/react"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function Page() {
   const [posts, setPosts] = useState<Post[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [postError, setPostError] = useState("")
-  const scrollRef = useRef<HTMLDivElement>(null!) //! telling it it will start as null but will be assigned later
+  const scrollRef = useRef<HTMLDivElement>(null!)
 
   const { data: session, status } = useSession()
   const userId = session?.user?.id
@@ -42,19 +45,37 @@ export default function Page() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-2 sm:p-4 md:p-6">
-      <div className="max-w-4xl mx-auto">
-        {/* ref for the scroll */}
-        <div ref={scrollRef} className="mb-6 sm:mb-8">
-          <PostForm onPostCreated={loadPosts} />
-        </div>
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-2 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Dashboard</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </header>
 
-        {/* displaying all posts */}
-        <div className="w-full">
-          <PostList posts={posts} isLoading={isLoading} error={postError} />
-        </div>
+      {/* Main Content */}
+      <div className="flex-1 overflow-auto">
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-2 sm:p-4 md:p-6">
+          <div className="max-w-4xl mx-auto">
+            {/* ref for the scroll */}
+            <div ref={scrollRef} className="mb-6 sm:mb-8">
+              <PostForm onPostCreated={loadPosts} />
+            </div>
 
-        <ScrollToTopButton targetRef={scrollRef} />
+            {/* displaying all posts */}
+            <div className="w-full">
+              <PostList posts={posts} isLoading={isLoading} error={postError} />
+            </div>
+
+            <ScrollToTopButton targetRef={scrollRef} />
+          </div>
+        </div>
       </div>
     </div>
   )

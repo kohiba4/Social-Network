@@ -8,6 +8,9 @@ import PostList from "@/components/postList";
 
 import { type GroupPost } from "@/lib/api";
 import ChatBox from "@/components/chatbox";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 interface Group {
   id: number;
@@ -206,6 +209,21 @@ export default function GroupPage() {
   if (!group) return <p className="p-6 text-red-600">Group not found</p>;
 
   return (
+    <div className="flex flex-col h-full">
+            {/* Header */}
+      <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-2 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Messages</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </header>
+
+    
     <div className="p-6 max-w-4xl mx-auto">
       {/* Back Button */}
       <button
@@ -581,6 +599,6 @@ export default function GroupPage() {
 
     </div>
 
-    
+    </div>
   );
 }

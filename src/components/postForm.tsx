@@ -328,7 +328,7 @@ export default function PostForm({ onPostCreated, showPrivacy = true, groupId }:
               className="px-3 py-2 text-xs sm:text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
             >
               {showImageInput ? "Remove Media" : "Add Media"}
-            </button>l
+            </button>
           </div>
 
           {showImageInput && (

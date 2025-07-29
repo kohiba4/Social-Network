@@ -4,6 +4,9 @@ import { useSession } from "next-auth/react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { UsersIcon, EyeIcon } from "@heroicons/react/24/outline"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 interface Group {
   id: number
@@ -145,21 +148,25 @@ export default function HomePage() {
   }
 
   if (!session) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 md:p-8">
-        <div className="max-w-4xl mx-auto">
-          <Header title="Sign In Required" />
-          <div className="text-center p-8 bg-white dark:bg-gray-800 rounded-xl shadow-lg">
-            <UsersIcon className="h-16 w-16 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">Please sign in to view and join groups.</p>
-          </div>
-        </div>
-      </div>
-    )
+    setLoading(true)
+  } else {
+    setLoading(false)
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 md:p-8">
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-2 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Groups</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </header>
       <div className="max-w-4xl mx-auto">
         <Header title="Groups" />
         {/* Header Section */}

@@ -5,6 +5,9 @@ import { useSession } from 'next-auth/react';
 import UsersListComponent, { User, SelectedUser } from '@/components/usersList';
 import ChatBox from '@/components/chatbox';
 import { useWebSocket } from '@/lib/websocketContext';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function Page() {
   const [users, setUsers] = useState<User[]>([]);
@@ -34,6 +37,19 @@ export default function Page() {
   }, [session, messages, onlineUsers]);
 
   return (
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-2 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Messages</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </header>
     <div className='flex w-[calc(100%+6rem)] h-screen -m-12'>
       <UsersListComponent
         users={users}
@@ -48,6 +64,7 @@ export default function Page() {
           <div className="m-auto text-gray-400">Select a conversation to start chatting</div>
         )}
       </div>
+    </div>
     </div>
   );
 }

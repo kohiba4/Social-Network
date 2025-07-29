@@ -61,6 +61,11 @@ social-network
 │  │  │  │  ├─ 1751805739477131900.jpg
 │  │  │  │  ├─ 1751805837480983500.jpg
 │  │  │  │  ├─ 1751805911125534100.jpg
+│  │  │  │  ├─ 1753190458243619577.gif
+│  │  │  │  ├─ 1753689613952724123.jpg
+│  │  │  │  ├─ 1753774966940708512.jpg
+│  │  │  │  ├─ 1753775944210104094.jpg
+│  │  │  │  ├─ 1753785789371437033.jpg
 │  │  │  │  ├─ avatar_20_1752749997.jpg
 │  │  │  │  └─ avatar_20_1752750048.jpg
 │  │  │  ├─ migrations
@@ -160,11 +165,11 @@ social-network
 │        ├─ cover_6_1752866578.jpg
 │        └─ cover_7_1752932038.jpg
 ├─ bun.lock
+├─ components.json
 ├─ delete.txt
 ├─ eslint.config.mjs
 ├─ go.mod
 ├─ go.sum
-├─ middleware.ts
 ├─ next.config.ts
 ├─ notes.txt
 ├─ package-lock.json
@@ -197,6 +202,8 @@ social-network
 │  │  │  │  └─ route.ts
 │  │  │  └─ user
 │  │  │     └─ [userId]
+│  │  │        ├─ OwnPostFetch
+│  │  │        │  └─ route.ts
 │  │  │        ├─ followers
 │  │  │        │  └─ route.ts
 │  │  │        └─ postFetch
@@ -240,20 +247,49 @@ social-network
 │  │  ├─ ProfileComponent.tsx
 │  │  ├─ ScrollButton.tsx
 │  │  ├─ UserAvatar.tsx
+│  │  ├─ app-sidebar.tsx
+│  │  ├─ calendars.tsx
 │  │  ├─ chatbox.tsx
+│  │  ├─ date-picker.tsx
+│  │  ├─ nav-favorites.tsx
+│  │  ├─ nav-main.tsx
+│  │  ├─ nav-projects.tsx
+│  │  ├─ nav-secondary.tsx
+│  │  ├─ nav-user.tsx
+│  │  ├─ nav-workspaces.tsx
 │  │  ├─ post.tsx
 │  │  ├─ postForm.tsx
 │  │  ├─ postList.tsx
 │  │  ├─ profilesList.tsx
+│  │  ├─ sidebar-left.tsx
+│  │  ├─ sidebar-right.tsx
+│  │  ├─ team-switcher.tsx
+│  │  ├─ ui
+│  │  │  ├─ avatar.tsx
+│  │  │  ├─ breadcrumb.tsx
+│  │  │  ├─ button.tsx
+│  │  │  ├─ calendar.tsx
+│  │  │  ├─ collapsible.tsx
+│  │  │  ├─ dropdown-menu.tsx
+│  │  │  ├─ input.tsx
+│  │  │  ├─ popover.tsx
+│  │  │  ├─ separator.tsx
+│  │  │  ├─ sheet.tsx
+│  │  │  ├─ sidebar.tsx
+│  │  │  ├─ skeleton.tsx
+│  │  │  └─ tooltip.tsx
 │  │  ├─ user-logo.tsx
 │  │  └─ usersList.tsx
 │  ├─ hooks
+│  │  ├─ use-mobile.ts
 │  │  ├─ useAuth.ts
 │  │  └─ useNotifications.ts
 │  ├─ lib
 │  │  ├─ api.ts
+│  │  ├─ utils.ts
 │  │  ├─ websocket.ts
 │  │  └─ websocketContext.tsx
+│  ├─ middleware.ts
 │  └─ types
 │     └─ next-auth.d.ts
 └─ tsconfig.json
