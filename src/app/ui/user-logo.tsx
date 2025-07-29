@@ -61,7 +61,7 @@ export default function UserLogo() {
     : undefined;
 
   return (
-    <div className="gap-2 flex flex-row items-center leading-none text-black">
+    <div className="gap-2 flex flex-row items-center leading-none text-white">
       <div className="relative h-10 w-10">
         {!imageError && sanitizedUserImage ? (
           <Image

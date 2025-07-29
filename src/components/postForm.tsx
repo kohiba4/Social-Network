@@ -1,294 +1,406 @@
-"use Client";
+"use client"
 
-import { useSession } from 'next-auth/react';
-import React, { useState, useEffect, CSSProperties } from "react";
-import Select from "react-select";
-import { createPost, createGroupPost, fetchFollowers } from "@/lib/api";
+import { useSession } from "next-auth/react"
+import React, { useState, useEffect } from "react"
+import Select from "react-select"
+import { createPost, createGroupPost, fetchFollowers } from "@/lib/api"
 
 interface PostFormProps {
-  onPostCreated?: () => void;
-  showPrivacy?: boolean; //Optional prop to remove privacy field
-    groupId?: string; //Optional prop for groupid
+  onPostCreated?: () => void
+  showPrivacy?: boolean //Optional prop to remove privacy field
+  groupId?: string //Optional prop for groupid
 }
 
 export default function PostForm({ onPostCreated, showPrivacy = true, groupId }: PostFormProps) {
+  const [postError, setPostError] = useState("")
+  const [postText, setPostText] = useState("")
+  const [privacy, setPrivacy] = useState("public")
+  const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]) //to store multiple values (the followers)
+  const [followers, setFollowers] = useState<
+    {
+      id: number
+      follower_id: number
+      following_id: number
+      user: { id: number; username: string; profileImage?: string | undefined }
+    }[]
+  >([])
+  const [postPhoto, setPostPhoto] = useState<File | null>(null)
+  const imageInputRef = React.useRef<HTMLInputElement | null>(null)
+  const [showImageInput, setShowImageInput] = useState(false)
+  const [error, setError] = useState("")
 
-    const [postError, setPostError] = useState('');
-    const [postText, setPostText] = useState('');
-    const [privacy, setPrivacy] = useState('public');
-    const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]); //to store multiple values (the followers)
-    const [followers, setFollowers] = useState<{
-        id: number;
-        follower_id: number;
-        following_id: number;
-        user: { id: number; username: string; profileImage?: string | undefined };
-    }[]>([]);
-    const [postPhoto, setPostPhoto] = useState<File | null>(null);
-    const imageInputRef = React.useRef<HTMLInputElement | null>(null);
-    const [showImageInput, setShowImageInput] = useState(false);
-    const [error, setError] = useState('');
+  // Check if dark mode is active
+  const [isDarkMode, setIsDarkMode] = useState(false)
 
-    //debuggin
-    useEffect(() => {
-        console.log('Selected followers:', selectedFollowers);
-    }, [selectedFollowers]);
-
-    const {data: session} = useSession();
-
-    const privacyOptions = [
-        { value: 'public', label: 'Public' },
-        { value: 'almost-private', label: 'Followers' },
-        { value: 'private', label: 'Private' },
-    ]
-
-    const groupBadgeStyles: CSSProperties = {
-        backgroundColor: '#000000',
-        borderRadius: '1em',
-        border: '1px solid white',
-        color: '#FFFFFF',
-        display: 'inline-block',
-        fontSize: 14,
-        fontWeight: 'normal',
-        lineHeight: '1',
-        minWidth: 1,
-        padding: '1em',
-        textAlign: 'center',
-    };
-
-    const customStyles = {
-        control: (baseStyles: any) => ({
-            ...baseStyles,
-            backgroundColor: '#000',
-            color: '#fff',
-            borderColor: '#555',
-        }),
-        singleValue: (baseStyles: any) => ({
-            ...baseStyles,
-            color: '#fff',
-        }),
-        menu: (baseStyles: any) => ({
-            ...baseStyles,
-            backgroundColor: '#000',
-            color: '#fff',
-        }),
-        option: (baseStyles: any, state: any) => ({
-            ...baseStyles,
-            backgroundColor: state.isFocused ? '#333' : '#000',
-            color: '#fff',
-            cursor: 'pointer',
-        }),
-        input: (baseStyles: any) => ({
-            ...baseStyles,
-            color: '#fff',
-        }),
-        placeholder: (baseStyles: any) => ({
-            ...baseStyles,
-            color: '#ccc',
-        }),
-    };
-
-    // type PostFormProps = {
-    //     onPostCreated?: () => void;
-    // };
-
-    const handlePostSubmit = async (e : React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-
-        if (!postText.trim()) {
-            setError('Post text cannot be empty');
-            return;
-        }
-        if (!session?.user?.id) {
-            setError('You must be logged in to create a post');
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append('userId', session?.user?.id);
-        formData.append('text', postText);
-        formData.append('privacy', privacy);
-        formData.append('followers', JSON.stringify(selectedFollowers));
-        if (postPhoto) {
-            formData.append('photo', postPhoto);
-        }
-
-        // Log the form data for debugging
-        console.log('Form data being sent:', {
-            userId: session?.user?.id,
-            text: postText,
-            privacy: privacy,
-            photo: postPhoto ? postPhoto.name : null,
-            followers: selectedFollowers,
-        });
-        try {
-            await createPost(formData);
-            // Reset form fields after successful post
-            setPostText('');
-            setPostPhoto(null);
-            setPostVideo(null);
-            // Clear the file input visually
-            if (imageInputRef.current) {
-                imageInputRef.current.value = '';
-            }
-            // Refresh posts
-            onPostCreated?.();
-        } catch (error: any) {
-            console.error('Error creating post:', error);
-            setError(error?.message || 'Failed to create post. Please try again.');
-        }
+  useEffect(() => {
+    const checkDarkMode = () => {
+      setIsDarkMode(document.documentElement.classList.contains("dark"))
     }
 
-    const handleGroupPostSubmit = async (e: React.FormEvent, groupId: string) => {
-        e.preventDefault();
-        setError('');
+    checkDarkMode()
 
-        if (!postText.trim()) {
-            setError('Post text cannot be empty');
-            return;
-        }
-        if (!session?.user?.id) {
-            setError('You must be logged in to create a post');
-            return;
-        }
+    // Listen for theme changes
+    const observer = new MutationObserver(checkDarkMode)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    })
 
-        const formData = new FormData();
-        formData.append('userId', session?.user?.id);
-        formData.append('groupId', groupId);
-        formData.append('text', postText);
-        if (postPhoto) {
-            formData.append('photo', postPhoto);
-        }
+    return () => observer.disconnect()
+  }, [])
 
-        console.log('Group Form data being sent:', {
-            userId: session?.user?.id,
-            groupId: groupId,
-            text: postText,
-            photo: postPhoto ? postPhoto.name : null,
-        });
+  //debugging
+  useEffect(() => {
+    console.log("Selected followers:", selectedFollowers)
+  }, [selectedFollowers])
 
-        try {
-            await createGroupPost(formData);
-            setPostText('');
-            setPostPhoto(null);
-            onPostCreated?.();
+  const { data: session } = useSession()
 
-        } catch (error: any) {
-            console.error('Error creating group post:', error);
-            setError(error?.message || 'Failed to create group post. Please try again.');
-        }
-        };
+  const privacyOptions = [
+    { value: "public", label: "Public" },
+    { value: "almost-private", label: "Followers" },
+    { value: "private", label: "Private" },
+  ]
 
-    useEffect(() => {
+  const customStyles = {
+    control: (baseStyles: any, state: any) => ({
+      ...baseStyles,
+      backgroundColor: "transparent",
+      borderColor: state.isFocused ? "#3b82f6" : "#d1d5db", // blue-500 : gray-300
+      borderWidth: "1px",
+      borderRadius: "0.75rem", // rounded-xl
+      minHeight: "2.5rem", // h-10
+      boxShadow: state.isFocused ? "0 0 0 2px rgba(59, 130, 246, 0.5)" : "none",
+      "&:hover": {
+        borderColor: state.isFocused ? "#3b82f6" : "#9ca3af", // blue-500 : gray-400
+      },
+    }),
+    singleValue: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "inherit",
+    }),
+    menu: (baseStyles: any) => ({
+      ...baseStyles,
+      backgroundColor: "white",
+      border: "1px solid #e5e7eb", // gray-200
+      borderRadius: "0.75rem",
+      boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+      zIndex: 50,
+    }),
+    option: (baseStyles: any, state: any) => ({
+      ...baseStyles,
+      backgroundColor: state.isFocused ? "#f3f4f6" : "transparent", // gray-100
+      color: "#374151", // gray-700
+      cursor: "pointer",
+      padding: "0.5rem 0.75rem",
+      "&:hover": {
+        backgroundColor: "#f3f4f6", // gray-100
+      },
+    }),
+    input: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "inherit",
+    }),
+    placeholder: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#9ca3af", // gray-400
+    }),
+    multiValue: (baseStyles: any) => ({
+      ...baseStyles,
+      backgroundColor: "#e5e7eb", // gray-200
+      borderRadius: "0.375rem",
+    }),
+    multiValueLabel: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#374151", // gray-700
+    }),
+    multiValueRemove: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#6b7280", // gray-500
+      "&:hover": {
+        backgroundColor: "#dc2626", // red-600
+        color: "white",
+      },
+    }),
+  }
+
+  // Dark mode styles
+  const darkCustomStyles = {
+    control: (baseStyles: any, state: any) => ({
+      ...baseStyles,
+      backgroundColor: "transparent",
+      borderColor: state.isFocused ? "#3b82f6" : "#4b5563", // blue-500 : gray-600
+      borderWidth: "1px",
+      borderRadius: "0.75rem",
+      minHeight: "2.5rem",
+      boxShadow: state.isFocused ? "0 0 0 2px rgba(59, 130, 246, 0.5)" : "none",
+      "&:hover": {
+        borderColor: state.isFocused ? "#3b82f6" : "#6b7280", // blue-500 : gray-500
+      },
+    }),
+    singleValue: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#f9fafb", // gray-50
+    }),
+    menu: (baseStyles: any) => ({
+      ...baseStyles,
+      backgroundColor: "#1f2937", // gray-800
+      border: "1px solid #374151", // gray-700
+      borderRadius: "0.75rem",
+      boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2)",
+      zIndex: 50,
+    }),
+    option: (baseStyles: any, state: any) => ({
+      ...baseStyles,
+      backgroundColor: state.isFocused ? "#374151" : "transparent", // gray-700
+      color: "#f9fafb", // gray-50
+      cursor: "pointer",
+      padding: "0.5rem 0.75rem",
+      "&:hover": {
+        backgroundColor: "#374151", // gray-700
+      },
+    }),
+    input: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#f9fafb", // gray-50
+    }),
+    placeholder: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#9ca3af", // gray-400
+    }),
+    multiValue: (baseStyles: any) => ({
+      ...baseStyles,
+      backgroundColor: "#374151", // gray-700
+      borderRadius: "0.375rem",
+    }),
+    multiValueLabel: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#f9fafb", // gray-50
+    }),
+    multiValueRemove: (baseStyles: any) => ({
+      ...baseStyles,
+      color: "#9ca3af", // gray-400
+      "&:hover": {
+        backgroundColor: "#dc2626", // red-600
+        color: "white",
+      },
+    }),
+  }
+
+  const handlePostSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError("")
+
+    if (!postText.trim()) {
+      setError("Post text cannot be empty")
+      return
+    }
+    if (!session?.user?.id) {
+      setError("You must be logged in to create a post")
+      return
+    }
+
+    const formData = new FormData()
+    formData.append("userId", session?.user?.id)
+    formData.append("text", postText)
+    formData.append("privacy", privacy)
+    formData.append("followers", JSON.stringify(selectedFollowers))
+    if (postPhoto) {
+      formData.append("photo", postPhoto)
+    }
+
+    // Log the form data for debugging
+    console.log("Form data being sent:", {
+      userId: session?.user?.id,
+      text: postText,
+      privacy: privacy,
+      photo: postPhoto ? postPhoto.name : null,
+      followers: selectedFollowers,
+    })
+    try {
+      await createPost(formData)
+      // Reset form fields after successful post
+      setPostText("")
+      setPostPhoto(null)
+      // Clear the file input visually
+      if (imageInputRef.current) {
+        imageInputRef.current.value = ""
+      }
+      // Refresh posts
+      onPostCreated?.()
+    } catch (error: any) {
+      console.error("Error creating post:", error)
+      setError(error?.message || "Failed to create post. Please try again.")
+    }
+  }
+
+  const handleGroupPostSubmit = async (e: React.FormEvent, groupId: string) => {
+    e.preventDefault()
+    setError("")
+
+    if (!postText.trim()) {
+      setError("Post text cannot be empty")
+      return
+    }
+    if (!session?.user?.id) {
+      setError("You must be logged in to create a post")
+      return
+    }
+
+    const formData = new FormData()
+    formData.append("userId", session?.user?.id)
+    formData.append("groupId", groupId)
+    formData.append("text", postText)
+    if (postPhoto) {
+      formData.append("photo", postPhoto)
+    }
+
+    console.log("Group Form data being sent:", {
+      userId: session?.user?.id,
+      groupId: groupId,
+      text: postText,
+      photo: postPhoto ? postPhoto.name : null,
+    })
+
+    try {
+      await createGroupPost(formData)
+      setPostText("")
+      setPostPhoto(null)
+      onPostCreated?.()
+    } catch (error: any) {
+      console.error("Error creating group post:", error)
+      setError(error?.message || "Failed to create group post. Please try again.")
+    }
+  }
+
+  useEffect(() => {
     const fetchUserFollowers = async () => {
-        try {
-            const userId = session?.user?.id;
-            if (!userId) return;
-            const data = await fetchFollowers(userId);
-            setFollowers(data);
-        } catch (err) {
-            console.error("Failed to fetch followers", err);
-        }
-    };
+      try {
+        const userId = session?.user?.id
+        if (!userId) return
+        const data = await fetchFollowers(userId)
+        setFollowers(data)
+      } catch (err) {
+        console.error("Failed to fetch followers", err)
+      }
+    }
 
-        if (privacy === 'private') {
-            fetchUserFollowers();
-        }
-    }, [privacy, session]);
+    if (privacy === "private") {
+      fetchUserFollowers()
+    }
+  }, [privacy, session])
 
-    const followerOptions = (followers ?? []).map(f => ({
-        value: f?.follower_id,
-        label: f?.user?.username ?? 'Unknown',
-       }));
+  const followerOptions = (followers ?? []).map((f) => ({
+    value: f?.follower_id,
+    label: f?.user?.username ?? "Unknown",
+  }))
 
+  return (
+    <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
+      {/* Container with responsive width starting at 200px */}
+      <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto">
 
-    return (
-        <div id="addPost-container" className="flex flex-col items-center justify-center p-4">
-            <div id="pfp">
-                {/* will have img src of user pfp */}
-                
-            </div>
-            <form id="addPost-form" onSubmit={showPrivacy ? handlePostSubmit : (e) => handleGroupPostSubmit(e, groupId || '')} className="flex flex-col gap-4 w-200 self-center">
-                <input
-                    type="text"
-                    id="addPost-text"
-                    placeholder="What's on your mind?"
-                    value={postText}
-                    onChange={(e) => setPostText(e.target.value)}
-                    className="border p-2 rounded-xl "
+        <form
+          onSubmit={showPrivacy ? handlePostSubmit : (e) => handleGroupPostSubmit(e, groupId || "")}
+          className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700"
+        >
+          <textarea
+            id="addPost-text"
+            placeholder="What's on your mind?"
+            value={postText}
+            onChange={(e) => setPostText(e.target.value)}
+            rows={3}
+            className="border border-gray-300 dark:border-gray-600 p-2 sm:p-3 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none text-sm sm:text-base"
+          />
+
+          <div className="flex gap-2 sm:gap-4 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                if (showImageInput) {
+                  setPostPhoto(null)
+                  if (imageInputRef.current) {
+                    imageInputRef.current.value = ""
+                  }
+                }
+                setShowImageInput(!showImageInput)
+              }}
+              className="px-3 py-2 text-xs sm:text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            >
+              {showImageInput ? "Remove Media" : "Add Media"}
+            </button>l
+          </div>
+
+          {showImageInput && (
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) {
+                  setPostPhoto(e.target.files[0])
+                }
+              }}
+              className="border border-gray-300 dark:border-gray-600 p-2 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+            />
+          )}
+
+          {showPrivacy && (
+            <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
+              <label className="block mb-3 text-gray-700 dark:text-gray-300 text-sm sm:text-base font-medium">
+                Post Privacy
+              </label>
+              <div className="bg-white dark:bg-gray-700 rounded-xl border border-gray-300 dark:border-gray-600">
+                <Select
+                  className="basic-single text-sm"
+                  classNamePrefix="select"
+                  options={privacyOptions}
+                  name="privacy"
+                  onChange={(option) => setPrivacy(option?.value || "public")}
+                  value={privacyOptions.find((option) => option.value === privacy)}
+                  styles={isDarkMode ? darkCustomStyles : customStyles}
+                  isSearchable={false}
                 />
-                <div className="flex gap-4">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (showImageInput) {
-                                setPostPhoto(null);
-                                if (imageInputRef.current) {
-                                    imageInputRef.current.value = '';
-                                }
-                            }
-                            setShowImageInput(!showImageInput);
-                        }}
-                    >
-                        {showImageInput ? "Remove Media" : "Add Media"}
-                    </button>
-                </div>
-                {showImageInput && (
-                    <input
-                        ref={imageInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                                setPostPhoto(e.target.files[0]);
-                            }
-                        }}
-                        className="border p-2 rounded-xl w-full"
-                    />
-                )}
+              </div>
 
-                {showPrivacy && (
-                <div style = {groupBadgeStyles} >
-                    <label className="block mb-2">Post Privacy</label>
+              {privacy === "private" && (
+                <div className="mt-4">
+                  <label className="block mb-3 text-gray-700 dark:text-gray-300 text-sm sm:text-base font-medium">
+                    Choose Followers
+                  </label>
+                  <div className="bg-white dark:bg-gray-700 rounded-xl border border-gray-300 dark:border-gray-600">
                     <Select
-                        className="basic-single"
-                        classNamePrefix="select"
-                        options={privacyOptions}
-                        name="privacy"
-                        onChange={(option) => setPrivacy(option?.value || 'public')}
-                        value={privacyOptions.find(option => option.value === privacy)}
-                        styles={customStyles}
-                        isSearchable={false}
+                      isMulti
+                      name="followers"
+                      options={followerOptions}
+                      className="basic-multi-select text-sm"
+                      classNamePrefix="select"
+                      onChange={(selectedOptions) => setSelectedFollowers(selectedOptions.map((opt) => opt.value))}
+                      value={followerOptions.filter((opt) => selectedFollowers.includes(opt.value))}
+                      styles={isDarkMode ? darkCustomStyles : customStyles}
+                      isSearchable={false}
+                      placeholder="Select followers..."
                     />
-
-                    {privacy === 'private' && (
-                    <>
-                        <label className="block mt-4 mb-2">Choose Followers</label>
-                        <Select
-                        isMulti
-                        name="followers"
-                        options={followerOptions}
-                        className="basic-multi-select"
-                        classNamePrefix="select"
-                        onChange={(selectedOptions) =>
-                            setSelectedFollowers(selectedOptions.map((opt) => opt.value))
-                        }
-                        value={followerOptions.filter(opt => selectedFollowers.includes(opt.value))}
-                        styles={customStyles}
-                        isSearchable={false}
-                        />
-                    </>
-                    )}
+                  </div>
                 </div>
-                    )}
+              )}
+            </div>
+          )}
 
-                {/* should this be   one input? cuz both are of image types? */}
-                {error && <p className="text-red-500">{error}</p>}
-                <button type="submit" className="bg-blue-500 text-white p-2 rounded-xl">
-                    Post
-                </button>
-            </form>
-        </div>
-    );
-    
+          {error && (
+            <p className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded-lg border border-red-200 dark:border-red-800">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="bg-blue-500 hover:bg-blue-600 text-white p-2 sm:p-3 rounded-xl w-full transition-colors font-medium text-sm sm:text-base"
+          >
+            Post
+          </button>
+        </form>
+      </div>
+    </div>
+  )
 }
