@@ -25,9 +25,10 @@ function Header({ title }: { title?: string }) {
   )
 }
 
-export default function HomePage() {
+export default function GroupPage() {
   const { data: session } = useSession()
   const userId = session?.user?.id || ""
+  console.log("userId in groups page", userId)
 
   const [groups, setGroups] = useState<Group[]>([])
   const [showForm, setShowForm] = useState(false)
@@ -50,7 +51,11 @@ export default function HomePage() {
   const fetchGroups = async () => {
     setLoading(true)
     try {
-      const res = await fetch("http://localhost:8080/api/groups")
+      const res = await fetch("http://localhost:8080/api/groups", {
+        headers: {
+          "X-User-ID": session?.user?.id || "",
+        },
+      })
       if (!res.ok) throw new Error("Failed to fetch groups")
       const data = await res.json()
       setGroups(data)
@@ -75,7 +80,7 @@ export default function HomePage() {
       body: JSON.stringify({
         title,
         description,
-        creator_id: userId,
+        creator_id: Number(userId), // Ensure this is a number
         category,
       }),
     })

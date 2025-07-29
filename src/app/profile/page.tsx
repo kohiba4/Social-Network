@@ -11,8 +11,11 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function Page() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
+  const userId = session?.user?.id
+
+  console.log("user session in profile page", userId);
 
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -28,6 +31,7 @@ export default function Page() {
   });
 
   useEffect(() => {
+    if (status === "loading") return; // Wait for session to load
     if (!session?.user?.id) {
       router.push("/");
       return;
@@ -65,7 +69,7 @@ export default function Page() {
     };
 
     fetchProfile();
-  }, [session, router]);
+  }, [session, status, router]);
 
   if (isLoading || !session) {
     return (
@@ -219,6 +223,8 @@ export default function Page() {
     }
   };
 
+  console.log("profile")
+
   return (
     <div className="flex flex-col h-full">
             {/* Header */}
@@ -228,7 +234,7 @@ export default function Page() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbPage>Dashboard</BreadcrumbPage>
+              <BreadcrumbPage>Profile</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>

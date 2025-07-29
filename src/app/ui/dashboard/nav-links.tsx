@@ -38,6 +38,11 @@ export default function NavLinks() {
       href: "/users",
       icon: UserIcon,
     },
+    {
+      name: "Profile",
+      href: "/profile",
+      icon: UserIcon,
+    },
   ]
 
   return (

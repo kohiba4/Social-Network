@@ -178,6 +178,7 @@ func GetAllGroupsHandler(w http.ResponseWriter, r *http.Request) {
 
 
 func CreateGroupHandler(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Creating group...")
 	var req CreateGroupRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

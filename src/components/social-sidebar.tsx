@@ -2,10 +2,11 @@
 
 import type * as React from "react"
 import { Home, Users, MessageCircle, Bell, User, Settings, LogOut, UserPlus } from "lucide-react"
-import { useSession, signOut } from "next-auth/react"
+import { useSession, signOut, signIn } from "next-auth/react"
 import { usePathname } from "next/navigation"
 import { useNotificationContext } from "@/components/NotificationContext"
-import { UserLogo } from "@/components/user-logo"
+import UserLogo from "@/app/ui/user-logo"
+
 import {
   Sidebar,
   SidebarContent,
@@ -95,8 +96,15 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
         {session?.user && (
           <SidebarGroup>
             <SidebarGroupContent>
-              <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-sidebar-accent/50">
-              </div>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild className="h-auto p-3">
+                    <a href="/profile" className="flex items-center gap-3 w-full">
+                      <UserLogo />
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
@@ -147,15 +155,27 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={() => signOut()}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
-            >
-              <LogOut />
-              <span>Sign Out</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {session?.user ? (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => signOut()}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+              >
+                <LogOut />
+                <span>Sign Out</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ) : (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => signIn()}
+                className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
+              >
+                <LogOut />
+                <span>Sign In</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
       </SidebarFooter>
 
