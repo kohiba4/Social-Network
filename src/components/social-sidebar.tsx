@@ -69,12 +69,6 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
       icon: User,
       isActive: pathname === "/profile",
     },
-    {
-      title: "Settings",
-      url: "/settings",
-      icon: Settings,
-      isActive: pathname === "/settings",
-    },
   ]
 
   return (
