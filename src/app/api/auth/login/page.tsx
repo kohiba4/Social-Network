@@ -1,157 +1,179 @@
-"use client"
-import { useState } from "react"
-import type React from "react"
+"use client";
+import { useState } from "react";
+import type React from "react";
 
-import { useRouter } from "next/navigation"
-import { signIn, getSession } from "next-auth/react"
-import Image from "next/image"
-import HydrationSafe from "@/components/HydrationSafe"
-import { EyeIcon, EyeSlashIcon, EnvelopeIcon, LockClosedIcon, CameraIcon, CheckIcon } from "@heroicons/react/24/outline"
+import { useRouter } from "next/navigation";
+import { signIn, getSession } from "next-auth/react";
+import Image from "next/image";
+import HydrationSafe from "@/components/HydrationSafe";
+import {
+  EyeIcon,
+  EyeSlashIcon,
+  EnvelopeIcon,
+  LockClosedIcon,
+  CameraIcon,
+  CheckIcon,
+} from "@heroicons/react/24/outline";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [emailReg, setEmailReg] = useState("")
-  const [passwordReg, setPasswordReg] = useState("")
-  const [error, setError] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter()
-  const [firstName, setFirstName] = useState("")
-  const [lastName, setLastName] = useState("")
-  const [dobMonth, setDobMonth] = useState("")
-  const [dobDay, setDobDay] = useState("")
-  const [dobYear, setDobYear] = useState("")
-  const [username, setUsername] = useState("")
-  const [about, setAbout] = useState("")
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [confirmPassword, setConfirmPassword] = useState("")
-  const [showPassword, setShowPassword] = useState(false)
-  const [showRegPassword, setShowRegPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [profilePreview, setProfilePreview] = useState<string | null>(null)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [emailReg, setEmailReg] = useState("");
+  const [passwordReg, setPasswordReg] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [dobMonth, setDobMonth] = useState("");
+  const [dobDay, setDobDay] = useState("");
+  const [dobYear, setDobYear] = useState("");
+  const [username, setUsername] = useState("");
+  const [about, setAbout] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [profilePreview, setProfilePreview] = useState<string | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      setSelectedFile(file)
+      const file = e.target.files[0];
+      setSelectedFile(file);
 
       // Create preview URL
-      const previewUrl = URL.createObjectURL(file)
-      setProfilePreview(previewUrl)
+      const previewUrl = URL.createObjectURL(file);
+      setProfilePreview(previewUrl);
     }
-  }
+  };
 
   const getPasswordStrength = (password: string) => {
-    let strength = 0
-    if (password.length >= 8) strength += 25
-    if (/[A-Z]/.test(password)) strength += 25
-    if (/[0-9]/.test(password)) strength += 25
-    if (/[^A-Za-z0-9]/.test(password)) strength += 25
-    return strength
-  }
+    let strength = 0;
+    if (password.length >= 8) strength += 25;
+    if (/[A-Z]/.test(password)) strength += 25;
+    if (/[0-9]/.test(password)) strength += 25;
+    if (/[^A-Za-z0-9]/.test(password)) strength += 25;
+    return strength;
+  };
 
   const getPasswordStrengthText = (strength: number) => {
-    if (strength < 25) return "Weak"
-    if (strength < 50) return "Fair"
-    if (strength < 75) return "Good"
-    return "Strong"
-  }
+    if (strength < 25) return "Weak";
+    if (strength < 50) return "Fair";
+    if (strength < 75) return "Good";
+    return "Strong";
+  };
 
   const getPasswordStrengthColor = (strength: number) => {
-    if (strength < 25) return "bg-red-500"
-    if (strength < 50) return "bg-yellow-500"
-    if (strength < 75) return "bg-blue-500"
-    return "bg-green-500"
-  }
+    if (strength < 25) return "bg-red-500";
+    if (strength < 50) return "bg-yellow-500";
+    if (strength < 75) return "bg-blue-500";
+    return "bg-green-500";
+  };
 
-  const passwordStrength = getPasswordStrength(passwordReg)
+  const passwordStrength = getPasswordStrength(passwordReg);
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setIsLoading(true)
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
 
     try {
-      console.log("Attempting login with:", { email })
+      console.log("Attempting login with:", { email });
 
       const res = await signIn("credentials", {
         email,
         password,
         redirect: false,
-      })
+      });
 
-      console.log("SignIn result:", res)
+      console.log("SignIn result:", res);
 
       if (res?.ok && !res?.error) {
         // Verify session was created
-        const session = await getSession()
-        console.log("Session after login:", session)
+        const session = await getSession();
+        console.log("Session after login:", session);
 
         if (session) {
-          router.push("/dashboard")
-          router.refresh() // Force a refresh to update middleware
+          router.push("/dashboard");
+          router.refresh(); // Force a refresh to update middleware
         } else {
-          setError("Session creation failed. Please try again.")
+          setError("Session creation failed. Please try again.");
         }
       } else {
-        setError(res?.error || "Invalid credentials. Please check your email and password.")
+        setError(
+          res?.error ||
+            "Invalid credentials. Please check your email and password.",
+        );
       }
     } catch (err) {
-      console.error("Login error:", err)
-      setError("An unexpected error occurred. Please try again later.")
+      console.error("Login error:", err);
+      setError("An unexpected error occurred. Please try again later.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setError("")
-    setIsLoading(true)
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
 
     // Validate required fields
-    if (!firstName || !lastName || !dobMonth || !dobDay || !dobYear || !emailReg || !passwordReg || !confirmPassword) {
-      setError("All required fields must be filled")
-      setIsLoading(false)
-      return
+    if (
+      !firstName ||
+      !lastName ||
+      !dobMonth ||
+      !dobDay ||
+      !dobYear ||
+      !emailReg ||
+      !passwordReg ||
+      !confirmPassword
+    ) {
+      setError("All required fields must be filled");
+      setIsLoading(false);
+      return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(emailReg)) {
-      setError("Please enter a valid email address")
-      setIsLoading(false)
-      return
+      setError("Please enter a valid email address");
+      setIsLoading(false);
+      return;
     }
 
     if (passwordReg !== confirmPassword) {
-      setError("Passwords do not match")
-      setIsLoading(false)
-      return
+      setError("Passwords do not match");
+      setIsLoading(false);
+      return;
     }
 
     // Combine date of birth
-    const dateOfBirth = `${dobYear}-${dobMonth.padStart(2, "0")}-${dobDay.padStart(2, "0")}`
+    const dateOfBirth = `${dobYear}-${dobMonth.padStart(2, "0")}-${dobDay.padStart(2, "0")}`;
 
-    const formData = new FormData()
-    formData.append("username", username || `${firstName.toLowerCase()}${lastName.toLowerCase()}`)
-    formData.append("firstName", firstName)
-    formData.append("lastName", lastName)
-    formData.append("gender", "") // Default empty gender
-    formData.append("dob", dateOfBirth)
-    formData.append("about", about)
-    formData.append("email", emailReg)
-    formData.append("password", passwordReg)
+    const formData = new FormData();
+    formData.append(
+      "username",
+      username || `${firstName.toLowerCase()}${lastName.toLowerCase()}`,
+    );
+    formData.append("firstName", firstName);
+    formData.append("lastName", lastName);
+    formData.append("gender", ""); // Default empty gender
+    formData.append("dob", dateOfBirth);
+    formData.append("about", about);
+    formData.append("email", emailReg);
+    formData.append("password", passwordReg);
 
     // Only append if file is selected
     if (selectedFile) {
-      formData.append("profileImage", selectedFile)
+      formData.append("profileImage", selectedFile);
     }
 
     try {
       const res = await fetch("http://localhost:8080/api/register", {
         method: "POST",
         body: formData,
-      })
+      });
 
       if (res.ok) {
         // After successful registration, sign them in
@@ -159,26 +181,28 @@ export default function LoginPage() {
           email: emailReg,
           password: passwordReg,
           redirect: false,
-        })
+        });
 
         if (loginRes?.ok) {
-          router.push("/dashboard")
+          router.push("/dashboard");
         } else {
-          setError("Registration successful, but login failed. Please try logging in manually.")
+          setError(
+            "Registration successful, but login failed. Please try logging in manually.",
+          );
         }
       } else {
-        const data = await res.json()
-        setError(data.message || "Registration failed")
+        const data = await res.json();
+        setError(data.message || "Registration failed");
       }
     } catch {
-      setError("Failed to connect to the server. Please try again.")
+      setError("Failed to connect to the server. Please try again.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
-  const currentYear = new Date().getFullYear()
-  const years = Array.from({ length: 100 }, (_, i) => currentYear - 18 - i)
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 100 }, (_, i) => currentYear - 18 - i);
   const months = [
     { value: "1", label: "January" },
     { value: "2", label: "February" },
@@ -192,11 +216,17 @@ export default function LoginPage() {
     { value: "10", label: "October" },
     { value: "11", label: "November" },
     { value: "12", label: "December" },
-  ]
-  const days = Array.from({ length: 31 }, (_, i) => i + 1)
+  ];
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
   return (
-    <HydrationSafe fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
+    <HydrationSafe
+      fallback={
+        <div className="flex h-screen items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
         {/* Main Content */}
         <div className="flex min-h-[calc(100vh-4rem)]">
@@ -204,7 +234,9 @@ export default function LoginPage() {
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="w-full max-w-md">
               <div className="bg-white rounded-2xl shadow-xl p-8">
-                <h2 className="text-3xl font-bold text-gray-900 mb-8">Welcome Back</h2>
+                <h2 className="text-3xl font-bold text-gray-900 mb-8">
+                  Welcome Back
+                </h2>
 
                 <form onSubmit={handleLogin} className="space-y-6 text-black">
                   {/* Email Field */}
@@ -272,7 +304,9 @@ export default function LoginPage() {
           <div className="flex-1 flex items-center">
             <div className="w-full max-w-md">
               <div className="bg-white rounded-2xl shadow-xl p-8">
-                <h2 className="text-3xl font-bold text-gray-900 mb-8">Create Account</h2>
+                <h2 className="text-3xl font-bold text-gray-900 mb-8">
+                  Create Account
+                </h2>
 
                 <form onSubmit={handleRegister} className="space-y-6">
                   {/* Profile Picture */}
@@ -292,7 +326,12 @@ export default function LoginPage() {
                       </div>
                       <label className="absolute bottom-0 right-0 bg-blue-600 rounded-full p-2 cursor-pointer hover:bg-blue-700">
                         <CameraIcon className="w-4 h-4 text-white" />
-                        <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileChange}
+                          className="hidden"
+                        />
                       </label>
                     </div>
                   </div>
@@ -330,11 +369,12 @@ export default function LoginPage() {
                       className="text-black block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       required
                     />
-                    {emailReg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReg) && (
-                      <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                        <CheckIcon className="h-5 w-5 text-green-500" />
-                      </div>
-                    )}
+                    {emailReg &&
+                      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReg) && (
+                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                          <CheckIcon className="h-5 w-5 text-green-500" />
+                        </div>
+                      )}
                   </div>
 
                   {/* Password Field */}
@@ -379,7 +419,9 @@ export default function LoginPage() {
                     <button
                       type="button"
                       className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      onClick={() =>
+                        setShowConfirmPassword(!showConfirmPassword)
+                      }
                     >
                       {showConfirmPassword ? (
                         <EyeSlashIcon className="h-5 w-5 text-gray-400 hover:text-gray-600" />
@@ -393,7 +435,9 @@ export default function LoginPage() {
                   {passwordReg && (
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Password strength:</span>
+                        <span className="text-gray-600">
+                          Password strength:
+                        </span>
                         <span
                           className={`font-medium ${
                             passwordStrength >= 75
@@ -421,7 +465,9 @@ export default function LoginPage() {
 
                   {/* Date of Birth */}
                   <div className="space-y-2 text-black">
-                    <label className="block text-sm font-medium text-gray-700">Date of Birth</label>
+                    <label className="block text-sm font-medium text-gray-700">
+                      Date of Birth
+                    </label>
                     <div className="grid grid-cols-3 gap-2">
                       <select
                         value={dobMonth}
@@ -505,5 +551,5 @@ export default function LoginPage() {
         </div>
       </div>
     </HydrationSafe>
-  )
+  );
 }

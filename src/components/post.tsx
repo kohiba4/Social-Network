@@ -1,13 +1,24 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { useCallback, useEffect, useState } from "react"
-import Image from "next/image"
-import { formatDistanceToNow } from "date-fns"
-import { ChatBubbleLeftEllipsisIcon, HandThumbUpIcon, ShareIcon } from "@heroicons/react/24/outline"
-import { useSession } from "next-auth/react"
+import type React from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { formatDistanceToNow } from "date-fns";
+import {
+  ChatBubbleLeftEllipsisIcon,
+  HandThumbUpIcon,
+  ShareIcon,
+} from "@heroicons/react/24/outline";
+import { useSession } from "next-auth/react";
 
-import { type Comment, createComment, fetchComments, likePost, likeGroupPost, createGroupPostComment } from "@/lib/api"
+import {
+  type Comment,
+  createComment,
+  fetchComments,
+  likePost,
+  likeGroupPost,
+  createGroupPostComment,
+} from "@/lib/api";
 
 // The props that will be passed to Post component
 interface PostPropsBase {
@@ -28,7 +39,7 @@ interface PostPropsBase {
 // Type for regular post specific props
 interface RegularPostProps extends PostPropsBase {
   isGroupPost?: false;
-  privacy: 'public' | 'private' | 'almost-private';
+  privacy: "public" | "private" | "almost-private";
   groupId?: never;
 }
 
@@ -46,122 +57,141 @@ interface GroupPostResponse {
   likes: number;
 }
 
-export default function Post({ id, content, image, gif, privacy, likes, created_at, user, isGroupPost, groupId }: PostProps) {
-  const [likeCount, setLikeCount] = useState(likes)
-  const [currentLikeState, setCurrentLikeState] = useState(false)
-  const [isAnimating, setIsAnimating] = useState(false)
-  const [showCommentInput, setShowCommentInput] = useState(false)
-  const [commentText, setCommentText] = useState("")
-  const [showMediaInput, setShowMediaInput] = useState(false)
-  const [media, setMedia] = useState<File | null>(null)
-  const [comments, setComments] = useState<Comment[]>([])
-  const [isLoadingComments, setIsLoadingComments] = useState(false)
-  const [error, setError] = useState("")
-  const [isLiking, setIsLiking] = useState(false)
+export default function Post({
+  id,
+  content,
+  image,
+  gif,
+  privacy,
+  likes,
+  created_at,
+  user,
+  isGroupPost,
+  groupId,
+}: PostProps) {
+  const [likeCount, setLikeCount] = useState(likes);
+  const [currentLikeState, setCurrentLikeState] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [showCommentInput, setShowCommentInput] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [showMediaInput, setShowMediaInput] = useState(false);
+  const [media, setMedia] = useState<File | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
+  const [error, setError] = useState("");
+  const [isLiking, setIsLiking] = useState(false);
 
   // Keep local like count in sync with props
   useEffect(() => {
-    setLikeCount(likes)
-  }, [likes])
+    setLikeCount(likes);
+  }, [likes]);
 
   // Handle animation when like state changes
   useEffect(() => {
     if (currentLikeState) {
-      setIsAnimating(true)
-      const timer = setTimeout(() => setIsAnimating(false), 600)
-      return () => clearTimeout(timer)
+      setIsAnimating(true);
+      const timer = setTimeout(() => setIsAnimating(false), 600);
+      return () => clearTimeout(timer);
     }
-  }, [currentLikeState])
+  }, [currentLikeState]);
 
-  const { data: session } = useSession()
-  const userId = session?.user?.id ?? ''
+  const { data: session } = useSession();
+  const userId = session?.user?.id ?? "";
 
   const handleLike = async () => {
-    if (isLiking) return
-    setIsLiking(true)
+    if (isLiking) return;
+    setIsLiking(true);
 
     try {
-      const result = isGroupPost 
+      const result = isGroupPost
         ? await likeGroupPost(id, Number(groupId), userId)
-        : await likePost(id, userId)
-      
-      setCurrentLikeState(result.liked)
+        : await likePost(id, userId);
+
+      setCurrentLikeState(result.liked);
 
       if (isGroupPost) {
         // Fetch updated group post data
-        const response = await fetch(`http://localhost:8080/api/groups/${groupId}/postsFetch`)
+        const response = await fetch(
+          `http://localhost:8080/api/groups/${groupId}/postsFetch`,
+        );
         if (response.ok) {
-          const posts = await response.json() as GroupPostResponse[]
-          const updatedPost = posts.find(p => p.id === id)
+          const posts = (await response.json()) as GroupPostResponse[];
+          const updatedPost = posts.find((p) => p.id === id);
           if (updatedPost) {
-            setLikeCount(updatedPost.likes)
+            setLikeCount(updatedPost.likes);
           }
         }
       } else {
         // Handle regular post like count
-        setLikeCount(prev => result.liked ? prev + 1 : prev - 1)
+        setLikeCount((prev) => (result.liked ? prev + 1 : prev - 1));
       }
     } catch (error) {
-      console.error("Error liking post:", error)
+      console.error("Error liking post:", error);
     } finally {
-      setIsLiking(false)
+      setIsLiking(false);
     }
-  }
+  };
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
     if (!userId) {
-      setError("You have to login to submit a comment")
-      return
+      setError("You have to login to submit a comment");
+      return;
     }
     if (!commentText.trim()) {
-      setError("Cannot submit an empty comment")
-      return
+      setError("Cannot submit an empty comment");
+      return;
     }
 
-    const formData = new FormData()
-    formData.append("userId", userId)
-    formData.append("postId", id.toString())
-    formData.append("text", commentText)
+    const formData = new FormData();
+    formData.append("userId", userId);
+    formData.append("postId", id.toString());
+    formData.append("text", commentText);
     if (media) {
-      formData.append("media", media)
+      formData.append("media", media);
     }
 
     try {
       if (isGroupPost && groupId) {
-        await createGroupPostComment(formData, id)
+        await createGroupPostComment(formData, id);
       } else {
-        await createComment(formData)
+        await createComment(formData);
       }
-      
-      setCommentText("")
-      setError("")
-      setMedia(null)
-      setShowMediaInput(false)
-      await handleFetchComments()
+
+      setCommentText("");
+      setError("");
+      setMedia(null);
+      setShowMediaInput(false);
+      await handleFetchComments();
     } catch (error) {
-      console.error("Error submitting comment:", error instanceof Error ? error.message : String(error))
+      console.error(
+        "Error submitting comment:",
+        error instanceof Error ? error.message : String(error),
+      );
     }
-  }
+  };
 
   const handleFetchComments = useCallback(async () => {
-    setIsLoadingComments(true)
+    setIsLoadingComments(true);
     try {
-      const response = await fetchComments(id)
-      setComments(response)
+      const response = await fetchComments(id);
+      setComments(response);
     } catch (error) {
-      console.error("Error fetching comments:", error instanceof Error ? error.message : String(error))
+      console.error(
+        "Error fetching comments:",
+        error instanceof Error ? error.message : String(error),
+      );
     } finally {
-      setIsLoadingComments(false)
+      setIsLoadingComments(false);
     }
-  }, [id])
+  }, [id]);
 
   useEffect(() => {
     if (showCommentInput) {
-      handleFetchComments()
+      handleFetchComments();
     }
-  }, [showCommentInput, handleFetchComments])
+  }, [showCommentInput, handleFetchComments]);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4 transition-all duration-300 hover:shadow-lg">
@@ -179,14 +209,20 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
             />
           ) : (
             <div className="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
-              <span className="text-lg text-gray-600 dark:text-gray-300">{user.username.charAt(0).toUpperCase()}</span>
+              <span className="text-lg text-gray-600 dark:text-gray-300">
+                {user.username.charAt(0).toUpperCase()}
+              </span>
             </div>
           )}
         </div>
         <div>
-          <h3 className="font-semibold text-gray-900 dark:text-white">{user.username}</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-white">
+            {user.username}
+          </h3>
           <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
-            <span>{formatDistanceToNow(new Date(created_at), { addSuffix: true })}</span>
+            <span>
+              {formatDistanceToNow(new Date(created_at), { addSuffix: true })}
+            </span>
             {!isGroupPost && privacy && (
               <>
                 <span className="mx-1">•</span>
@@ -198,7 +234,9 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
       </div>
 
       {/* Post content */}
-      <p className="text-gray-800 dark:text-gray-200 mb-4 whitespace-pre-wrap">{content}</p>
+      <p className="text-gray-800 dark:text-gray-200 mb-4 whitespace-pre-wrap">
+        {content}
+      </p>
 
       {/* Media section */}
       {image && (
@@ -228,8 +266,14 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
             ${isLiking ? "opacity-50" : ""}`}
           disabled={isLiking}
         >
-          <HandThumbUpIcon className={`h-5 w-5 mr-1 transition-all duration-300 ${currentLikeState ? "text-blue-500" : ""}`} />
-          <span className={`transition-all duration-300 ${currentLikeState ? "font-semibold" : ""}`}>{likeCount}</span>
+          <HandThumbUpIcon
+            className={`h-5 w-5 mr-1 transition-all duration-300 ${currentLikeState ? "text-blue-500" : ""}`}
+          />
+          <span
+            className={`transition-all duration-300 ${currentLikeState ? "font-semibold" : ""}`}
+          >
+            {likeCount}
+          </span>
         </button>
 
         <div className="flex-1">
@@ -238,7 +282,9 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
             onClick={() => setShowCommentInput(!showCommentInput)}
             className="hover:text-blue-500 transition-all duration-300 transform hover:scale-105 flex items-center"
           >
-            <span className="mr-1">{showCommentInput ? "Hide Comments" : "Comments"}</span>
+            <span className="mr-1">
+              {showCommentInput ? "Hide Comments" : "Comments"}
+            </span>
             <ChatBubbleLeftEllipsisIcon
               className={`h-5 w-5 transition-transform duration-300 ${showCommentInput ? "rotate-180" : "rotate-0"}`}
             />
@@ -247,7 +293,9 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
           {/* Comments Section */}
           <div
             className={`transition-all duration-500 ease-in-out ${
-              showCommentInput ? "max-h-[2000px] opacity-100 mt-4" : "max-h-0 opacity-0 mt-0"
+              showCommentInput
+                ? "max-h-[2000px] opacity-100 mt-4"
+                : "max-h-0 opacity-0 mt-0"
             }`}
             style={{ overflow: showCommentInput ? "visible" : "hidden" }}
           >
@@ -265,7 +313,9 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
                   {/* Media Input with Animation */}
                   <div
                     className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                      showMediaInput ? "max-h-20 opacity-100" : "max-h-0 opacity-0"
+                      showMediaInput
+                        ? "max-h-20 opacity-100"
+                        : "max-h-0 opacity-0"
                     }`}
                   >
                     <input
@@ -273,7 +323,7 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
                       accept="image/*"
                       onChange={(e) => {
                         if (e.target.files && e.target.files[0]) {
-                          setMedia(e.target.files[0])
+                          setMedia(e.target.files[0]);
                         }
                       }}
                       className="border p-2 rounded-lg w-full transition-all duration-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent mx-1"
@@ -288,7 +338,11 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
                     className="border p-2 rounded-lg w-full transition-all duration-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:scale-[1.02] mx-1 my-2"
                   />
 
-                  {error && <p className="text-red-500 animate-pulse transition-all duration-300">{error}</p>}
+                  {error && (
+                    <p className="text-red-500 animate-pulse transition-all duration-300">
+                      {error}
+                    </p>
+                  )}
 
                   <button
                     type="submit"
@@ -303,7 +357,9 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
               <div className="mt-6 border-t pt-4 px-2 transition-all duration-300">
                 {isLoadingComments ? (
                   <div className="flex justify-center py-4">
-                    <div className="text-gray-500 dark:text-gray-400 animate-pulse">Loading comments...</div>
+                    <div className="text-gray-500 dark:text-gray-400 animate-pulse">
+                      Loading comments...
+                    </div>
                   </div>
                 ) : comments && comments.length > 0 ? (
                   <div className="space-y-4">
@@ -316,14 +372,19 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
                         className={`flex items-start space-x-3 bg-gray-50 dark:bg-gray-700 rounded-lg p-3 m-1 transition-all duration-500 transform hover:scale-[1.02] hover:shadow-md`}
                         style={{
                           animationDelay: `${index * 100}ms`,
-                          animation: showCommentInput ? "slideInUp 0.5s ease-out forwards" : "none",
+                          animation: showCommentInput
+                            ? "slideInUp 0.5s ease-out forwards"
+                            : "none",
                         }}
                       >
                         {/* Comment User Avatar */}
                         <div className="h-8 w-8 rounded-full overflow-hidden flex-shrink-0 transition-transform duration-200 hover:scale-110">
                           {comment.user?.profileImage ? (
                             <Image
-                              src={"http://localhost:8080" + comment.user.profileImage}
+                              src={
+                                "http://localhost:8080" +
+                                comment.user.profileImage
+                              }
                               alt={`${comment.user.username}'s profile`}
                               width={32}
                               height={32}
@@ -332,7 +393,9 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
                           ) : (
                             <div className="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
                               <span className="text-sm text-gray-600 dark:text-gray-300">
-                                {comment.user?.username?.charAt(0).toUpperCase() || "U"}
+                                {comment.user?.username
+                                  ?.charAt(0)
+                                  .toUpperCase() || "U"}
                               </span>
                             </div>
                           )}
@@ -345,7 +408,10 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
                               {comment.user?.username || "Unknown User"}
                             </span>
                             <span className="text-xs text-gray-500 dark:text-gray-400">
-                              {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
+                              {formatDistanceToNow(
+                                new Date(comment.createdAt),
+                                { addSuffix: true },
+                              )}
                             </span>
                           </div>
                           <p className="text-gray-800 dark:text-gray-200 text-sm whitespace-pre-wrap">
@@ -383,5 +449,5 @@ export default function Post({ id, content, image, gif, privacy, likes, created_
         </button>
       </div>
     </div>
-  )
+  );
 }

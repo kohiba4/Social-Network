@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { Settings, Eye, TrendingUp } from 'lucide-react';
-import UserAvatar from '@/components/UserAvatar';
-import PostList from '@/components/postList';
-import { ProfileData } from '@/lib/api';
-import { fetchUserOwnPosts } from '@/lib/api';
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { Settings, Eye, TrendingUp } from "lucide-react";
+import UserAvatar from "@/components/UserAvatar";
+import PostList from "@/components/postList";
+import { ProfileData } from "@/lib/api";
+import { fetchUserOwnPosts } from "@/lib/api";
 
 interface UserProfileProps {
   profile: ProfileData;
@@ -17,14 +17,13 @@ interface UserProfileProps {
   onEditProfile?: () => void;
   onPrivacyToggle?: () => void;
   onFollowToggle?: () => void;
-  followStatus?: 'Follow' | 'Requested' | 'Following';
+  followStatus?: "Follow" | "Requested" | "Following";
   isPrivate?: boolean;
 }
 
-const TABS = ['posts', 'photos', 'groups'] as const;
+const TABS = ["posts", "photos", "groups"] as const;
 
-export default function Profile(
-  {
+export default function Profile({
   profile,
   isOwnProfile,
   onEditProfile,
@@ -34,14 +33,15 @@ export default function Profile(
   isPrivate,
 }: UserProfileProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<typeof TABS[number]>('posts');
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>("posts");
 
   const userName = `${profile.firstName} ${profile.lastName}`;
-  const sanitizedUserCover = profile.cover?.replace(/^backend\/pkg\/db\//, '') || '';
+  const sanitizedUserCover =
+    profile.cover?.replace(/^backend\/pkg\/db\//, "") || "";
   const initials = userName
-    .split(' ')
+    .split(" ")
     .map((n) => n[0]?.toUpperCase())
-    .join('')
+    .join("")
     .slice(0, 2);
 
   const handleEditProfile = () => {
@@ -63,7 +63,7 @@ export default function Profile(
           setOwnPostsError(null);
         })
         .catch((err) => {
-          setOwnPostsError(err.message || 'Failed to fetch your posts.');
+          setOwnPostsError(err.message || "Failed to fetch your posts.");
         })
         .finally(() => setLoadingOwnPosts(false));
     }
@@ -74,7 +74,9 @@ export default function Profile(
       if (loadingOwnPosts) {
         return (
           <div className="py-12">
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Your Posts</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              Your Posts
+            </h3>
             <PostList posts={[]} isLoading />
           </div>
         );
@@ -82,7 +84,9 @@ export default function Profile(
       if (ownPostsError) {
         return (
           <div className="py-12">
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Your Posts</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              Your Posts
+            </h3>
             <PostList posts={[]} error={ownPostsError} />
           </div>
         );
@@ -91,10 +95,14 @@ export default function Profile(
         return (
           <div className="text-center py-12">
             <div className="text-gray-400 text-6xl mb-4">📝</div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No posts yet</h3>
-            <p className="text-gray-500">Start sharing your thoughts with your first post!</p>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              No posts yet
+            </h3>
+            <p className="text-gray-500">
+              Start sharing your thoughts with your first post!
+            </p>
             <button
-              onClick={() => router.push('/dashboard')}
+              onClick={() => router.push("/dashboard")}
               className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
             >
               Create Post
@@ -123,11 +131,15 @@ export default function Profile(
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'posts':
+      case "posts":
         return renderPostsSection();
-      case 'photos':
-        return <div className="text-center py-12 text-gray-500">No photos available.</div>;
-      case 'groups':
+      case "photos":
+        return (
+          <div className="text-center py-12 text-gray-500">
+            No photos available.
+          </div>
+        );
+      case "groups":
         return (
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <h3 className="font-semibold mb-4">Groups</h3>
@@ -162,7 +174,11 @@ export default function Profile(
         {/* Avatar */}
         <div className="absolute -top-16 left-6">
           <div className="w-32 h-32 border-4 border-white rounded-full overflow-hidden bg-white">
-            <UserAvatar userImage={profile.pfp} userName={userName} size={128} />
+            <UserAvatar
+              userImage={profile.pfp}
+              userName={userName}
+              size={128}
+            />
           </div>
         </div>
 
@@ -176,11 +192,11 @@ export default function Profile(
             <button
               onClick={onFollowToggle}
               className={`px-4 py-2 rounded-lg transition ${
-                followStatus === 'Follow'
-                  ? 'bg-blue-500 text-white hover:bg-blue-600'
-                  : followStatus === 'Requested'
-                  ? 'bg-yellow-100 text-yellow-700'
-                  : 'bg-green-100 text-green-700'
+                followStatus === "Follow"
+                  ? "bg-blue-500 text-white hover:bg-blue-600"
+                  : followStatus === "Requested"
+                    ? "bg-yellow-100 text-yellow-700"
+                    : "bg-green-100 text-green-700"
               }`}
             >
               {followStatus}
@@ -195,9 +211,9 @@ export default function Profile(
           <p className="mt-2 text-gray-800">{profile.about}</p>
           <div className="flex gap-6 mt-4 text-black">
             {[
-              { label: 'Followers', value: profile.followers },
-              { label: 'Following', value: profile.following },
-              { label: 'Posts', value: profile.postsCount },
+              { label: "Followers", value: profile.followers },
+              { label: "Following", value: profile.following },
+              { label: "Posts", value: profile.postsCount },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
                 <div className="font-bold text-lg">{stat.value}</div>
@@ -219,8 +235,8 @@ export default function Profile(
                 onClick={() => setActiveTab(tab)}
                 className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                   activeTab === tab
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? "bg-white text-gray-900 shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
                 }`}
               >
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -244,19 +260,21 @@ export default function Profile(
                 <div>
                   <h4 className="font-semibold">Profile Visibility</h4>
                   <p className="text-sm text-gray-600">
-                    {isPrivate ? 'Your profile is private' : 'Your profile is public'}
+                    {isPrivate
+                      ? "Your profile is private"
+                      : "Your profile is public"}
                   </p>
                 </div>
                 <button
                   title="Toggle Privacy"
                   onClick={onPrivacyToggle}
                   className={`inline-flex h-6 w-11 rounded-full items-center transition-colors ${
-                    isPrivate ? 'bg-red-600' : 'bg-green-600'
+                    isPrivate ? "bg-red-600" : "bg-green-600"
                   }`}
                 >
                   <span
                     className={`inline-block h-4 w-4 transform bg-white rounded-full transition-transform ${
-                      isPrivate ? 'translate-x-6' : 'translate-x-1'
+                      isPrivate ? "translate-x-6" : "translate-x-1"
                     }`}
                   />
                 </button>
@@ -268,10 +286,21 @@ export default function Profile(
               <h3 className="font-semibold mb-4">Profile Stats</h3>
               <div className="space-y-4">
                 {[
-                  { icon: <Eye className="text-blue-600" />, label: 'Profile Views', value: 0 },
-                  { icon: <TrendingUp className="text-green-600" />, label: 'Post Engagement', value: 0 },
+                  {
+                    icon: <Eye className="text-blue-600" />,
+                    label: "Profile Views",
+                    value: 0,
+                  },
+                  {
+                    icon: <TrendingUp className="text-green-600" />,
+                    label: "Post Engagement",
+                    value: 0,
+                  },
                 ].map((stat) => (
-                  <div key={stat.label} className="flex items-center justify-between">
+                  <div
+                    key={stat.label}
+                    className="flex items-center justify-between"
+                  >
                     <div className="flex items-center gap-2">
                       {stat.icon}
                       <span className="text-sm">{stat.label}</span>

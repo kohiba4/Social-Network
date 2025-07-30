@@ -5,26 +5,28 @@ import { useSession } from "next-auth/react";
 import clsx from "clsx";
 
 export default function NotificationsContainer() {
-  const { notifications, unreadCount, updateNotifications } = useNotificationContext();
+  const { notifications, unreadCount, updateNotifications } =
+    useNotificationContext();
   const { data: session } = useSession();
 
   const markAllAsRead = async () => {
     if (!session?.user?.id) return;
     try {
-      const response = await fetch("http://localhost:8080/api/notifications/mark-read", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-ID": session.user.id,
+      const response = await fetch(
+        "http://localhost:8080/api/notifications/mark-read",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session.user.id,
+          },
         },
-      });
+      );
 
       if (response.ok) {
         updateNotifications((prev) =>
-          Array.isArray(prev)
-            ? prev.map((n) => ({ ...n, isRead: true }))
-            : []
+          Array.isArray(prev) ? prev.map((n) => ({ ...n, isRead: true })) : [],
         );
       }
     } catch (error) {
@@ -39,18 +41,21 @@ export default function NotificationsContainer() {
   // Example handlers for accept/reject follow request
   const handleAccept = async (notificationId: number) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/profile/follow/accept/${notificationId}`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-ID": session?.user?.id || "",
+      const response = await fetch(
+        `http://localhost:8080/api/profile/follow/accept/${notificationId}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session?.user?.id || "",
+          },
         },
-      });
+      );
       if (response.ok) {
         // Optionally update notification state to remove or mark as handled
         updateNotifications((prev) =>
-          prev.filter((n) => n.id !== notificationId)
+          prev.filter((n) => n.id !== notificationId),
         );
       }
     } catch (error) {
@@ -58,26 +63,28 @@ export default function NotificationsContainer() {
     }
   };
 
-  const handleReject = async (notificationId: number ) => {
+  const handleReject = async (notificationId: number) => {
     try {
-        const response = await fetch(`http://localhost:8080/api/profile/follow/reject/${notificationId}`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-ID": session?.user?.id || "",
+      const response = await fetch(
+        `http://localhost:8080/api/profile/follow/reject/${notificationId}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session?.user?.id || "",
+          },
         },
-      });
+      );
       if (response.ok) {
         updateNotifications((prev) =>
-          prev.filter((n) => n.id !== notificationId)
+          prev.filter((n) => n.id !== notificationId),
         );
       }
     } catch (error) {
       console.error("Failed to reject follow request", error);
     }
   };
-
 
   return (
     <div className="notifications-container space-y-3">
@@ -91,11 +98,9 @@ export default function NotificationsContainer() {
               "bg-blue-50": !notification.isRead,
               "bg-white": notification.isRead,
               "flex items-center gap-4": notification.type === "follow_request",
-            }
+            },
           )}
         >
-
-
           <div className="flex flex-col gap-1 flex-grow">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-gray-900">
@@ -107,23 +112,28 @@ export default function NotificationsContainer() {
               {new Date(notification.timestamp).toLocaleString()}
             </time>
           </div>
-            {notification.type === "follow_request" && (
+          {notification.type === "follow_request" && (
             <div className="flex items-center gap-2 mr-4">
               <button
-                onClick={() => notification.id !== undefined && handleAccept?.(notification.id)}
+                onClick={() =>
+                  notification.id !== undefined &&
+                  handleAccept?.(notification.id)
+                }
                 className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
               >
                 Accept
               </button>
               <button
-                onClick={() => notification.id !== undefined && handleReject?.(notification.id)}
+                onClick={() =>
+                  notification.id !== undefined &&
+                  handleReject?.(notification.id)
+                }
                 className="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 transition"
               >
                 Reject
               </button>
             </div>
           )}
-
         </div>
       ))}
     </div>

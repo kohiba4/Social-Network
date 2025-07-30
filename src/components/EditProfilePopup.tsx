@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import {
-  Camera,
-  Edit,
-  BarChart,
-  X,
-} from "lucide-react";
+import { Camera, Edit, BarChart, X } from "lucide-react";
 
 interface ProfileData {
   firstName: string;
@@ -22,9 +17,12 @@ interface EditProfilePopupProps {
   profileData: ProfileData;
   onClose: () => void;
   isUploading: boolean;
-  handleImageUpload: (e: React.ChangeEvent<HTMLInputElement>, type: "avatar" | "cover") => void;
+  handleImageUpload: (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: "avatar" | "cover",
+  ) => void;
   handleProfileUpdate: () => void;
-   isPrivate: boolean;
+  isPrivate: boolean;
   setIsPrivate?: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -35,10 +33,12 @@ export default function EditProfilePopup({
   handleImageUpload,
   handleProfileUpdate,
   isPrivate,
-  setIsPrivate
+  setIsPrivate,
 }: EditProfilePopupProps) {
   // Tabs for edit / insights
-  const [editActiveTab, setEditActiveTab] = useState<"edit" | "insights">("edit");
+  const [editActiveTab, setEditActiveTab] = useState<"edit" | "insights">(
+    "edit",
+  );
 
   // Form state initialized from profileData
   const [editFormData, setEditFormData] = useState({
@@ -80,7 +80,9 @@ export default function EditProfilePopup({
           <div className="w-64 bg-gray-50 border-r border-gray-200">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-gray-900">Settings</h2>
+                <h2 className="text-xl font-semibold text-gray-900">
+                  Settings
+                </h2>
                 <button
                   onClick={onClose}
                   className="text-gray-400 hover:text-gray-600"
@@ -255,7 +257,10 @@ export default function EditProfilePopup({
                           value={editFormData.username}
                           onChange={(e) => {
                             // Example sanitizeUsername function, implement as needed
-                            const sanitizedUsername = e.target.value.replace(/\s/g, "");
+                            const sanitizedUsername = e.target.value.replace(
+                              /\s/g,
+                              "",
+                            );
                             setEditFormData({
                               ...editFormData,
                               username: sanitizedUsername,

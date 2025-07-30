@@ -1,11 +1,20 @@
-"use client"
+"use client";
 
-import type * as React from "react"
-import { Home, Users, MessageCircle, Bell, User, Settings, LogOut, UserPlus } from "lucide-react"
-import { useSession, signOut, signIn } from "next-auth/react"
-import { usePathname } from "next/navigation"
-import { useNotificationContext } from "@/components/NotificationContext"
-import UserLogo from "@/app/ui/user-logo"
+import type * as React from "react";
+import {
+  Home,
+  Users,
+  MessageCircle,
+  Bell,
+  User,
+  Settings,
+  LogOut,
+  UserPlus,
+} from "lucide-react";
+import { useSession, signOut, signIn } from "next-auth/react";
+import { usePathname } from "next/navigation";
+import { useNotificationContext } from "@/components/NotificationContext";
+import UserLogo from "@/app/ui/user-logo";
 
 import {
   Sidebar,
@@ -21,12 +30,14 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
-export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { data: session } = useSession()
-  const pathname = usePathname()
-  const { unreadCount } = useNotificationContext()
+export function SocialSidebar({
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
+  const { data: session } = useSession();
+  const pathname = usePathname();
+  const { unreadCount } = useNotificationContext();
 
   const mainNavItems = [
     {
@@ -52,7 +63,12 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
       url: "/notifications",
       icon: Bell,
       isActive: pathname === "/notifications",
-      badge: unreadCount > 0 ? (unreadCount > 99 ? "99+" : unreadCount.toString()) : undefined,
+      badge:
+        unreadCount > 0
+          ? unreadCount > 99
+            ? "99+"
+            : unreadCount.toString()
+          : undefined,
     },
     {
       title: "Users",
@@ -60,7 +76,7 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
       icon: UserPlus,
       isActive: pathname === "/users" || pathname.startsWith("/users/"),
     },
-  ]
+  ];
 
   const secondaryNavItems = [
     {
@@ -69,7 +85,7 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
       icon: User,
       isActive: pathname === "/profile",
     },
-  ]
+  ];
 
   return (
     <Sidebar variant="inset" {...props}>
@@ -93,7 +109,10 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild className="h-auto p-3">
-                    <a href="/profile" className="flex items-center gap-3 w-full">
+                    <a
+                      href="/profile"
+                      className="flex items-center gap-3 w-full"
+                    >
                       <UserLogo />
                     </a>
                   </SidebarMenuButton>
@@ -118,7 +137,11 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                       <span>{item.title}</span>
                     </a>
                   </SidebarMenuButton>
-                  {item.badge && <SidebarMenuBadge className="bg-red-500 text-white">{item.badge}</SidebarMenuBadge>}
+                  {item.badge && (
+                    <SidebarMenuBadge className="bg-red-500 text-white">
+                      {item.badge}
+                    </SidebarMenuBadge>
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -175,5 +198,5 @@ export function SocialSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }

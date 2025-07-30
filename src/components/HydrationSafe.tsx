@@ -1,5 +1,5 @@
-'use client';
-import { useEffect, useState } from 'react';
+"use client";
+import { useEffect, useState } from "react";
 
 interface HydrationSafeProps {
   children: React.ReactNode;
@@ -10,7 +10,10 @@ interface HydrationSafeProps {
  * Component that only renders children after hydration is complete
  * to prevent browser extension hydration mismatches
  */
-export default function HydrationSafe({ children, fallback = null }: HydrationSafeProps) {
+export default function HydrationSafe({
+  children,
+  fallback = null,
+}: HydrationSafeProps) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {

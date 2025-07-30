@@ -1,19 +1,19 @@
-"use client"
+"use client";
 import {
   UserGroupIcon,
   HomeIcon,
   BellAlertIcon,
   ChatBubbleLeftEllipsisIcon,
   UserIcon,
-} from "@heroicons/react/24/outline"
-import { useNotificationContext } from "@/components/NotificationContext"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import clsx from "clsx"
+} from "@heroicons/react/24/outline";
+import { useNotificationContext } from "@/components/NotificationContext";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import clsx from "clsx";
 
 export default function NavLinks() {
-  const pathname = usePathname()
-  const { unreadCount } = useNotificationContext()
+  const pathname = usePathname();
+  const { unreadCount } = useNotificationContext();
 
   const links = [
     { name: "Home", href: "/dashboard", icon: HomeIcon },
@@ -43,12 +43,12 @@ export default function NavLinks() {
       href: "/profile",
       icon: UserIcon,
     },
-  ]
+  ];
 
   return (
     <>
       {links.map((link) => {
-        const LinkIcon = link.icon
+        const LinkIcon = link.icon;
         return (
           <Link
             key={link.name}
@@ -56,7 +56,8 @@ export default function NavLinks() {
             className={clsx(
               "flex h-[48px] grow items-center justify-center gap-1 sm:gap-2 rounded-md bg-gray-50 dark:bg-gray-800 text-black dark:text-white p-2 sm:p-3 text-xs sm:text-sm font-medium hover:bg-sky-100 dark:hover:bg-sky-900 hover:text-blue-600 dark:hover:text-blue-400 md:flex-none md:justify-start md:p-2 md:px-3 transition-colors min-w-fit",
               {
-                "bg-sky-100 dark:bg-sky-900 text-blue-600 dark:text-blue-400": pathname === link.href,
+                "bg-sky-100 dark:bg-sky-900 text-blue-600 dark:text-blue-400":
+                  pathname === link.href,
               },
             )}
           >
@@ -68,10 +69,12 @@ export default function NavLinks() {
                 </span>
               )}
             </div>
-            <p className="hidden sm:hidden md:block text-xs lg:text-sm truncate">{link.name}</p>
+            <p className="hidden sm:hidden md:block text-xs lg:text-sm truncate">
+              {link.name}
+            </p>
           </Link>
-        )
+        );
       })}
     </>
-  )
+  );
 }

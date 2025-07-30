@@ -1,28 +1,28 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { useState, useEffect } from "react"
-import { ArrowUpIcon } from '@heroicons/react/24/outline';
+import type React from "react";
+import { useState, useEffect } from "react";
+import { ArrowUpIcon } from "@heroicons/react/24/outline";
 type Props = {
-  targetRef?: React.RefObject<HTMLDivElement>
-}
+  targetRef?: React.RefObject<HTMLDivElement>;
+};
 
 export default function ScrollToTopButton({ targetRef }: Props) {
-  const [isVisible, setIsVisible] = useState(false)
+  const [isVisible, setIsVisible] = useState(false);
 
   // Show button when page is scrolled down
   useEffect(() => {
     const toggleVisibility = () => {
       if (window.pageYOffset > 300) {
-        setIsVisible(true)
+        setIsVisible(true);
       } else {
-        setIsVisible(false)
+        setIsVisible(false);
       }
-    }
+    };
 
-    window.addEventListener("scroll", toggleVisibility)
-    return () => window.removeEventListener("scroll", toggleVisibility)
-  }, [])
+    window.addEventListener("scroll", toggleVisibility);
+    return () => window.removeEventListener("scroll", toggleVisibility);
+  }, []);
 
   const scrollToTop = () => {
     if (targetRef?.current) {
@@ -30,15 +30,15 @@ export default function ScrollToTopButton({ targetRef }: Props) {
       targetRef.current.scrollIntoView({
         behavior: "smooth",
         block: "end",
-      })
+      });
     } else {
       // Fallback: scroll to top of window
       window.scrollTo({
         top: 0,
         behavior: "smooth",
-      })
+      });
     }
-  }
+  };
 
   // if (!isVisible) {
   //   return null
@@ -53,5 +53,5 @@ export default function ScrollToTopButton({ targetRef }: Props) {
       Post
       {/* <ArrowUpIcon className="w-5 h-5" /> */}
     </button>
-  )
+  );
 }

@@ -1,5 +1,5 @@
 interface SkeletonProps {
-  className?: string
+  className?: string;
 }
 
 export function Skeleton({ className = "" }: SkeletonProps) {
@@ -8,9 +8,13 @@ export function Skeleton({ className = "" }: SkeletonProps) {
       className={`animate-pulse bg-gray-300 dark:bg-gray-700 rounded ${className}`}
       style={{ height: "1rem" }} // Default height
     />
-  )
+  );
 }
 
 export function SVGSkeleton({ className = "" }: SkeletonProps) {
-  return <div className={`animate-pulse bg-gray-300 dark:bg-gray-700 rounded ${className}`} />
+  return (
+    <div
+      className={`animate-pulse bg-gray-300 dark:bg-gray-700 rounded ${className}`}
+    />
+  );
 }

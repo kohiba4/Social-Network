@@ -8,7 +8,9 @@ import { NotificationEvent } from "@/lib/api";
 interface NotificationContextType {
   notifications: NotificationEvent[];
   unreadCount: number;
-    updateNotifications: React.Dispatch<React.SetStateAction<NotificationEvent[]>>;
+  updateNotifications: React.Dispatch<
+    React.SetStateAction<NotificationEvent[]>
+  >;
 }
 
 const NotificationContext = createContext<NotificationContextType | null>(null);
@@ -22,21 +24,22 @@ export function NotificationProvider({
 }) {
   const { data: session } = useSession();
   const [unreadCount, setUnreadCount] = useState(0);
-  const { notifications, updateNotifications } = useNotifications(session?.user?.id);
+  const { notifications, updateNotifications } = useNotifications(
+    session?.user?.id,
+  );
 
   useEffect(() => {
-  if (!notifications) {
-    setUnreadCount(0);
-    return;
-  }
-  const unreadNotifications = notifications?.filter((n) => !n.isRead);
-  setUnreadCount(unreadNotifications?.length);
-}, [notifications]);
-
+    if (!notifications) {
+      setUnreadCount(0);
+      return;
+    }
+    const unreadNotifications = notifications?.filter((n) => !n.isRead);
+    setUnreadCount(unreadNotifications?.length);
+  }, [notifications]);
 
   return (
     <NotificationContext.Provider
-            value={{ notifications, unreadCount, updateNotifications }}
+      value={{ notifications, unreadCount, updateNotifications }}
     >
       {children}
     </NotificationContext.Provider>
@@ -47,7 +50,7 @@ export function useNotificationContext() {
   const context = useContext(NotificationContext);
   if (!context) {
     throw new Error(
-      "useNotificationContext must be used within NotificationProvider"
+      "useNotificationContext must be used within NotificationProvider",
     );
   }
   return context;

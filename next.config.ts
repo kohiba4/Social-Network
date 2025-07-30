@@ -6,20 +6,20 @@ const nextConfig = {
     //coming from merged branch
     remotePatterns: [
       {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '8080',
-        pathname: '/pkg/db/images/**',
+        protocol: "http",
+        hostname: "localhost",
+        port: "8080",
+        pathname: "/pkg/db/images/**",
       },
       {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '8080',
-        pathname: '/uploads/**',
+        protocol: "http",
+        hostname: "localhost",
+        port: "8080",
+        pathname: "/uploads/**",
       },
     ],
     //
-    domains: ['localhost'],
+    domains: ["localhost"],
   },
   reactStrictMode: true,
 };

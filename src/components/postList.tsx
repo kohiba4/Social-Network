@@ -1,18 +1,24 @@
-"use client"
-import Post from "./post"
-import type { Post as PostType, GroupPost } from "@/lib/api"
-import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton"
+"use client";
+import Post from "./post";
+import type { Post as PostType, GroupPost } from "@/lib/api";
+import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton";
 
 type PostListProps = {
-  posts: (PostType | GroupPost)[]
-  likesMap?: Record<number, number>
-  isLoading?: boolean
-  error?: string
-  isGroupPost?: boolean
-  groupId?: string
-}
+  posts: (PostType | GroupPost)[];
+  likesMap?: Record<number, number>;
+  isLoading?: boolean;
+  error?: string;
+  isGroupPost?: boolean;
+  groupId?: string;
+};
 
-export default function PostList({ posts, isLoading, error, isGroupPost, groupId }: PostListProps) {
+export default function PostList({
+  posts,
+  isLoading,
+  error,
+  isGroupPost,
+  groupId,
+}: PostListProps) {
   if (isLoading) {
     return (
       <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
@@ -65,7 +71,7 @@ export default function PostList({ posts, isLoading, error, isGroupPost, groupId
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -75,17 +81,19 @@ export default function PostList({ posts, isLoading, error, isGroupPost, groupId
           <p className="text-sm sm:text-base">{error}</p>
         </div>
       </div>
-    )
+    );
   }
 
   if (!posts?.length) {
     return (
       <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
         <div className="text-center p-4 sm:p-6 md:p-8 text-gray-500 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-          <p className="text-sm sm:text-base">No posts yet. Be the first to post!</p>
+          <p className="text-sm sm:text-base">
+            No posts yet. Be the first to post!
+          </p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -93,11 +101,25 @@ export default function PostList({ posts, isLoading, error, isGroupPost, groupId
       <div className="space-y-3 sm:space-y-4">
         {posts.map((post: PostType | GroupPost) => {
           if (isGroupPost && groupId) {
-            return <Post key={post.id} {...(post as GroupPost)} isGroupPost={true} groupId={Number(groupId)} />
+            return (
+              <Post
+                key={post.id}
+                {...(post as GroupPost)}
+                isGroupPost={true}
+                groupId={Number(groupId)}
+              />
+            );
           }
-          return <Post key={post.id} {...(post as PostType)} privacy={(post as PostType).privacy} isGroupPost={false} />
+          return (
+            <Post
+              key={post.id}
+              {...(post as PostType)}
+              privacy={(post as PostType).privacy}
+              isGroupPost={false}
+            />
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

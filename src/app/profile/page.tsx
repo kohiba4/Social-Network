@@ -6,14 +6,19 @@ import { useEffect, useState } from "react";
 import Profile from "@/components/ProfileComponent";
 import EditProfilePopup from "@/components/EditProfilePopup";
 import { ProfileData } from "@/lib/api";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export default function Page() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const userId = session?.user?.id
+  const userId = session?.user?.id;
 
   console.log("user session in profile page", userId);
 
@@ -92,7 +97,7 @@ export default function Page() {
 
   const handleImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
-    type: "avatar" | "cover" = "avatar"
+    type: "avatar" | "cover" = "avatar",
   ) => {
     const file = event.target.files?.[0];
     if (!file || !session) return;
@@ -127,15 +132,19 @@ export default function Page() {
           headers: {
             "X-User-ID": session.user.id,
           },
-        }
+        },
       );
 
       if (response.ok) {
         const result = await response.json();
         if (type === "avatar" && result.pfp) {
-          setProfileData((prev) => prev ? { ...prev, pfp: result.pfp } : null);
+          setProfileData((prev) =>
+            prev ? { ...prev, pfp: result.pfp } : null,
+          );
         } else if (type === "cover" && result.cover) {
-          setProfileData((prev) => prev ? { ...prev, cover: result.cover } : null);
+          setProfileData((prev) =>
+            prev ? { ...prev, cover: result.cover } : null,
+          );
         }
         window.location.reload();
       } else {
@@ -170,7 +179,7 @@ export default function Page() {
           headers: {
             "X-User-ID": session.user.id,
           },
-        }
+        },
       );
 
       if (response.ok) {
@@ -208,7 +217,7 @@ export default function Page() {
           headers: {
             "X-User-ID": session.user.id,
           },
-        }
+        },
       );
 
       if (response.ok) {
@@ -223,11 +232,11 @@ export default function Page() {
     }
   };
 
-  console.log("profile")
+  console.log("profile");
 
   return (
     <div className="flex flex-col h-full">
-            {/* Header */}
+      {/* Header */}
       <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
@@ -239,28 +248,28 @@ export default function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </header>
-    <>
-      <Profile
-        profile={profileData}
-        isOwnProfile={true}
-        isUploading={isUploading}
-        onUploadImage={handleImageUpload}
-        onEditProfile={() => setShowEditPopup(true)}
-        onPrivacyToggle={handleVisibilityToggle}
-        isPrivate={isPrivate}
-      />
-      {showEditPopup && (
-        <EditProfilePopup
-          profileData={profileData}
-          onClose={() => setShowEditPopup(false)}
+      <>
+        <Profile
+          profile={profileData}
+          isOwnProfile={true}
           isUploading={isUploading}
-          handleImageUpload={handleImageUpload}
-          handleProfileUpdate={handleProfileUpdate}
+          onUploadImage={handleImageUpload}
+          onEditProfile={() => setShowEditPopup(true)}
+          onPrivacyToggle={handleVisibilityToggle}
           isPrivate={isPrivate}
-          setIsPrivate={setIsPrivate}
         />
-      )}
-    </>
+        {showEditPopup && (
+          <EditProfilePopup
+            profileData={profileData}
+            onClose={() => setShowEditPopup(false)}
+            isUploading={isUploading}
+            handleImageUpload={handleImageUpload}
+            handleProfileUpdate={handleProfileUpdate}
+            isPrivate={isPrivate}
+            setIsPrivate={setIsPrivate}
+          />
+        )}
+      </>
     </div>
   );
 }

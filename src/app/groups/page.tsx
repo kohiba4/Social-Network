@@ -1,18 +1,23 @@
-"use client"
+"use client";
 
-import { useSession } from "next-auth/react"
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { UsersIcon, EyeIcon } from "@heroicons/react/24/outline"
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useSession } from "next-auth/react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { UsersIcon, EyeIcon } from "@heroicons/react/24/outline";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface Group {
-  id: number
-  title: string
-  description: string
-  category: string
+  id: number;
+  title: string;
+  description: string;
+  category: string;
 }
 
 function Header({ title }: { title?: string }) {
@@ -22,54 +27,54 @@ function Header({ title }: { title?: string }) {
         {title ? title : "Default title"}
       </h1>
     </div>
-  )
+  );
 }
 
 export default function GroupPage() {
-  const { data: session } = useSession()
-  const userId = session?.user?.id || ""
-  console.log("userId in groups page", userId)
+  const { data: session } = useSession();
+  const userId = session?.user?.id || "";
+  console.log("userId in groups page", userId);
 
-  const [groups, setGroups] = useState<Group[]>([])
-  const [showForm, setShowForm] = useState(false)
-  const [title, setTitle] = useState("")
-  const [description, setDescription] = useState("")
-  const [category, setCategory] = useState("General Discussion")
-  const [message, setMessage] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState<string>("All")
-  const [searchQuery, setSearchQuery] = useState("")
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("General Discussion");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (session) {
-      fetchGroups()
+      fetchGroups();
     } else {
-      setGroups([]) // Clear groups if logged out
+      setGroups([]); // Clear groups if logged out
     }
-  }, [session])
+  }, [session]);
 
   const fetchGroups = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
       const res = await fetch("http://localhost:8080/api/groups", {
         headers: {
           "X-User-ID": session?.user?.id || "",
         },
-      })
-      if (!res.ok) throw new Error("Failed to fetch groups")
-      const data = await res.json()
-      setGroups(data)
+      });
+      if (!res.ok) throw new Error("Failed to fetch groups");
+      const data = await res.json();
+      setGroups(data);
     } catch (err) {
-      console.error("Failed to fetch groups", err)
+      console.error("Failed to fetch groups", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleCreateGroup = async () => {
     if (!userId) {
-      alert("You must be logged in to create a group")
-      return
+      alert("You must be logged in to create a group");
+      return;
     }
 
     const res = await fetch("http://localhost:8080/api/groups", {
@@ -83,21 +88,21 @@ export default function GroupPage() {
         creator_id: Number(userId), // Ensure this is a number
         category,
       }),
-    })
+    });
 
-    const data = await res.json()
+    const data = await res.json();
 
     if (res.ok) {
-      setMessage("Group created successfully!")
-      setShowForm(false)
-      setTitle("")
-      setDescription("")
-      setCategory("General Discussion")
-      fetchGroups() // Refresh the group list
+      setMessage("Group created successfully!");
+      setShowForm(false);
+      setTitle("");
+      setDescription("");
+      setCategory("General Discussion");
+      fetchGroups(); // Refresh the group list
     } else {
-      setMessage(data.error || "Something went wrong")
+      setMessage(data.error || "Something went wrong");
     }
-  }
+  };
 
   const getCategoryColor = (category: string) => {
     const colors = {
@@ -106,33 +111,45 @@ export default function GroupPage() {
       "General Discussion": "bg-gray-100 text-gray-800 border-gray-200",
       Music: "bg-purple-100 text-purple-800 border-purple-200",
       Education: "bg-orange-100 text-orange-800 border-orange-200",
-    }
-    return colors[category as keyof typeof colors] || "bg-gray-100 text-gray-800 border-gray-200"
-  }
+    };
+    return (
+      colors[category as keyof typeof colors] ||
+      "bg-gray-100 text-gray-800 border-gray-200"
+    );
+  };
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case "Technology":
-        return "💻"
+        return "💻";
       case "Sports":
-        return "⚽"
+        return "⚽";
       case "Music":
-        return "🎵"
+        return "🎵";
       case "Education":
-        return "📚"
+        return "📚";
       default:
-        return "💬"
+        return "💬";
     }
-  }
+  };
 
-  const categories = ["All", "Technology", "Sports", "General Discussion", "Music", "Education"]
+  const categories = [
+    "All",
+    "Technology",
+    "Sports",
+    "General Discussion",
+    "Music",
+    "Education",
+  ];
 
   const getFilteredGroups = () => {
-    let filtered = groups
+    let filtered = groups;
 
     // Filter by category
     if (selectedCategory !== "All") {
-      filtered = filtered.filter((group) => group.category === selectedCategory)
+      filtered = filtered.filter(
+        (group) => group.category === selectedCategory,
+      );
     }
 
     // Filter by search query
@@ -141,16 +158,16 @@ export default function GroupPage() {
         (group) =>
           group.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
           group.description.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
+      );
     }
 
-    return filtered
-  }
+    return filtered;
+  };
 
   const getCategoryCount = (category: string) => {
-    if (category === "All") return groups.length
-    return groups.filter((group) => group.category === category).length
-  }
+    if (category === "All") return groups.length;
+    return groups.filter((group) => group.category === category).length;
+  };
 
   return (
     <div className="flex flex-col h-full">
@@ -171,7 +188,9 @@ export default function GroupPage() {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <div>
-            <p className="text-gray-600 dark:text-gray-400">Discover and join communities that match your interests</p>
+            <p className="text-gray-600 dark:text-gray-400">
+              Discover and join communities that match your interests
+            </p>
           </div>
 
           <button
@@ -185,7 +204,9 @@ export default function GroupPage() {
         {/* Create Group Form */}
         {showForm && (
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border border-gray-200 dark:border-gray-700 transition-all duration-300 animate-in slide-in-from-top">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Create New Group</h2>
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+              Create New Group
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input
                 className="p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
@@ -274,7 +295,9 @@ export default function GroupPage() {
                     : "bg-white dark:bg-gray-800 text-gray-700 dark:text-white border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-500"
                 }`}
               >
-                {cat !== "All" && <span className="text-lg">{getCategoryIcon(cat)}</span>}
+                {cat !== "All" && (
+                  <span className="text-lg">{getCategoryIcon(cat)}</span>
+                )}
                 <span>{cat}</span>
                 <span
                   className={`text-xs px-2 py-1 rounded-full ${
@@ -317,8 +340,8 @@ export default function GroupPage() {
               )}
               <button
                 onClick={() => {
-                  setSelectedCategory("All")
-                  setSearchQuery("")
+                  setSelectedCategory("All");
+                  setSearchQuery("");
                 }}
                 className="text-blue-600 dark:text-blue-500 hover:text-blue-800 dark:hover:text-blue-700 underline"
               >
@@ -332,7 +355,9 @@ export default function GroupPage() {
         {loading && (
           <div className="flex justify-center items-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-500"></div>
-            <span className="ml-3 text-gray-600 dark:text-gray-400">Loading groups...</span>
+            <span className="ml-3 text-gray-600 dark:text-gray-400">
+              Loading groups...
+            </span>
           </div>
         )}
 
@@ -343,7 +368,9 @@ export default function GroupPage() {
               <div className="text-center py-12">
                 <UsersIcon className="h-16 w-16 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-gray-700 dark:text-white mb-2">
-                  {searchQuery.trim() || selectedCategory !== "All" ? "No Groups Found" : "No Groups Yet"}
+                  {searchQuery.trim() || selectedCategory !== "All"
+                    ? "No Groups Found"
+                    : "No Groups Yet"}
                 </h3>
                 <p className="text-gray-500 dark:text-gray-400 mb-4">
                   {searchQuery.trim() || selectedCategory !== "All"
@@ -373,7 +400,9 @@ export default function GroupPage() {
                     {/* Card Header */}
                     <div className="p-6 pb-4">
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-2xl">{getCategoryIcon(group.category)}</span>
+                        <span className="text-2xl">
+                          {getCategoryIcon(group.category)}
+                        </span>
                         <span
                           className={`px-2 py-1 rounded-full text-xs font-medium border ${getCategoryColor(group.category)}`}
                         >
@@ -410,5 +439,5 @@ export default function GroupPage() {
         )}
       </div>
     </div>
-  )
+  );
 }

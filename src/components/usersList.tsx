@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { UserLogo } from "@/components/user-logo";
 
@@ -42,9 +42,15 @@ export default function UsersListComponent({
         {users.map((user) => (
           <li
             key={user.username}
-            onClick={() => setSelectedUser({ id: user.id, username: user.username, pfp: user.pfp })}
+            onClick={() =>
+              setSelectedUser({
+                id: user.id,
+                username: user.username,
+                pfp: user.pfp,
+              })
+            }
             className={`flex items-center gap-3 p-4 cursor-pointer border-b hover:bg-gray-100 transition-colors ${
-              selectedUser?.id === user.id ? 'bg-gray-200' : ''
+              selectedUser?.id === user.id ? "bg-gray-200" : ""
             }`}
           >
             <div className="relative w-10 h-10 flex-shrink-0">
@@ -55,12 +61,14 @@ export default function UsersListComponent({
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm">{user.username}</div>
-              <div className="text-xs text-gray-500 truncate">{user.lastMessage}</div>
+              <div className="text-xs text-gray-500 truncate">
+                {user.lastMessage}
+              </div>
             </div>
             <div className="text-xs text-gray-400 whitespace-nowrap">
               {new Date(user.lastMessageDate).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
+                hour: "2-digit",
+                minute: "2-digit",
                 hour12: true,
               })}
             </div>

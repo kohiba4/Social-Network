@@ -3,11 +3,16 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Profile from "@/components/ProfileComponent";
-import { ProfileData,FollowRequest } from "@/lib/api";
+import { ProfileData, FollowRequest } from "@/lib/api";
 import { useParams } from "next/navigation";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export default function Page() {
   const { data: session } = useSession();
@@ -15,13 +20,13 @@ export default function Page() {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const { userid } = useParams();
-      const [followStatus, setFollowStatus] = useState<
+  const [followStatus, setFollowStatus] = useState<
     "Follow" | "Requested" | "Following"
   >("Follow");
 
-  const [followRequest, setFollowRequest] = useState<FollowRequest | null>(null);  // not used?
-
-
+  const [followRequest, setFollowRequest] = useState<FollowRequest | null>(
+    null,
+  ); // not used?
 
   console.log("userid in users/[userid]:", userid);
   console.log("Session in users/[userid]:", session?.user.id);
@@ -41,22 +46,21 @@ export default function Page() {
             headers: {
               "X-User-ID": session.user?.id || "",
             },
-          }
+          },
         );
 
         if (response.ok) {
           const data = await response.json();
           setProfileData(data);
 
-           // Set initial follow status based on the profile data
-        if (data.isFollowing) {
-          setFollowStatus("Following");
-        } else if (data.hasRequestedFollow) {
-          setFollowStatus("Requested");
-        } else {
-          setFollowStatus("Follow");
-        }
-
+          // Set initial follow status based on the profile data
+          if (data.isFollowing) {
+            setFollowStatus("Following");
+          } else if (data.hasRequestedFollow) {
+            setFollowStatus("Requested");
+          } else {
+            setFollowStatus("Follow");
+          }
         } else {
           console.error("Failed to fetch profile data");
         }
@@ -68,13 +72,13 @@ export default function Page() {
     };
 
     fetchProfile();
-  }, [session, router]);  
+  }, [session, router]);
 
   const handleFollowToggle = async () => {
     console.log(
       "Toggling follow status for user:",
       profileData?.id,
-      session?.user?.id
+      session?.user?.id,
     );
     if (!session || !profileData) return;
     console.log("Follow status before toggle:", followStatus);
@@ -87,28 +91,28 @@ export default function Page() {
           headers: {
             "X-User-ID": session.user?.id || "",
           },
-        }
+        },
       );
-          if (response.ok) {
-      const data = await response.json();
-      // Update follow status immediately based on response
-      if (data.isFollowing) {
-        setFollowStatus("Following");
-      } else if (data.hasRequestedFollow) {
-        setFollowStatus("Requested");
-      } else {
-        setFollowStatus("Follow");
-      }
+      if (response.ok) {
+        const data = await response.json();
+        // Update follow status immediately based on response
+        if (data.isFollowing) {
+          setFollowStatus("Following");
+        } else if (data.hasRequestedFollow) {
+          setFollowStatus("Requested");
+        } else {
+          setFollowStatus("Follow");
+        }
 
-       // Update profile data with new follower count
-            setProfileData(prevData => ({
-                ...prevData!,
-                followers: data.followers,
-            }));
-      setFollowRequest(data);
-    } else {
-      console.error("Failed to update follow status");
-    }
+        // Update profile data with new follower count
+        setProfileData((prevData) => ({
+          ...prevData!,
+          followers: data.followers,
+        }));
+        setFollowRequest(data);
+      } else {
+        console.error("Failed to update follow status");
+      }
     } catch (error) {
       console.error("Error toggling follow status:", error);
     }
@@ -160,13 +164,13 @@ export default function Page() {
       </header>
 
       {/* Profile Component */}
-    <Profile
-      profile={profileData}
-      isOwnProfile={false}
-      isUploading={false}
-      onFollowToggle={handleFollowToggle}
-       followStatus={followStatus}
-    />
+      <Profile
+        profile={profileData}
+        isOwnProfile={false}
+        isUploading={false}
+        onFollowToggle={handleFollowToggle}
+        followStatus={followStatus}
+      />
     </div>
   );
 }

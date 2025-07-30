@@ -1,17 +1,17 @@
-"use client"
+"use client";
 
-import "./globals.css"
-import { SessionProvider } from "next-auth/react"
-import { WebSocketProvider } from "@/lib/websocketContext"
-import { NotificationProvider } from "@/components/NotificationContext"
-import { SocialSidebar } from "@/components/social-sidebar"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import type { ReactNode } from "react"
-import type { Session } from "next-auth"
+import "./globals.css";
+import { SessionProvider } from "next-auth/react";
+import { WebSocketProvider } from "@/lib/websocketContext";
+import { NotificationProvider } from "@/components/NotificationContext";
+import { SocialSidebar } from "@/components/social-sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import type { ReactNode } from "react";
+import type { Session } from "next-auth";
 
 interface Props {
-  children: ReactNode
-  session?: Session | null
+  children: ReactNode;
+  session?: Session | null;
 }
 
 export default function RootLayout({ children, session }: Props) {
@@ -32,5 +32,5 @@ export default function RootLayout({ children, session }: Props) {
         </SessionProvider>
       </body>
     </html>
-  )
+  );
 }

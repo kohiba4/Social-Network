@@ -22,7 +22,7 @@
 //       const response = await fetch('http://localhost:8080/api/auth/me', {
 //         credentials: 'include', // Include cookies for session
 //       });
-      
+
 //       if (response.ok) {
 //         const userData = await response.json();
 //         setUser(userData);
