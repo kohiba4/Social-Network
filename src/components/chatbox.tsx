@@ -150,6 +150,12 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
       content: "read",
       msgdate: new Date().toISOString(),
       msgtype: 'isRead'
+    } : selectedUser && msgType === "typing" ? {
+      sender: String(session.user.id),
+      receiver: String(selectedUser.id),
+      content: "typing",
+      msgdate: new Date().toISOString(),
+      msgtype: 'typing'
     } : selectedUser ? {
       sender: String(session.user.id),
       receiver: String(selectedUser.id),
@@ -236,6 +242,7 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
               sendMessage("text");
             }
           }}
+          onKeyUp={() => {sendMessage("typing")}}
         />
         <button
           className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full disabled:bg-gray-300 disabled:text-gray-500"

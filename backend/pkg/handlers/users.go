@@ -21,6 +21,7 @@ type User struct {
 	Pfp *string `json:"pfp,omitempty"` // Profile picture URL
 	LastMessage *string `json:"lastMessage,omitempty"` // Optional field for last message
 	LastMessageDate *string `json:"lastMessageDate,omitempty"` // Optional field for last message date
+	UnreadCount *int `json:"unreadCount,omitempty"` // Optional field for unread message count
 }
 
 func UsersListHandler(w http.ResponseWriter, r *http.Request) {
@@ -59,14 +60,20 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 			(sender_id = u.id AND receiver_id = ?)
 			ORDER BY sent_at DESC
 			LIMIT 1
-		) AS sent_at
+		) AS sent_at,
+		(
+			SELECT COUNT(*)
+			FROM chats
+			WHERE sender_id = u.id AND receiver_id = ? AND is_read = 0
+			GROUP BY sender_id
+		) AS unread_count
 		FROM users u
 		WHERE u.id != ?
 		ORDER BY sent_at DESC
 
 	`
 
-	rows, err := sqlite.DB.Query(query, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID)
+	rows, err := sqlite.DB.Query(query, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID)
 
 	if err != nil {
 		fmt.Println("Error fetching users:", err)
@@ -81,7 +88,7 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 
 	for rows.Next() {
 		var user User
-		if err := rows.Scan(&user.Id, &user.Username, &user.Pfp, &user.LastMessage, &user.LastMessageDate); err != nil {
+		if err := rows.Scan(&user.Id, &user.Username, &user.Pfp, &user.LastMessage, &user.LastMessageDate, &user.UnreadCount); err != nil {
 			fmt.Println("Error scanning row:", err)
 			http.Error(w, "Failed to scan row", http.StatusInternalServerError)
 			return
