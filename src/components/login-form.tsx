@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 import type React from "react"
-import { useRouter } from "next/navigation"
-import { signIn, getSession } from "next-auth/react"
+import { signIn } from "next-auth/react"
 import { EyeIcon, EyeSlashIcon, EnvelopeIcon, LockClosedIcon } from "@heroicons/react/24/outline"
 
 interface LoginFormProps {
@@ -17,7 +16,6 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error }: 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const router = useRouter()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -36,15 +34,10 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error }: 
       console.log("SignIn result:", res)
 
       if (res?.ok && !res?.error) {
-        const session = await getSession()
-        console.log("Session after login:", session)
-
-        if (session) {
-          router.push("/dashboard")
-          router.refresh()
-        } else {
-          setError("Session creation failed. Please try again.")
-        }
+        console.log("Login successful, redirecting to dashboard...")
+        
+        // Use window.location.href for a hard redirect to ensure proper page load
+        window.location.href = "/dashboard"
       } else {
         setError(res?.error || "Invalid credentials. Please check your email and password.")
       }
