@@ -1,3 +1,5 @@
+import { hostname } from "os";
+
 /**
  * @type {import('next').NextConfig}
  */
@@ -18,6 +20,7 @@ const nextConfig = {
         pathname: "/uploads/**",
       },
     ],
+    domains: ["localhost"],	
   },
   reactStrictMode: true,
 };
