@@ -19,7 +19,7 @@ export function useNotifications(userId: string | undefined) {
           `http://localhost:8080/api/notifications?userId=${userId}`,
           {
             credentials: "include",
-          },
+          }
         );
         if (response.ok) {
           const data = await response.json();
@@ -70,9 +70,10 @@ export function useNotifications(userId: string | undefined) {
                   n.toUser === data.toUser &&
                   (n.type === "new_follower" ||
                     n.type === "follow_request" ||
-                    n.type === "accepted_follow_request")
-                ),
-            ),
+                    n.type === "accepted_follow_request" ||
+                    n.type === "group_invite")
+                )
+            )
           );
         } else {
           // Handle new notification

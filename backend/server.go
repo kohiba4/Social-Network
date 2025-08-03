@@ -92,6 +92,11 @@ func main() {
 	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS") //
 	protected.HandleFunc("/notifications/mark-read", handlers.MarkAsReadHandler).Methods("POST", "OPTIONS")
 
+	// Group x Notifications
+	router.HandleFunc("/api/groups/invite/accept/{id}", handlers.AcceptGroupInviteHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/groups/invite/reject/{id}", handlers.RejectGroupInviteHandler).Methods("POST", "OPTIONS")
+
+
 	router.Use(enableCORS)
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)

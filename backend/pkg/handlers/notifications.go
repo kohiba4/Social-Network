@@ -188,11 +188,26 @@ func SaveNotification(event models.NotificationEvent) (models.NotificationEvent,
 // Gets notifications for a user from db
 func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
     query := `
-        SELECT n.id, n.user_id, n.type, n.reference_id, u.username, n.message, n.is_read, n.created_at
+       SELECT 
+            n.id,
+            n.user_id,
+            n.type,
+            n.reference_id,
+            CASE 
+                WHEN n.type = 'follow_request' THEN u.username
+                WHEN n.type = 'group_invite' THEN gi.group_id || ''  -- or any other useful group info
+                ELSE NULL
+            END AS from_user,
+            n.message,
+            n.is_read,
+            n.created_at
         FROM notifications n
-        JOIN users u ON n.reference_id = u.id
-        WHERE n.user_id = ?
-        ORDER BY n.created_at DESC
+            LEFT JOIN users u 
+                ON n.type = 'follow_request' AND n.reference_id = u.id
+            LEFT JOIN group_invitations gi 
+                ON n.type = 'group_invite' AND n.reference_id = gi.id
+            WHERE n.user_id = ?
+            ORDER BY n.created_at DESC    
     `
     rows, err := sqlite.DB.Query(query, userID)
     if err != nil {
