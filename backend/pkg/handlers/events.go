@@ -95,8 +95,6 @@ func GetGroupEventsWithResponsesHandler(w http.ResponseWriter, r *http.Request) 
 	json.NewEncoder(w).Encode(events)
 }
 
-
-
 func SubmitEventResponseHandler(w http.ResponseWriter, r *http.Request) {
 	eventIDStr := mux.Vars(r)["id"]
 	userIDStr := r.Header.Get("X-User-ID")
@@ -136,7 +134,6 @@ func SubmitEventResponseHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 }
-
 
 func GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("X-User-ID")

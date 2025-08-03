@@ -414,7 +414,6 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // Events
-
 func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 	userIDStr := r.Header.Get("X-User-ID")
 	userID, err := strconv.Atoi(userIDStr)
@@ -440,12 +439,62 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Create the event
 	err = models.CreateGroupEvent(db.DB, groupID, userID, payload.Title, payload.Description, payload.EventTime)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
+	// Begin a short transaction for notifications
+	tx, err := db.DB.Begin()
+	if err != nil {
+		http.Error(w, "Failed to begin transaction", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback() // will rollback unless committed
+
+	rows, err := tx.Query(`
+		SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?
+	`, groupID, userID)
+	if err != nil {
+		http.Error(w, "Failed to get group members", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	message := fmt.Sprintf("New event '%s' has been created in your group", payload.Title)
+	count := 0
+
+	for rows.Next() {
+		var memberID int
+		if err := rows.Scan(&memberID); err == nil {
+			log.Println("👤 Found group member ID:", memberID)
+			_, err := tx.Exec(`
+				INSERT INTO notifications (user_id, type, message, reference_id, is_read, created_at) 
+				VALUES (?, 'group_event_created', ?, ?, ?, ?)`,
+				memberID,
+				message,
+				groupID,
+				false,
+				time.Now().Format("2006-01-02 15:04:05"),
+			)
+			if err != nil {
+				log.Println("❌ Failed to insert notification for user", memberID, ":", err)
+			} else {
+				log.Println("✅ Inserted notification for user", memberID)
+				count++
+			}
+		}
+	}
+
+	// Commit the transaction if everything succeeded
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to commit notification inserts", http.StatusInternalServerError)
+		return
+	}
+
+	log.Println("✅ Inserted notifications for", count, "members")
 	w.WriteHeader(http.StatusCreated)
 }
 
