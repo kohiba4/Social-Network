@@ -29,7 +29,8 @@ type Message struct {
 	Receiver string `json:"receiver"` // ID of the recipient
 	Content string `json:"content"`  // Message content
 	MsgDate string `json:"msgdate"`
-	MsgType string `json:"msgtype"`  // text, group_text, online, offline
+	IsRead bool `json:"isRead"`
+	MsgType string `json:"msgtype"`  // text, group_text, online, offline, isRead
 
 }
 
@@ -57,7 +58,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 	mu.Unlock()
 	fmt.Println("Clients connected: ", clients)
 
-	newJoinMsg := Message{userID, "", "", "", "", "", "online"}
+	newJoinMsg := Message{userID, "", "", "", "", "", false, "online"}
 	broadcast <- newJoinMsg
 
 	for {
@@ -65,7 +66,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 
 		_, rawMsg, err := ws.ReadMessage()
 		if err != nil {
-			leaveMsg := Message{userID, "", "", "", "", "", "offline"}
+			leaveMsg := Message{userID, "", "", "", "", "", false, "offline"}
 			broadcast <- leaveMsg
 			fmt.Println("Read error:", err)
 			break
@@ -77,7 +78,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 		// Unmarshal JSON into the RecievedMessage struct
 		var msg Message
 		if err := json.Unmarshal(rawMsg, &msg); err != nil {
-			leaveMsg := Message{userID, "", "", "", "", "", "offline"}
+			leaveMsg := Message{userID, "", "", "", "", "", false, "offline"}
 			broadcast <- leaveMsg
 			fmt.Println("JSON unmarshal error:", err)
 			break
@@ -106,7 +107,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 				fmt.Printf("couldn't get user info: %v", err)
 				return
 			}
-			msgStr = Message{user.UserID, user.Username, user.Pfp, msg.Receiver, msg.Content, msg.MsgDate, msg.MsgType}
+			msgStr = Message{user.UserID, user.Username, user.Pfp, msg.Receiver, msg.Content, msg.MsgDate, false, msg.MsgType}
 
 		} else if msg.MsgType == "text" {
 			if err := services.CreateChat(sqlite.DB, *chatMessage); err != nil {
@@ -114,10 +115,16 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 				fmt.Printf("Chat creation error: %v", err)
 				return
 			}
-			msgStr = Message{msg.Sender,"", "", msg.Receiver, msg.Content, msg.MsgDate, msg.MsgType}
+			msgStr = Message{msg.Sender,"", "", msg.Receiver, msg.Content, msg.MsgDate, false, msg.MsgType}
 
+		} else if msg.MsgType == "isRead" {
+			if err := services.UpdateChatReadStatus(sqlite.DB, msg.Sender, msg.Receiver); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "Failed to update chat read status: " + err.Error())
+				fmt.Printf("Chat read status update error: %v", err)
+				return
+			}
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}	
 		}
-
 		broadcast <- msgStr
 
 	}
@@ -144,7 +151,7 @@ func HandleMessages() {
 					mu.Lock()
 					delete(clients, msg.Receiver)
 					mu.Unlock()
-					leaveMsg := Message{msg.Receiver, "", "", "", "", "", "offline"}
+					leaveMsg := Message{msg.Receiver, "", "", "", "", "", false, "offline"}
 					broadcast <- leaveMsg
 				}
 				// Send the same message back to the sender (if you need to)
@@ -154,7 +161,7 @@ func HandleMessages() {
 					mu.Lock()
 					delete(clients, msg.Sender)
 					mu.Unlock()
-					leaveMsg := Message{msg.Sender, "", "", "", "", "", "offline"}
+					leaveMsg := Message{msg.Sender, "", "", "", "", "", false, "offline"}
 					broadcast <- leaveMsg
 				}
 			} else if isRecieverConnected && !isSenderConnected {
@@ -168,7 +175,7 @@ func HandleMessages() {
 					mu.Lock()
 					delete(clients, msg.Sender)
 					mu.Unlock()
-					leaveMsg := Message{msg.Sender, "", "", "", "", "", "offline"}
+					leaveMsg := Message{msg.Sender, "", "", "", "", "", false, "offline"}
 					broadcast <- leaveMsg
 				}
 				fmt.Println("receiver not found:", msg.Receiver)
@@ -191,7 +198,7 @@ func HandleMessages() {
 						mu.Lock()
 						delete(clients, memberID)
 						mu.Unlock()
-						leaveMsg := Message{memberID, "", "", "", "", "", "offline"}
+						leaveMsg := Message{memberID, "", "", "", "", "", false, "offline"}
 						broadcast <- leaveMsg
 					}
 				}
@@ -204,10 +211,37 @@ func HandleMessages() {
 					mu.Lock()
 					delete(clients, clientID)
 					mu.Unlock()
-					leaveMsg := Message{clientID, "", "", "", "", "", "offline"}
+					leaveMsg := Message{clientID, "", "", "", "", "", false, "offline"}
 					broadcast <- leaveMsg
 
 				}
+			}
+		} else if msg.MsgType == "isRead" {
+						mu.Lock()
+			_, isReceiverConnected := clients[msg.Receiver]
+			senderConn, isSenderConnected := clients[msg.Sender]
+			mu.Unlock()
+			if isReceiverConnected && isSenderConnected {
+				// Send the message to the recipient
+				if err := senderConn.WriteJSON(msg); err != nil {
+					fmt.Println("Error writing message to recipient:", err)
+					senderConn.Close()
+					mu.Lock()
+					delete(clients, msg.Sender)
+					mu.Unlock()
+					leaveMsg := Message{msg.Sender, "", "", "", "", "", false, "offline"}
+					broadcast <- leaveMsg
+				}
+
+			} else if isReceiverConnected && !isSenderConnected {
+				// If the recipient was not found, log an error
+				fmt.Println("sender not found:", msg.Sender)
+			} else if isSenderConnected && !isReceiverConnected {
+
+				fmt.Println("receiver not found:", msg.Receiver)
+			} else {
+				fmt.Println("sender not found:", msg.Sender)
+				fmt.Println("receiver not found:", msg.Receiver)
 			}
 		} else if msg.MsgType == "typing" {
 			mu.Lock()
@@ -224,7 +258,7 @@ func HandleMessages() {
 					mu.Lock()
 					delete(clients, msg.Receiver)
 					mu.Unlock()
-					leaveMsg := Message{msg.Receiver, "", "", "", "", "", "offline"}
+					leaveMsg := Message{msg.Receiver, "", "", "", "", "", false, "offline"}
 					broadcast <- leaveMsg
 				}
 

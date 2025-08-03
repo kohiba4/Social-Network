@@ -43,7 +43,7 @@ export default function GroupPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const userId = session?.user?.id || "";
-  const [activeTab, setActiveTab] = useState<"posts" | "events">("posts");
+  const [activeTab, setActiveTab] = useState<"posts" | "events" | "chat">("posts");
 
   const [group, setGroup] = useState<Group | null>(null);
   const [posts, setPosts] = useState<GroupPost[]>([]);
@@ -269,6 +269,16 @@ export default function GroupPage() {
         </div>
         {/* Tabs Navigation */}
         <div className="flex space-x-4 mb-6">
+         <button
+          className={`px-4 py-2 rounded-t-lg font-semibold ${
+            activeTab === "chat"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-200 text-gray-700"
+          }`}
+          onClick={() => setActiveTab("chat")}
+        >
+          Chat
+        </button>
           <button
             className={`px-4 py-2 rounded-t-lg font-semibold ${
               activeTab === "posts"
@@ -290,6 +300,15 @@ export default function GroupPage() {
             Events
           </button>
         </div>
+      {/* Chat Tab */}
+      {activeTab === "chat" && (
+        <div>
+          <h2 className="text-2xl font-semibold mb-4">Chat</h2>
+
+          {/* Group chat box */}
+          <ChatBox selectedGroup={group.id}/>
+        </div>
+      )}
         {/* Posts Tab */}
         {activeTab === "posts" && (
           <div>
@@ -600,9 +619,6 @@ export default function GroupPage() {
             </div>
           </div>
         )}
-
-        {/* Group chat box */}
-        <ChatBox selectedGroup={group.id} />
       </div>
     </div>
   );

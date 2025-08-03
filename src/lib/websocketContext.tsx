@@ -9,6 +9,7 @@ type Message = {
   receiver: string;
   content: string;
   msgdate: string;
+  isRead: boolean;
   msgtype: string;
 };
 
@@ -67,42 +68,51 @@ export const WebSocketProvider = ({
 
     // Handle incoming messages
     ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.msgtype === "text" || data.msgtype === "group_text") {
-        setMessages((prev) => {
-          const updated = [...prev, data];
-          console.log("Updated messages array:", updated);
-          return updated;
-        });
-      } else if (data.msgtype === "online" || data.msgtype === "offline") {
-        setOnlineUsers((prev) => {
-          const updated = [...prev];
-          if (data.msgtype === "online" && !updated.includes(data.sender)) {
-            updated.push(data.sender);
-          } else if (data.msgtype === "offline") {
-            const index = updated.indexOf(data.sender);
-            if (index !== -1) {
-              updated.splice(index, 1);
-            }
-          }
-          return updated;
-        });
-      }
-      // } else if (data.msgtype === "online" || data.msgtype === "offline"){
-      //     const chatIDElement = document.getElementById("chatID");
-      //     if (chatIDElement) {
-      //         const chatIDValue = chatIDElement.value;
-      //         if (data.msgtype === "offline" && data.sender == chatIDValue) {
-      //             getAllPosts();
-      //         }
-      //     }
-      //     // console.log("status offline or online");
-      //     users();
-      // } else if (data.msgtype === "typing") {
-      //     const typingIndicator = document.getElementById("typing");
-      //     const chatIDElement = document.getElementById("chatID");
-      //     const typingList = document.getElementById("typingList_"+data.sender);
-      //     console.log(typingList)
+        const data = JSON.parse(event.data);
+        if (data.msgtype === "text" || data.msgtype === "group_text") {
+            setMessages(prev => {
+            const updated = [...prev, data];
+            console.log("Updated messages array:", updated);
+            return updated;
+            });
+        } else if (data.msgtype === "online" || data.msgtype === "offline") {
+            setOnlineUsers(prev => {
+                const updated = [...prev];
+                if (data.msgtype === "online" && !updated.includes(data.sender)) {
+                    updated.push(data.sender);
+                } else if (data.msgtype === "offline") {
+                    const index = updated.indexOf(data.sender);
+                    if (index !== -1) {
+                        updated.splice(index, 1);
+                    }
+                }
+                return updated;
+            });
+        } else if (data.msgtype === "isRead") {
+          setMessages(prev => {
+              return prev.map(msg =>
+                  msg.sender === data.sender && msg.receiver === data.receiver
+                      ? { ...msg, isRead: true }
+                      : msg
+              );
+          });
+        }
+        // } else if (data.msgtype === "online" || data.msgtype === "offline"){
+        //     const chatIDElement = document.getElementById("chatID");
+        //     if (chatIDElement) {
+        //         const chatIDValue = chatIDElement.value; 
+        //         if (data.msgtype === "offline" && data.sender == chatIDValue) {
+        //             getAllPosts();
+        //         }
+        //     }
+        //     // console.log("status offline or online");
+        //     users();
+        // } else if (data.msgtype === "typing") {
+        //     const typingIndicator = document.getElementById("typing");
+        //     const chatIDElement = document.getElementById("chatID");
+        //     const typingList = document.getElementById("typingList_"+data.sender);
+        //     console.log(typingList)
+            
 
       //     if (typingIndicator && chatIDElement) {
       //         const chatIDValue = chatIDElement.value;

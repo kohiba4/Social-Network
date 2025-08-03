@@ -1,6 +1,9 @@
 "use client";
 
-import { UserLogo } from "@/components/user-logo";
+import { use, useState } from "react";
+import {UserLogo} from "@/components/user-logo";
+
+
 
 export type User = {
   id: string;
@@ -8,6 +11,7 @@ export type User = {
   pfp?: string;
   lastMessage: string;
   lastMessageDate: string;
+  unreadCount: number; // Add unreadCount property
 };
 
 export type SelectedUser = {
@@ -29,17 +33,26 @@ export default function UsersListComponent({
   selectedUser,
   setSelectedUser,
 }: UsersListProps) {
+  const [searchUser, setSearchUser] = useState("");
+
+  console.log("searchUser:", searchUser);
   return (
     <div className="w-full sm:w-1/2 md:w-1/3 lg:w-1/4 bg-white border-r border-gray-200 h-full overflow-y-auto">
       <div className="p-4 border-b border-gray-200">
         <input
+          value={searchUser}
+          onChange={(e) => setSearchUser(e.target.value)}
           type="text"
           placeholder="Search users..."
           className="w-full p-2 border rounded text-sm focus:outline-none focus:ring focus:border-blue-300"
         />
       </div>
       <ul>
-        {users.map((user) => (
+        {users
+        .filter(user =>
+          !searchUser || user.username.toLowerCase().includes(searchUser.toLowerCase())
+        )
+        .map((user) => (
           <li
             key={user.username}
             onClick={() =>
@@ -58,6 +71,11 @@ export default function UsersListComponent({
               {onlineUsers.includes(String(user.id)) && (
                 <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
               )}
+              {user.unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
+                  {user.unreadCount}
+                </span>
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm">{user.username}</div>
@@ -65,16 +83,36 @@ export default function UsersListComponent({
                 {user.lastMessage}
               </div>
             </div>
-            <div className="text-xs text-gray-400 whitespace-nowrap">
-              {new Date(user.lastMessageDate).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              })}
+            <div className="text-xs text-gray-400">
+              {user.lastMessageDate && formatLastMessageDate(user.lastMessageDate)}
             </div>
           </li>
-        ))}
+      ))}
+
       </ul>
     </div>
   );
+}
+
+function formatLastMessageDate(dateString: string) {
+  const date = new Date(dateString);
+  const now = new Date();
+
+  const isToday = date.toDateString() === now.toDateString();
+
+  const yesterday = new Date();
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday = date.toDateString() === yesterday.toDateString();
+
+  if (isToday) {
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } else if (isYesterday) {
+    return 'Yesterday';
+  } else {
+    return date.toLocaleDateString(); 
+  }
 }
