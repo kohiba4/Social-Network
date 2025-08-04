@@ -69,7 +69,7 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 			) as is_member,
 			EXISTS (
 				SELECT 1 FROM group_invitations gi
-				WHERE gi.group_id = g.id AND gi.user_id = ? AND gi.status = 'pending'
+				WHERE gi.group_id = g.id AND gi.user_id = ? AND gi.status = 'requested'
 			) as has_pending_request
 		FROM groups g
 	`, userID, userID) // Pass userID twice for both subqueries

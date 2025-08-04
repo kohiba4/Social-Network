@@ -4,7 +4,7 @@ FYI
 
 does group creation clear 
 
-notification for event
+fix: requested to join ui/ux
 
 
 zainab:
