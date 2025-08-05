@@ -3,6 +3,7 @@ package services
 import (
 	"database/sql"
 	"fmt"
+	"log"
 
 	"social-network/backend/pkg/models"
 )
@@ -71,6 +72,7 @@ func UpdateChatReadStatus(db *sql.DB, sender_id string, receiver_id string) erro
 }
 
 func CreateGroupChat(db *sql.DB, chat models.Chat) error {
+	log.Printf("Creating group chat: %+v\n", chat)
 	query := `
     INSERT INTO group_chats (sender_id, group_id, message, created_at)
     VALUES (?, ?, ?, ?)`

@@ -20,7 +20,7 @@ const nextConfig = {
         pathname: "/uploads/**",
       },
     ],
-    domains: ["localhost"],	
+    domains: ["localhost"],
   },
   reactStrictMode: true,
 };

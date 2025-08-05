@@ -1,9 +1,7 @@
 "use client";
 
 import { use, useState } from "react";
-import {UserLogo} from "@/components/user-logo";
-
-
+import { UserLogo } from "@/components/user-logo";
 
 export type User = {
   id: string;
@@ -49,46 +47,48 @@ export default function UsersListComponent({
       </div>
       <ul>
         {users
-        .filter(user =>
-          !searchUser || user.username.toLowerCase().includes(searchUser.toLowerCase())
-        )
-        .map((user) => (
-          <li
-            key={user.username}
-            onClick={() =>
-              setSelectedUser({
-                id: user.id,
-                username: user.username,
-                pfp: user.pfp,
-              })
-            }
-            className={`flex items-center gap-3 p-4 cursor-pointer border-b hover:bg-gray-100 transition-colors ${
-              selectedUser?.id === user.id ? "bg-gray-200" : ""
-            }`}
-          >
-            <div className="relative w-10 h-10 flex-shrink-0">
-              <UserLogo pfp={user.pfp} username={user.username} />
-              {onlineUsers.includes(String(user.id)) && (
-                <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
-              )}
-              {user.unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
-                  {user.unreadCount}
-                </span>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm">{user.username}</div>
-              <div className="text-xs text-gray-500 truncate">
-                {user.lastMessage}
+          .filter(
+            (user) =>
+              !searchUser ||
+              user.username.toLowerCase().includes(searchUser.toLowerCase()),
+          )
+          .map((user) => (
+            <li
+              key={user.username}
+              onClick={() =>
+                setSelectedUser({
+                  id: user.id,
+                  username: user.username,
+                  pfp: user.pfp,
+                })
+              }
+              className={`flex items-center gap-3 p-4 cursor-pointer border-b hover:bg-gray-100 transition-colors ${
+                selectedUser?.id === user.id ? "bg-gray-200" : ""
+              }`}
+            >
+              <div className="relative w-10 h-10 flex-shrink-0">
+                <UserLogo pfp={user.pfp} username={user.username} />
+                {onlineUsers.includes(String(user.id)) && (
+                  <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+                )}
+                {user.unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
+                    {user.unreadCount}
+                  </span>
+                )}
               </div>
-            </div>
-            <div className="text-xs text-gray-400">
-              {user.lastMessageDate && formatLastMessageDate(user.lastMessageDate)}
-            </div>
-          </li>
-      ))}
-
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm">{user.username}</div>
+                <div className="text-xs text-gray-500 truncate">
+                  {user.lastMessage}
+                </div>
+              </div>
+              <div className="text-xs text-gray-400">
+                {user.lastMessageDate &&
+                  formatLastMessageDate(user.lastMessageDate)}
+              </div>
+            </li>
+          ))}
       </ul>
     </div>
   );
@@ -106,13 +106,13 @@ function formatLastMessageDate(dateString: string) {
 
   if (isToday) {
     return date.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
+      hour: "2-digit",
+      minute: "2-digit",
       hour12: true,
     });
   } else if (isYesterday) {
-    return 'Yesterday';
+    return "Yesterday";
   } else {
-    return date.toLocaleDateString(); 
+    return date.toLocaleDateString();
   }
 }

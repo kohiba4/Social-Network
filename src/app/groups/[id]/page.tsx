@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PostForm from "@/components/postForm";
 import PostList from "@/components/postList";
@@ -43,7 +43,9 @@ export default function GroupPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const userId = session?.user?.id || "";
-  const [activeTab, setActiveTab] = useState<"posts" | "events" | "chat">("posts");
+  const [activeTab, setActiveTab] = useState<"posts" | "events" | "chat">(
+    "posts",
+  );
 
   const [group, setGroup] = useState<Group | null>(null);
   const [posts, setPosts] = useState<GroupPost[]>([]);
@@ -69,7 +71,7 @@ export default function GroupPage() {
       setSearchResults([]);
       setSearchTerm("");
     }
-  }, [groupId]);
+  }, [groupId, userId]); // Include userId so it refetches when session loads
 
   useEffect(() => {
     if (searchTerm.trim().length === 0) {
@@ -85,7 +87,7 @@ export default function GroupPage() {
     return () => clearTimeout(timeout);
   }, [searchTerm]);
 
-  const fetchGroupMembers = async (id: string) => {
+  const fetchGroupMembers = useCallback(async (id: string) => {
     try {
       const res = await fetch(`http://localhost:8080/api/groups/${id}/members`);
       if (!res.ok) throw new Error("Failed to fetch members");
@@ -94,54 +96,77 @@ export default function GroupPage() {
     } catch (err) {
       console.error("Error fetching members:", err);
     }
-  };
+  }, []);
 
-  const fetchGroupData = async (id: string) => {
+  const fetchGroupData = useCallback(async (id: string) => {
     try {
-      const [groupRes, postsRes, membersRes, eventsRes, requestsRes] =
-        await Promise.all([
-          fetch(`http://localhost:8080/api/groups/${id}`),
-          fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
-          fetch(`http://localhost:8080/api/groups/${id}/members`),
-          fetch(
-            `http://localhost:8080/api/groups/${id}/events-with-responses`,
-            {
-              headers: {
-                "Content-Type": "application/json",
-                "X-User-ID": userId,
-              },
-            },
-          ),
-          fetch(`http://localhost:8080/api/groups/${id}/requests`),
-        ]);
+      // Always fetch group, posts, and members (these don't require auth)
+      const [groupRes, postsRes, membersRes] = await Promise.all([
+        fetch(`http://localhost:8080/api/groups/${id}`),
+        fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
+        fetch(`http://localhost:8080/api/groups/${id}/members`),
+      ]);
 
       if (!groupRes.ok) throw new Error("Failed to fetch group");
       if (!postsRes.ok) throw new Error("Failed to fetch posts");
       if (!membersRes.ok) throw new Error("Failed to fetch members");
-      if (!eventsRes.ok) throw new Error("Failed to fetch events");
 
       const groupData = await groupRes.json();
       const postData = await postsRes.json();
       const membersData = await membersRes.json();
-      const eventsData = await eventsRes.json();
-      const requestsData = await requestsRes.json();
 
       setGroup(groupData);
       console.log("Fetched posts data:", postData);
       setPosts(Array.isArray(postData) ? postData : []);
       setMembers(Array.isArray(membersData) ? membersData : []);
-      setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
-      setJoinRequests(Array.isArray(requestsData) ? requestsData : []);
+
+      // Only fetch events and requests if we have a userId (authenticated)
+      if (userId) {
+        try {
+          const [eventsRes, requestsRes] = await Promise.all([
+            fetch(
+              `http://localhost:8080/api/groups/${id}/events-with-responses`,
+              {
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-User-ID": userId,
+                },
+              },
+            ),
+            fetch(`http://localhost:8080/api/groups/${id}/requests`),
+          ]);
+
+          if (eventsRes.ok) {
+            const eventsData = await eventsRes.json();
+            setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
+          }
+
+          if (requestsRes.ok) {
+            const requestsData = await requestsRes.json();
+            setJoinRequests(Array.isArray(requestsData) ? requestsData : []);
+          }
+        } catch (error) {
+          console.error("Error fetching authenticated data:", error);
+          // Don't fail the whole page if authenticated endpoints fail
+          setGroupEvents([]);
+          setJoinRequests([]);
+        }
+      } else {
+        // Set empty arrays if not authenticated
+        setGroupEvents([]);
+        setJoinRequests([]);
+      }
     } catch (error) {
       console.error("Error fetching group data:", error);
       setGroup(null);
       setPosts([]);
       setMembers([]);
       setGroupEvents([]);
+      setJoinRequests([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   async function searchUsers(query: string) {
     setSearchLoading(true);
@@ -269,46 +294,43 @@ export default function GroupPage() {
         </div>
         {/* Tabs Navigation */}
         <div className="flex space-x-4 mb-6">
-         <button
-          className={`px-4 py-2 rounded-t-lg font-semibold ${
-            activeTab === "chat"
-              ? "bg-blue-600 text-white"
-              : "bg-gray-200 text-gray-700"
-          }`}
-          onClick={() => setActiveTab("chat")}
-        >
-          Chat
-        </button>
           <button
-            className={`px-4 py-2 rounded-t-lg font-semibold ${
-              activeTab === "posts"
+            className={`px-4 py-2 rounded-t-lg font-semibold ${activeTab === "chat"
                 ? "bg-blue-600 text-white"
                 : "bg-gray-200 text-gray-700"
-            }`}
+              }`}
+            onClick={() => setActiveTab("chat")}
+          >
+            Chat
+          </button>
+          <button
+            className={`px-4 py-2 rounded-t-lg font-semibold ${activeTab === "posts"
+                ? "bg-blue-600 text-white"
+                : "bg-gray-200 text-gray-700"
+              }`}
             onClick={() => setActiveTab("posts")}
           >
             Posts
           </button>
           <button
-            className={`px-4 py-2 rounded-t-lg font-semibold ${
-              activeTab === "events"
+            className={`px-4 py-2 rounded-t-lg font-semibold ${activeTab === "events"
                 ? "bg-blue-600 text-white"
                 : "bg-gray-200 text-gray-700"
-            }`}
+              }`}
             onClick={() => setActiveTab("events")}
           >
             Events
           </button>
         </div>
-      {/* Chat Tab */}
-      {activeTab === "chat" && (
-        <div>
-          <h2 className="text-2xl font-semibold mb-4">Chat</h2>
+        {/* Chat Tab */}
+        {activeTab === "chat" && (
+          <div>
+            <h2 className="text-2xl font-semibold mb-4">Chat</h2>
 
-          {/* Group chat box */}
-          <ChatBox selectedGroup={group.id}/>
-        </div>
-      )}
+            {/* Group chat box */}
+            <ChatBox selectedGroup={group.id} />
+          </div>
+        )}
         {/* Posts Tab */}
         {activeTab === "posts" && (
           <div>
@@ -367,13 +389,12 @@ export default function GroupPage() {
                             {["going", "not going", "maybe"].map((option) => (
                               <button
                                 key={option}
-                                className={`px-3 py-1 rounded-full text-sm ${
-                                  option === "going"
+                                className={`px-3 py-1 rounded-full text-sm ${option === "going"
                                     ? "bg-green-500 text-white hover:bg-green-600"
                                     : option === "not going"
                                       ? "bg-red-500 text-white hover:bg-red-600"
                                       : "bg-yellow-500 text-white hover:bg-yellow-600"
-                                }`}
+                                  }`}
                                 onClick={async () => {
                                   try {
                                     const res = await fetch(
@@ -404,7 +425,7 @@ export default function GroupPage() {
                                     );
                                     alert(
                                       "Failed to submit response: " +
-                                        err.message,
+                                      err.message,
                                     );
                                   }
                                 }}

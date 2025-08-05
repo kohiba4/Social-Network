@@ -18,6 +18,8 @@ interface Group {
   title: string;
   description: string;
   category: string;
+  is_member: boolean;
+  has_pending_request?: boolean;
 }
 
 function Header({ title }: { title?: string }) {
@@ -135,6 +137,7 @@ export default function GroupPage() {
 
   const categories = [
     "All",
+    "My Groups",
     "Technology",
     "Sports",
     "General Discussion",
@@ -146,7 +149,9 @@ export default function GroupPage() {
     let filtered = groups;
 
     // Filter by category
-    if (selectedCategory !== "All") {
+    if (selectedCategory === "My Groups") {
+      filtered = filtered.filter((group) => group.is_member);
+    } else if (selectedCategory !== "All") {
       filtered = filtered.filter(
         (group) => group.category === selectedCategory,
       );
@@ -165,8 +170,40 @@ export default function GroupPage() {
   };
 
   const getCategoryCount = (category: string) => {
+    if (!groups) return 0;
+
     if (category === "All") return groups.length;
+
+    if (category === "My Groups") {
+      return groups.filter((group) => group.is_member).length;
+    }
+
     return groups.filter((group) => group.category === category).length;
+  };
+
+  const handleRequestToJoin = async (groupId: number) => {
+    try {
+      const res = await fetch(
+        `http://localhost:8080/api/groups/${groupId}/request`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": userId,
+          },
+        },
+      );
+
+      if (!res.ok) {
+        throw new Error("Failed to send request");
+      }
+
+      // ✅ Refresh group data to reflect 'Request Pending'
+      fetchGroups();
+    } catch (err) {
+      console.error("Error requesting to join group:", err);
+      alert("Failed to send request.");
+    }
   };
 
   return (
@@ -421,12 +458,27 @@ export default function GroupPage() {
 
                     {/* Card Footer */}
                     <div className="px-6 pb-6">
-                      <Link href={`/groups/${group.id}`}>
-                        <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 flex items-center justify-center gap-2 group-hover:shadow-lg">
-                          <EyeIcon className="h-4 w-4" />
-                          View Group
+                      {group.is_member ? (
+                        <Link href={`/groups/${group.id}`}>
+                          <button className="w-full bg-green-100 hover:bg-green-200 text-green-700 py-2 px-4 rounded-lg font-medium transition-all duration-200 hover:scale-105">
+                            View Group
+                          </button>
+                        </Link>
+                      ) : group.has_pending_request ? (
+                        <button
+                          disabled
+                          className="w-full bg-orange-100 text-orange-700 py-2 px-4 rounded-lg font-medium cursor-not-allowed"
+                        >
+                          Request Pending
                         </button>
-                      </Link>
+                      ) : (
+                        <button
+                          onClick={() => handleRequestToJoin(group.id)}
+                          className="w-full bg-blue-100 hover:bg-blue-200 text-blue-700 py-2 px-4 rounded-lg font-medium transition-all duration-200 hover:scale-105"
+                        >
+                          Request to Join
+                        </button>
+                      )}
                     </div>
 
                     {/* Hover Effect Overlay */}

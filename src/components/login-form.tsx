@@ -1,53 +1,66 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import type React from "react"
-import { signIn } from "next-auth/react"
-import { EyeIcon, EyeSlashIcon, EnvelopeIcon, LockClosedIcon } from "@heroicons/react/24/outline"
+import { useState } from "react";
+import type React from "react";
+import { signIn } from "next-auth/react";
+import {
+  EyeIcon,
+  EyeSlashIcon,
+  EnvelopeIcon,
+  LockClosedIcon,
+} from "@heroicons/react/24/outline";
 
 interface LoginFormProps {
-  setError: (message: string) => void
-  setIsLoading: (loading: boolean) => void
-  isLoading: boolean
-  error: string
+  setError: (message: string) => void;
+  setIsLoading: (loading: boolean) => void;
+  isLoading: boolean;
+  error: string;
 }
 
-export default function LoginForm({ setError, setIsLoading, isLoading, error }: LoginFormProps) {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [showPassword, setShowPassword] = useState(false)
+export default function LoginForm({
+  setError,
+  setIsLoading,
+  isLoading,
+  error,
+}: LoginFormProps) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setIsLoading(true)
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
 
     try {
-      console.log("Attempting login with:", { email })
+      console.log("Attempting login with:", { email });
 
       const res = await signIn("credentials", {
         email,
         password,
         redirect: false,
-      })
+      });
 
-      console.log("SignIn result:", res)
+      console.log("SignIn result:", res);
 
       if (res?.ok && !res?.error) {
-        console.log("Login successful, redirecting to dashboard...")
-        
+        console.log("Login successful, redirecting to dashboard...");
+
         // Use window.location.href for a hard redirect to ensure proper page load
-        window.location.href = "/dashboard"
+        window.location.href = "/dashboard";
       } else {
-        setError(res?.error || "Invalid credentials. Please check your email and password.")
+        setError(
+          res?.error ||
+            "Invalid credentials. Please check your email and password.",
+        );
       }
     } catch (err) {
-      console.error("Login error:", err)
-      setError("An unexpected error occurred. Please try again later.")
+      console.error("Login error:", err);
+      setError("An unexpected error occurred. Please try again later.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <div className="w-full max-w-md mx-auto px-4 sm:px-6 lg:px-8">
@@ -56,9 +69,14 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error }: 
       <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
         {" "}
         {/* Adjusted padding */}
-        <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 sm:mb-8 text-center">Welcome Back</h2>{" "}
+        <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 sm:mb-8 text-center">
+          Welcome Back
+        </h2>{" "}
         {/* Adjusted text size and added text-center */}
-        <form onSubmit={handleLogin} className="space-y-4 sm:space-y-6 text-black">
+        <form
+          onSubmit={handleLogin}
+          className="space-y-4 sm:space-y-6 text-black"
+        >
           {" "}
           {/* Adjusted space-y */}
           <div className="relative">
@@ -113,5 +131,5 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error }: 
         </form>
       </div>
     </div>
-  )
+  );
 }

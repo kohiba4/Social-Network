@@ -69,7 +69,7 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 			) as is_member,
 			EXISTS (
 				SELECT 1 FROM group_invitations gi
-				WHERE gi.group_id = g.id AND gi.user_id = ? AND gi.status = 'pending'
+				WHERE gi.group_id = g.id AND gi.user_id = ? AND gi.status = 'requested'
 			) as has_pending_request
 		FROM groups g
 	`, userID, userID) // Pass userID twice for both subqueries
@@ -103,17 +103,33 @@ func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembershi
 func CreateGroup(title, description, category string, creatorID int) (*Group, error) {
 	db := sqlite.DB
 
-	result, err := db.Exec("INSERT INTO groups (title, description, category, creator_id) VALUES (?, ?, ?, ?)", title, description, category, creatorID)
+	tx, err := db.Begin()
 	if err != nil {
+		return nil, err
+	}
+
+	// Insert group
+	result, err := tx.Exec("INSERT INTO groups (title, description, category, creator_id) VALUES (?, ?, ?, ?)", title, description, category, creatorID)
+	if err != nil {
+		tx.Rollback()
 		return nil, err
 	}
 
 	groupID, err := result.LastInsertId()
 	if err != nil {
+		tx.Rollback()
 		return nil, err
 	}
 
-	_, err = db.Exec("INSERT INTO group_members (group_id, user_id, role) VALUES (?, ?, ?)", groupID, creatorID, "creator")
+	// Insert creator as a member
+	_, err = tx.Exec("INSERT INTO group_members (group_id, user_id, role) VALUES (?, ?, ?)", groupID, creatorID, "creator")
+	if err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +227,7 @@ func IsInvitationPending(groupID, userID string) (bool, error) {
 	var count int
 	err := sqlite.DB.QueryRow(`
 		SELECT COUNT(*) FROM group_invitations
-		WHERE group_id = ? AND user_id = ? AND status = 'pending'
+		WHERE group_id = ? AND user_id = ? AND (status = 'pending' OR status = 'requested')
 	`, groupID, userID).Scan(&count)
 	return count > 0, err
 }
@@ -219,7 +235,7 @@ func IsInvitationPending(groupID, userID string) (bool, error) {
 func CreateGroupInvitation(groupID, userID string) error {
 	_, err := sqlite.DB.Exec(`
 		INSERT INTO group_invitations (group_id, user_id, status, created_at)
-		VALUES (?, ?, 'pending', datetime('now'))
+		VALUES (?, ?, 'requested', datetime('now'))
 	`, groupID, userID)
 	return err
 }

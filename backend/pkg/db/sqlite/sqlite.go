@@ -23,6 +23,18 @@ func InitDB() error {
 		return fmt.Errorf("failed to ping DB: %w", err)
 	}
 
+	 // Disable WAL to avoid .shm and .wal files
+    _, err = db.Exec("PRAGMA journal_mode=DELETE;")
+    if err != nil {
+        return fmt.Errorf("failed to set journal mode to DELETE: %w", err)
+    }
+
+    // Set busy timeout to 5 seconds
+    _, err = db.Exec("PRAGMA busy_timeout = 5000;")
+    if err != nil {
+        return fmt.Errorf("failed to set busy_timeout: %w", err)
+    }
+
 	DB = db
 
 	instance, err := sqlite3.WithInstance(DB, &sqlite3.Config{})
