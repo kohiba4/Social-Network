@@ -8,6 +8,7 @@ import UserAvatar from "@/components/UserAvatar";
 import PostList from "@/components/postList";
 import { ProfileData } from "@/lib/api";
 import { fetchUserOwnPosts } from "@/lib/api";
+import FollowList from "@/components/FollowList";
 
 interface UserProfileProps {
   profile: ProfileData;
@@ -54,6 +55,10 @@ export default function Profile({
   const [loadingOwnPosts, setLoadingOwnPosts] = useState(false);
   const [ownPostsError, setOwnPostsError] = useState<string | null>(null);
 
+  // Follow/following list popup state
+  const [showFollowList, setShowFollowList] = useState(false);
+  const [followListType, setFollowListType] = useState<"followers" | "following">("followers");
+
   useEffect(() => {
     if (isOwnProfile) {
       setLoadingOwnPosts(true);
@@ -68,6 +73,20 @@ export default function Profile({
         .finally(() => setLoadingOwnPosts(false));
     }
   }, [isOwnProfile, profile.id]);
+
+  const showFollowers = () => {
+    setFollowListType("followers");
+    setShowFollowList(true);
+  };
+
+  const showFollowing = () => {
+    setFollowListType("following");
+    setShowFollowList(true);
+  };
+
+  const closeFollowList = () => {
+    setShowFollowList(false);
+  };
 
   const renderPostsSection = () => {
     if (isOwnProfile) {
@@ -210,16 +229,34 @@ export default function Profile({
           <p className="text-gray-600">@{profile.username}</p>
           <p className="mt-2 text-gray-800">{profile.about}</p>
           <div className="flex gap-6 mt-4 text-black">
-            {[
-              { label: "Followers", value: profile.followers },
-              { label: "Following", value: profile.following },
-              { label: "Posts", value: profile.postsCount },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <div className="font-bold text-lg">{stat.value}</div>
-                <div className="text-sm">{stat.label}</div>
-              </div>
-            ))}
+          {[
+            {
+              label: "Followers",
+              value: profile.followers,
+              onClick: showFollowers,
+              clickable: true
+            },
+            {
+              label: "Following",
+              value: profile.following,
+              onClick: showFollowing,
+              clickable: true
+            },
+            {
+              label: "Posts",
+              value: profile.postsCount,
+              clickable: false
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className={`text-center ${stat.clickable ? 'cursor-pointer hover:bg-gray-100 rounded transition-colors' : ''}`}
+              onClick={stat.onClick}
+            >
+              <div className="font-bold text-lg">{stat.value}</div>
+              <div className="text-sm">{stat.label}</div>
+            </div>
+          ))}
           </div>
         </div>
       </div>
@@ -315,6 +352,15 @@ export default function Profile({
           </div>
         )}
       </div>
+
+      {/* Follow List Popup */}
+      {showFollowList && (
+        <FollowList
+          id={profile.id}
+          type={followListType}
+          onClose={closeFollowList}
+        />
+      )}
     </div>
   );
 }
