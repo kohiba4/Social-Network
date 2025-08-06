@@ -2,6 +2,7 @@
 
 import { use, useState } from "react";
 import { UserLogo } from "@/components/user-logo";
+import TypingIndicator from "@/components/ui/TypingIndicator";
 
 export type User = {
   id: string;
@@ -23,6 +24,7 @@ type UsersListProps = {
   onlineUsers: string[];
   selectedUser: SelectedUser | null;
   setSelectedUser: (user: SelectedUser) => void;
+  typingUsers?: string[];
 };
 
 export default function UsersListComponent({
@@ -30,6 +32,7 @@ export default function UsersListComponent({
   onlineUsers,
   selectedUser,
   setSelectedUser,
+  typingUsers = [],
 }: UsersListProps) {
   const [searchUser, setSearchUser] = useState("");
 
@@ -71,7 +74,12 @@ export default function UsersListComponent({
                 {onlineUsers.includes(String(user.id)) && (
                   <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
                 )}
-                {user.unreadCount > 0 && (
+                {typingUsers.includes(String(user.id)) && (
+                <span className="absolute -bottom-1 right-0">
+                  <TypingIndicator />
+                </span>
+              )}
+              {user.unreadCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
                     {user.unreadCount}
                   </span>

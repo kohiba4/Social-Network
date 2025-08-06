@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Settings, Eye, TrendingUp } from "lucide-react";
+import { Settings, Eye, TrendingUp, NotebookPen } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import PostList from "@/components/postList";
 import { ProfileData } from "@/lib/api";
@@ -113,7 +113,9 @@ export default function Profile({
       if (!ownPosts || ownPosts.length === 0) {
         return (
           <div className="text-center py-12">
-            <div className="text-gray-400 text-6xl mb-4">📝</div>
+            <div className="flex justify-center mb-4">
+              <NotebookPen size={48} />
+            </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">
               No posts yet
             </h3>

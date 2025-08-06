@@ -124,7 +124,9 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 				fmt.Printf("Chat read status update error: %v", err)
 				return
 			}
-			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}	
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}
+		case "typing":
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", false, msg.MsgType}
 		}
 		broadcast <- msgStr
 

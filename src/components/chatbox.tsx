@@ -8,7 +8,8 @@ import { faFaceSmile, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
 import EmojiPicker from "emoji-picker-react";
 import type { EmojiClickData } from "emoji-picker-react";
 import { UserLogo } from "@/components/user-logo";
-import React, { useEffect, useState } from "react";
+import TypingIndicator from "@/components/ui/TypingIndicator";
+import React, { useEffect, useRef, useState } from "react";
 
 interface ChatBoxProps {
   selectedUser?: SelectedUser;
@@ -18,7 +19,7 @@ interface ChatBoxProps {
 export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
   const [chatInput, setChatInput] = useState("");
   const [error, setError] = useState("");
-  const { socket, messages, setMessages, onlineUsers } =
+  const { socket, messages, setMessages, onlineUsers, setOnlineUsers, typingUsers } =
     useWebSocket()!;
   const { data: session } = useSession();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -177,51 +178,47 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
       console.log("Missing sender or receiver ID.");
       return;
     }
-
-    // Don't send isRead messages for group chats
-    if (msgType === "isRead" && selectedGroup) {
+    let payload;
+    if (selectedGroup && msgType === "text") {
+      payload = {
+        sender: String(session.user.id),
+        receiver: String(selectedGroup),
+        content: chatInput,
+        msgdate: new Date().toISOString(),
+        msgtype: 'group_text'
+      };
+    } else if (selectedUser && msgType === "isRead") {
+      payload = {
+        sender: String(selectedUser.id),
+        receiver: String(session.user.id),
+        content: "read",
+        msgdate: new Date().toISOString(),
+        msgtype: 'isRead'
+      };
+    } else if (selectedUser && msgType === "typing") {
+      payload = {
+        sender: String(session.user.id),
+        receiver: String(selectedUser.id),
+        content: "typing",
+        msgdate: new Date().toISOString(),
+        msgtype: 'typing'
+      };
+    } else if (selectedUser) {
+      payload = {
+        sender: String(session.user.id),
+        receiver: String(selectedUser.id),
+        content: chatInput,
+        msgdate: new Date().toISOString(),
+        msgtype: 'text'
+      };
+    } else {
+      // No valid payload for other cases
       return;
     }
-
-    // Don't send empty text messages
-    if ((msgType === "text" || msgType === "group_text") && chatInput.trim() === "") {
-      return;
-    }
-
-    const payload =
-      selectedUser && msgType === "isRead"
-        ? {
-            sender: String(selectedUser.id),
-            receiver: String(session.user.id),
-            content: "read",
-            msgdate: new Date().toISOString(),
-            msgtype: "isRead",
-          }
-        : selectedUser && msgType === "typing"
-          ? {
-              sender: String(session.user.id),
-              receiver: String(selectedUser.id),
-              content: "typing",
-              msgdate: new Date().toISOString(),
-              msgtype: "typing",
-            }
-          : selectedUser
-            ? {
-                sender: String(session.user.id),
-                receiver: String(selectedUser.id),
-                content: chatInput,
-                msgdate: new Date().toISOString(),
-                msgtype: "text",
-              }
-            : {
-                sender: String(session.user.id),
-                receiver: String(selectedGroup),
-                content: chatInput,
-                msgdate: new Date().toISOString(),
-                msgtype: "group_text",
-              };
     socket.send(JSON.stringify(payload));
-    setChatInput("");
+    if (msgType !== "typing" && msgType !== "isRead") {
+      setChatInput("");
+    }
   }
 
   const handleEmojiClick = (emojiData: EmojiClickData) => {
@@ -277,6 +274,12 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
           </div>
         ) : (
           chatMessages
+        )}
+        {/* Typing indicator for selected user */}
+        {selectedUser && typingUsers && typingUsers.includes(String(selectedUser.id)) && (
+          <div className="flex items-center gap-2 mt-2">
+            <TypingIndicator />
+          </div>
         )}
       </div>
 

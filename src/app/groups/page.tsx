@@ -3,7 +3,8 @@
 import { useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { UsersIcon, EyeIcon } from "@heroicons/react/24/outline";
+import { UsersIcon } from "@heroicons/react/24/outline";
+import { Music, Computer, Dribbble, LibraryBig, MessageCircle } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -123,15 +124,15 @@ export default function GroupPage() {
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case "Technology":
-        return "💻";
+        return <Computer />;
       case "Sports":
-        return "⚽";
+        return <Dribbble />;
       case "Music":
-        return "🎵";
+        return <Music />;
       case "Education":
-        return "📚";
+        return <LibraryBig />;
       default:
-        return "💬";
+        return <MessageCircle />;
     }
   };
 
