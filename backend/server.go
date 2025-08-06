@@ -79,8 +79,8 @@ func main() {
 	// Separate GET and PUT handlers for profile
 	protected.HandleFunc("/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
-	// protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersHandler).Methods("GET", "OPTIONS")
-	// protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingHandler).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/profile/{id:[0-9]+}/followers", handlers.GetFollowersListHandler).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/profile/{id:[0-9]+}/following", handlers.GetFollowingListHandler).Methods("GET", "OPTIONS")
 	// protected.HandleFunc("/profile/privacy", handlers.TogglePrivacyHandler).Methods("POST", "OPTIONS")
 
 	// Other protected routes

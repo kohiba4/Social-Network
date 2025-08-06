@@ -101,6 +101,15 @@ export interface NotificationEvent {
   isRead: boolean;
 }
 
+export interface FollowUser{
+id: number;
+username: string;
+firstName: string;
+lastName: string;
+pfp: string;
+// type: "followers" | "following";
+}
+
 export async function fetchUserPosts(userId: string): Promise<Post[]> {
   try {
     //had to move it to a diff file cuz can't have two different dynamic segments in the same parent file

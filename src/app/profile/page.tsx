@@ -49,7 +49,7 @@ export default function Page() {
         const response = await fetch(url, {
           credentials: "include",
           headers: {
-            "X-User-ID": session.user.id,
+            "X-User-ID": session.user.id ?? "",
           },
         });
 
@@ -130,7 +130,7 @@ export default function Page() {
           body: formData,
           credentials: "include",
           headers: {
-            "X-User-ID": session.user.id,
+            "X-User-ID": session.user.id ?? "",
           },
         },
       );
@@ -177,7 +177,7 @@ export default function Page() {
           body: formData,
           credentials: "include",
           headers: {
-            "X-User-ID": session.user.id,
+            "X-User-ID": session.user.id ?? "",
           },
         },
       );
@@ -215,7 +215,7 @@ export default function Page() {
           body: formData,
           credentials: "include",
           headers: {
-            "X-User-ID": session.user.id,
+            "X-User-ID": session.user.id ?? "",
           },
         },
       );
