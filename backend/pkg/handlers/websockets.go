@@ -124,6 +124,8 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}	
+		} else if msg.MsgType == "typing" {
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", false, msg.MsgType}
 		}
 		broadcast <- msgStr
 
