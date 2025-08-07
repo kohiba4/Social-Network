@@ -11,7 +11,7 @@ export const ScrollStackItem: React.FC<ScrollStackItemProps> = ({
   itemClassName = "",
 }) => (
   <div
-    className={`scroll-stack-card relative w-full h-80 my-8 p-12 rounded-[40px] shadow-[0_0_30px_rgba(0,0,0,0.1)] box-border origin-top will-change-transform ${itemClassName}`.trim()}
+    className={`scroll-stack-card relative w-full min-h-fit my-8 p-6 sm:p-8 md:p-12 rounded-[40px] origin-top will-change-transform   ${itemClassName}`.trim()}
     style={{
       backfaceVisibility: "hidden",
       transformStyle: "preserve-3d",
@@ -42,12 +42,12 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
   itemDistance = 100,
   itemScale = 0.03,
   itemStackDistance = 30,
-  stackPosition = "20%",
+  stackPosition = "13%",
   scaleEndPosition = "10%",
   baseScale = 0.85,
   scaleDuration = 0.5,
   rotationAmount = 0,
-  blurAmount = 0,
+  blurAmount = 2,
   onStackComplete,
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -57,6 +57,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
   const cardsRef = useRef<HTMLElement[]>([]);
   const lastTransformsRef = useRef(new Map<number, any>());
   const isUpdatingRef = useRef(false);
+  const initializationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const calculateProgress = useCallback(
     (scrollTop: number, start: number, end: number) => {
@@ -64,7 +65,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       if (scrollTop > end) return 1;
       return (scrollTop - start) / (end - start);
     },
-    [],
+    []
   );
 
   const parsePercentage = useCallback(
@@ -74,7 +75,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       }
       return parseFloat(value as string);
     },
-    [],
+    []
   );
 
   const updateCardTransforms = useCallback(() => {
@@ -82,16 +83,16 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
     if (!scroller || !cardsRef.current.length || isUpdatingRef.current) return;
 
     isUpdatingRef.current = true;
-
     const scrollTop = scroller.scrollTop;
     const containerHeight = scroller.clientHeight;
     const stackPositionPx = parsePercentage(stackPosition, containerHeight);
     const scaleEndPositionPx = parsePercentage(
       scaleEndPosition,
-      containerHeight,
+      containerHeight
     );
+
     const endElement = scroller.querySelector(
-      ".scroll-stack-end",
+      ".scroll-stack-end"
     ) as HTMLElement;
     const endElementTop = endElement ? endElement.offsetTop : 0;
 
@@ -107,7 +108,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       const scaleProgress = calculateProgress(
         scrollTop,
         triggerStart,
-        triggerEnd,
+        triggerEnd
       );
       const targetScale = baseScale + i * itemScale;
       const scale = 1 - scaleProgress * (1 - targetScale);
@@ -124,7 +125,6 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
             topCardIndex = j;
           }
         }
-
         if (i < topCardIndex) {
           const depthInStack = topCardIndex - i;
           blur = Math.max(0, depthInStack * blurAmount);
@@ -133,7 +133,6 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
 
       let translateY = 0;
       const isPinned = scrollTop >= pinStart && scrollTop <= pinEnd;
-
       if (isPinned) {
         translateY =
           scrollTop - cardTop + stackPositionPx + itemStackDistance * i;
@@ -160,10 +159,8 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
         const transform = `translate3d(0, ${newTransform.translateY}px, 0) scale(${newTransform.scale}) rotate(${newTransform.rotation}deg)`;
         const filter =
           newTransform.blur > 0 ? `blur(${newTransform.blur}px)` : "";
-
         card.style.transform = transform;
         card.style.filter = filter;
-
         lastTransformsRef.current.set(i, newTransform);
       }
 
@@ -221,19 +218,27 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       lenis.raf(time);
       animationFrameRef.current = requestAnimationFrame(raf);
     };
-    animationFrameRef.current = requestAnimationFrame(raf);
 
+    animationFrameRef.current = requestAnimationFrame(raf);
     lenisRef.current = lenis;
     return lenis;
   }, [handleScroll]);
 
-  useLayoutEffect(() => {
+  const initializeScrollStack = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
+    // Wait for DOM to be fully rendered
     const cards = Array.from(
-      scroller.querySelectorAll(".scroll-stack-card"),
+      scroller.querySelectorAll(".scroll-stack-card")
     ) as HTMLElement[];
+
+    if (cards.length === 0) {
+      // Retry after a short delay if cards aren't found
+      initializationTimeoutRef.current = setTimeout(initializeScrollStack, 100);
+      return;
+    }
+
     cardsRef.current = cards;
     const transformsCache = lastTransformsRef.current;
 
@@ -251,10 +256,22 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
     });
 
     setupLenis();
-
     updateCardTransforms();
+  }, [itemDistance, setupLenis, updateCardTransforms]);
+
+  useLayoutEffect(() => {
+    // Clear any existing timeout
+    if (initializationTimeoutRef.current) {
+      clearTimeout(initializationTimeoutRef.current);
+    }
+
+    // Initialize with a small delay to ensure DOM is ready
+    initializationTimeoutRef.current = setTimeout(initializeScrollStack, 50);
 
     return () => {
+      if (initializationTimeoutRef.current) {
+        clearTimeout(initializationTimeoutRef.current);
+      }
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
@@ -263,23 +280,10 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       }
       stackCompletedRef.current = false;
       cardsRef.current = [];
-      transformsCache.clear();
+      lastTransformsRef.current.clear();
       isUpdatingRef.current = false;
     };
-  }, [
-    itemDistance,
-    itemScale,
-    itemStackDistance,
-    stackPosition,
-    scaleEndPosition,
-    baseScale,
-    scaleDuration,
-    rotationAmount,
-    blurAmount,
-    onStackComplete,
-    setupLenis,
-    updateCardTransforms,
-  ]);
+  }, [initializeScrollStack]);
 
   return (
     <div

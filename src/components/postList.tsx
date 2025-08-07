@@ -2,8 +2,6 @@
 import Post from "./post";
 import type { Post as PostType, GroupPost } from "@/lib/api";
 import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton";
-import ScrollStack, { ScrollStackItem } from "./ui/ScrollStack";
-
 
 type PostListProps = {
   posts: (PostType | GroupPost)[];
@@ -45,14 +43,12 @@ export default function PostList({
                   </div>
                 </div>
               </div>
-
               {/* Post content skeleton */}
               <div className="mb-3 sm:mb-4 space-y-2">
                 <Skeleton className="w-full h-3 sm:h-4" />
                 <Skeleton className="w-3/4 h-3 sm:h-4" />
                 <Skeleton className="w-1/2 h-3 sm:h-4" />
               </div>
-
               {/* Post actions skeleton */}
               <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-gray-200 dark:border-gray-700">
                 <div className="flex items-center space-x-3 sm:space-x-4">
@@ -98,11 +94,12 @@ export default function PostList({
     );
   }
 
+  // Return just the posts without ScrollStack wrapper - for use in other contexts
   return (
-    <div className="w-full">
-      <ScrollStack className="h-screen">
+    <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+      <div className="space-y-3 sm:space-y-4">
         {posts.map((post: PostType | GroupPost) => (
-          <ScrollStackItem key={post.id}>
+          <div key={post.id}>
             {isGroupPost && groupId ? (
               <Post
                 {...(post as GroupPost)}
@@ -116,9 +113,9 @@ export default function PostList({
                 isGroupPost={false}
               />
             )}
-          </ScrollStackItem>
+          </div>
         ))}
-      </ScrollStack>
+      </div>
     </div>
   );
 }

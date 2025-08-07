@@ -196,7 +196,7 @@ export default function Post({
   }, [showCommentInput, handleFetchComments]);
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4 transition-all duration-300 hover:shadow-lg">
+    <div className="border border-gray-200 bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4 transition-all duration-300 hover:shadow-lg">
       {/* User info section */}
       <div className="flex items-center mb-4">
         <div className="h-10 w-10 rounded-full overflow-hidden mr-3 transition-transform duration-200 hover:scale-105">
