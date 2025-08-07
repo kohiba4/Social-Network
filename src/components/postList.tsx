@@ -2,6 +2,8 @@
 import Post from "./post";
 import type { Post as PostType, GroupPost } from "@/lib/api";
 import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton";
+import ScrollStack, { ScrollStackItem } from "./ui/ScrollStack";
+
 
 type PostListProps = {
   posts: (PostType | GroupPost)[];
@@ -97,29 +99,26 @@ export default function PostList({
   }
 
   return (
-    <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
-      <div className="space-y-3 sm:space-y-4">
-        {posts.map((post: PostType | GroupPost) => {
-          if (isGroupPost && groupId) {
-            return (
+    <div className="w-full">
+      <ScrollStack className="h-screen">
+        {posts.map((post: PostType | GroupPost) => (
+          <ScrollStackItem key={post.id}>
+            {isGroupPost && groupId ? (
               <Post
-                key={post.id}
                 {...(post as GroupPost)}
                 isGroupPost={true}
                 groupId={Number(groupId)}
               />
-            );
-          }
-          return (
-            <Post
-              key={post.id}
-              {...(post as PostType)}
-              privacy={(post as PostType).privacy}
-              isGroupPost={false}
-            />
-          );
-        })}
-      </div>
+            ) : (
+              <Post
+                {...(post as PostType)}
+                privacy={(post as PostType).privacy}
+                isGroupPost={false}
+              />
+            )}
+          </ScrollStackItem>
+        ))}
+      </ScrollStack>
     </div>
   );
 }

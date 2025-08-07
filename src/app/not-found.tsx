@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import FuzzyText from "./ui/FuzzyText/FuzzyText";
+import FuzzyText from "../components/ui/FuzzyText";
 
 function FallbackText() {
     return (

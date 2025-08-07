@@ -14,7 +14,7 @@ import { useSession, signOut, signIn } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useNotificationContext } from "@/components/NotificationContext";
 import UserLogo from "@/app/ui/user-logo";
-import RotatingText from "@/app/ui/RotatingText/RotatingText";
+import RotatingText from "@/components/ui/RotatingText";
 
 
 import {

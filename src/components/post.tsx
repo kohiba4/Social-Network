@@ -19,6 +19,8 @@ import {
   likeGroupPost,
   createGroupPostComment,
 } from "@/lib/api";
+import ScrollStack, { ScrollStackItem } from "./ui/ScrollStack";
+
 
 // The props that will be passed to Post component
 interface PostPropsBase {
