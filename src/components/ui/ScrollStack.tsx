@@ -300,7 +300,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
     >
       <div className="scroll-stack-inner px-20 pb-[50rem] min-h-screen">
         {children}
-        {/* Spacer so the last pin can release cleanly */}
+        {/* Spacer so the last pin can release cleanlyy */}
         <div className="scroll-stack-end w-full h-px" />
       </div>
     </div>
