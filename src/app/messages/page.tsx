@@ -17,7 +17,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 export default function Page() {
   const [users, setUsers] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<SelectedUser | null>(null);
-  const { socket, messages, setMessages, onlineUsers } = useWebSocket()!;
+  const { socket, messages, setMessages, onlineUsers, typingUsers } = useWebSocket()!;
 
   const { data: session } = useSession();
 
@@ -66,6 +66,7 @@ export default function Page() {
             onlineUsers={onlineUsers}
             selectedUser={selectedUser}
             setSelectedUser={setSelectedUser}
+            typingUsers={typingUsers}
           />
           <div className="flex-1 flex flex-col bg-gray-50 border rounded-lg ml-4 p-4">
             {selectedUser ? (

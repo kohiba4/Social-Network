@@ -71,14 +71,13 @@ export default function UsersListComponent({
           >
             <div className="relative w-10 h-10 flex-shrink-0">
               <UserLogo pfp={user.pfp} username={user.username} />
-              {onlineUsers.includes(String(user.id)) && (
-                <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
-              )}
-              {typingUsers.includes(String(user.id)) && (
-                <span className="absolute -bottom-1 right-0">
+              {typingUsers.includes(String(user.id)) ? (
+                <span className="absolute bottom-0 right-0">
                   <TypingIndicator />
                 </span>
-              )}
+              ) : onlineUsers.includes(String(user.id)) ? (
+                <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+              ) : null}
               {user.unreadCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
                   {user.unreadCount}

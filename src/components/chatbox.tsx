@@ -23,6 +23,8 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
     useWebSocket()!;
   const { data: session } = useSession();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
 
   useEffect(() => {
     async function fetchChatMessages() {
@@ -136,7 +138,24 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
         </div>
     ));
 
-  
+function typing() {
+  if (!isTyping) {
+    // First keystroke in a while → send typing
+    sendMessage("typing");
+    setIsTyping(true);
+  }
+
+  // Clear any previous timeout
+  if (typingTimeoutRef.current) {
+    clearTimeout(typingTimeoutRef.current);
+  }
+
+  // If no typing happens for 2s → send stop_typing
+  typingTimeoutRef.current = setTimeout(() => {
+    sendMessage("stop_typing");
+    setIsTyping(false);
+  }, 2000);
+}
 
   function sendMessage(msgType: string) {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -164,13 +183,13 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
         msgdate: new Date().toISOString(),
         msgtype: 'isRead'
       };
-    } else if (selectedUser && msgType === "typing") {
+    } else if (selectedUser && (msgType === "typing" || msgType === "stop_typing")) {
       payload = {
         sender: String(session.user.id),
         receiver: String(selectedUser.id),
-        content: "typing",
+        content: '',
         msgdate: new Date().toISOString(),
-        msgtype: 'typing'
+        msgtype: msgType
       };
     } else if (selectedUser) {
       payload = {
@@ -185,7 +204,7 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
       return;
     }
     socket.send(JSON.stringify(payload));
-    if (msgType !== "typing" && msgType !== "isRead") {
+    if (msgType !== "typing" && msgType !== "isRead" && msgType !== "stop_typing") {
       setChatInput("");
     }
   }
@@ -280,10 +299,11 @@ export default function ChatBox({ selectedUser, selectedGroup }: ChatBoxProps) {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
+              if (chatInput.trim() === '') return;
               sendMessage("text");
             }
           }}
-          onKeyUp={() => {sendMessage("typing")}}
+          onKeyUp={typing}
         />
         <button
           className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full disabled:bg-gray-300 disabled:text-gray-500"

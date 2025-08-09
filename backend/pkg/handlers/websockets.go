@@ -124,7 +124,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}	
-		} else if msg.MsgType == "typing" {
+		} else if msg.MsgType == "typing" || msg.MsgType == "stop_typing" {
 			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", false, msg.MsgType}
 		}
 		broadcast <- msgStr
@@ -245,7 +245,7 @@ func HandleMessages() {
 				fmt.Println("sender not found:", msg.Sender)
 				fmt.Println("receiver not found:", msg.Receiver)
 			}
-		} else if msg.MsgType == "typing" {
+		} else if msg.MsgType == "typing" || msg.MsgType == "stop_typing" {
 			mu.Lock()
 			// fmt.Println("sender: ", msg.Sender, "  Receiver: ", msg.Receiver)
 			recipientConn, isReceiverConnected := clients[msg.Receiver]

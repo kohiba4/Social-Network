@@ -34,8 +34,6 @@ export const WebSocketProvider = ({
   const [messages, setMessages] = useState<Message[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
-  // Keep a ref to timers for each typing user
-  const typingTimers = React.useRef<{ [userId: string]: NodeJS.Timeout }>({});
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -89,6 +87,13 @@ export const WebSocketProvider = ({
             if (index !== -1) {
               updated.splice(index, 1);
             }
+
+            setTypingUsers(prev => {
+              if (prev.includes(data.sender)) {
+                return prev.filter(id => id !== data.sender);
+              }
+              return prev;
+            });
           }
           return updated;
         });
@@ -108,14 +113,15 @@ export const WebSocketProvider = ({
           }
           return prev;
         });
-        // Clear any existing timer for this sender
-        if (typingTimers.current[data.sender]) {
-          clearTimeout(typingTimers.current[data.sender]);
-        }
-        // Remove after 1.5s
-        typingTimers.current[data.sender] = setTimeout(() => {
-          setTypingUsers(prev => prev.filter(id => id !== data.sender));
-        }, 1500);
+
+      } else if (data.msgtype === "stop_typing") {
+        // Remove sender from typingUsers
+        setTypingUsers(prev => {
+          if (prev.includes(data.sender)) {
+            return prev.filter(id => id !== data.sender);
+          }
+          return prev;
+        });
       }
         // } else if (data.msgtype === "online" || data.msgtype === "offline"){
         //     const chatIDElement = document.getElementById("chatID");
