@@ -21,7 +21,7 @@ export default function RootLayout({ children, session }: Props) {
 
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body suppressHydrationWarning={true} className="bg-background">
+      <body suppressHydrationWarning={true} className="bg-background overflow-hidden">
         <SessionProvider session={session}>
           <NotificationProvider>
             <WebSocketProvider>

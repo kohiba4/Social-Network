@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -326,7 +327,7 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Insert invitation
-	_, err = db.DB.Exec(`
+	res, err := db.DB.Exec(`
 		INSERT INTO group_invitations (user_id, group_id, status)
 		VALUES (?, ?, 'pending')
 	`, req.UserID, groupID)
@@ -335,9 +336,32 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Get the ID of the inserted invitation
+	invitationID, err := res.LastInsertId()
+	if err != nil {
+		http.Error(w, "Failed to get invitation ID", http.StatusInternalServerError)
+		return
+	}
+
+	var groupName string
+	err = db.DB.QueryRow("SELECT title FROM groups WHERE id = ?", groupID).Scan(&groupName)
+	if err == nil {
+		message := fmt.Sprintf("You have been invited to join '%s'.", groupName)
+
+		// insert notification using message
+		_, err = db.DB.Exec(`
+			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
+			VALUES (?, 'group_invite', ?, ?, ?, ?)
+		`, req.UserID, invitationID, message, false, time.Now().Format(time.RFC3339))
+		if err != nil {
+			http.Error(w, "Failed to insert notification", http.StatusInternalServerError)
+			return
+		}
+	}	
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte("Invitation sent"))
 }
+
 
 func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
@@ -390,7 +414,6 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // Events
-
 func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 	userIDStr := r.Header.Get("X-User-ID")
 	userID, err := strconv.Atoi(userIDStr)
@@ -416,12 +439,62 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Create the event
 	err = models.CreateGroupEvent(db.DB, groupID, userID, payload.Title, payload.Description, payload.EventTime)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
+	// Begin a short transaction for notifications
+	tx, err := db.DB.Begin()
+	if err != nil {
+		http.Error(w, "Failed to begin transaction", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback() // will rollback unless committed
+
+	rows, err := tx.Query(`
+		SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?
+	`, groupID, userID)
+	if err != nil {
+		http.Error(w, "Failed to get group members", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	message := fmt.Sprintf("New event '%s' has been created in your group", payload.Title)
+	count := 0
+
+	for rows.Next() {
+		var memberID int
+		if err := rows.Scan(&memberID); err == nil {
+			log.Println("👤 Found group member ID:", memberID)
+			_, err := tx.Exec(`
+				INSERT INTO notifications (user_id, type, message, reference_id, is_read, created_at) 
+				VALUES (?, 'group_event_created', ?, ?, ?, ?)`,
+				memberID,
+				message,
+				groupID,
+				false,
+				time.Now().Format("2006-01-02 15:04:05"),
+			)
+			if err != nil {
+				log.Println("❌ Failed to insert notification for user", memberID, ":", err)
+			} else {
+				log.Println("✅ Inserted notification for user", memberID)
+				count++
+			}
+		}
+	}
+
+	// Commit the transaction if everything succeeded
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to commit notification inserts", http.StatusInternalServerError)
+		return
+	}
+
+	log.Println("✅ Inserted notifications for", count, "members")
 	w.WriteHeader(http.StatusCreated)
 }
 
@@ -432,7 +505,7 @@ func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		SELECT users.id, users.username
 		FROM group_invitations
 		JOIN users ON group_invitations.user_id = users.id
-		WHERE group_invitations.group_id = ? AND group_invitations.status = 'pending'
+		WHERE group_invitations.group_id = ? AND group_invitations.status = 'requested'
 	`
 
 	rows, err := db.DB.Query(query, groupID)
@@ -493,7 +566,7 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	_, err = tx.Exec(`
 		UPDATE group_invitations
 		SET status = 'accepted'
-		WHERE group_id = ? AND user_id = ? AND status = 'pending'
+		WHERE group_id = ? AND user_id = ? AND status = 'requested'
 	`, groupID, req.UserID)
 	if err != nil {
 		tx.Rollback()
@@ -524,10 +597,126 @@ func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	_, err := db.DB.Exec(`
 		UPDATE group_invitations
 		SET status = 'declined'
-		WHERE group_id = ? AND user_id = ? AND status = 'pending'
+		WHERE group_id = ? AND user_id = ? AND status = 'requested'
 	`, groupID, req.UserID)
 	if err != nil {
 		http.Error(w, "Failed to reject join request", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func AcceptGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("X-User-ID")
+	notificationID := mux.Vars(r)["id"]
+
+	// Get group_invitation info from notification
+	var inviteID, groupID string
+	err := db.DB.QueryRow(`
+		SELECT reference_id FROM notifications WHERE id = ? AND user_id = ?
+	`, notificationID, userID).Scan(&inviteID)
+	if err != nil {
+		http.Error(w, "Invite not found", http.StatusNotFound)
+		return
+	}
+
+	// Start transaction
+	tx, err := db.DB.Begin()
+	if err != nil {
+		http.Error(w, "Transaction start failed", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	// Get group_id from invitation
+	err = tx.QueryRow(`SELECT group_id FROM group_invitations WHERE id = ? AND user_id = ?`, inviteID, userID).Scan(&groupID)
+	if err != nil {
+		http.Error(w, "Group invite not found", http.StatusNotFound)
+		return
+	}
+
+	// Insert into group_members
+	_, err = tx.Exec(`
+		INSERT INTO group_members (group_id, user_id, role, created_at)
+		VALUES (?, ?, 'member', CURRENT_TIMESTAMP)
+	`, groupID, userID)
+	if err != nil {
+		http.Error(w, "Failed to add user to group", http.StatusInternalServerError)
+		return
+	}
+
+	// Delete the invite
+	_, err = tx.Exec(`UPDATE group_invitations
+		SET status = 'accepted'
+		WHERE id = ?`, inviteID)
+	if err != nil {
+		http.Error(w, "Failed to update invite", http.StatusInternalServerError)
+		return
+	}
+
+	// Delete the notification
+	_, err = tx.Exec(`DELETE FROM notifications WHERE id = ? AND user_id = ?`, notificationID, userID)
+	if err != nil {
+		http.Error(w, "Failed to remove notification", http.StatusInternalServerError)
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
+		http.Error(w, "Transaction commit failed", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func RejectGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("X-User-ID")
+	notificationID := mux.Vars(r)["id"]
+
+	// Get group_invitation info from notification
+	var inviteID, groupID string
+	err := db.DB.QueryRow(`
+		SELECT reference_id FROM notifications WHERE id = ? AND user_id = ?
+	`, notificationID, userID).Scan(&inviteID)
+	if err != nil {
+		http.Error(w, "Invite not found", http.StatusNotFound)
+		return
+	}
+
+	// Start transaction
+	tx, err := db.DB.Begin()
+	if err != nil {
+		http.Error(w, "Transaction start failed", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	// Get group_id from invitation
+	err = tx.QueryRow(`SELECT group_id FROM group_invitations WHERE id = ? AND user_id = ?`, inviteID, userID).Scan(&groupID)
+	if err != nil {
+		http.Error(w, "Group invite not found", http.StatusNotFound)
+		return
+	}
+
+	// Delete the invite
+	_, err = tx.Exec(`UPDATE group_invitations
+		SET status = 'declined'
+		WHERE id = ?`, inviteID)
+	if err != nil {
+		http.Error(w, "Failed to update invite", http.StatusInternalServerError)
+		return
+	}
+
+	// Delete the notification
+	_, err = tx.Exec(`DELETE FROM notifications WHERE id = ? AND user_id = ?`, notificationID, userID)
+	if err != nil {
+		http.Error(w, "Failed to remove notification", http.StatusInternalServerError)
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
+		http.Error(w, "Transaction commit failed", http.StatusInternalServerError)
 		return
 	}
 

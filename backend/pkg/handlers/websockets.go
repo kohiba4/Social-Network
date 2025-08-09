@@ -94,7 +94,8 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var msgStr Message
-		if msg.MsgType == "group_text" {
+		switch msg.MsgType {
+		case "group_text":
 			if err := services.CreateGroupChat(sqlite.DB, *chatMessage); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: " + err.Error())
 				fmt.Printf("Chat creation error: %v", err)
@@ -109,7 +110,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 			}
 			msgStr = Message{user.UserID, user.Username, user.Pfp, msg.Receiver, msg.Content, msg.MsgDate, false, msg.MsgType}
 
-		} else if msg.MsgType == "text" {
+		case "text":
 			if err := services.CreateChat(sqlite.DB, *chatMessage); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: " + err.Error())
 				fmt.Printf("Chat creation error: %v", err)
@@ -117,14 +118,16 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 			}
 			msgStr = Message{msg.Sender,"", "", msg.Receiver, msg.Content, msg.MsgDate, false, msg.MsgType}
 
-		} else if msg.MsgType == "isRead" {
+		case "isRead":
 			if err := services.UpdateChatReadStatus(sqlite.DB, msg.Sender, msg.Receiver); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "Failed to update chat read status: " + err.Error())
 				fmt.Printf("Chat read status update error: %v", err)
 				return
 			}
-			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}	
-		} else if msg.MsgType == "typing" || msg.MsgType == "stop_typing" {
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", true, msg.MsgType}
+		case "typing":
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", false, msg.MsgType}
+		case "stop_typing":
 			msgStr = Message{msg.Sender, "", "", msg.Receiver, "", "", false, msg.MsgType}
 		}
 		broadcast <- msgStr

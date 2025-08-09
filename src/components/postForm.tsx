@@ -1,5 +1,4 @@
 "use client";
-
 import { useSession } from "next-auth/react";
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
@@ -32,26 +31,30 @@ export default function PostForm({
   const imageInputRef = React.useRef<HTMLInputElement | null>(null);
   const [showImageInput, setShowImageInput] = useState(false);
   const [error, setError] = useState("");
-
   // Check if dark mode is active
   const [isDarkMode, setIsDarkMode] = useState(false);
+  // Add mounted state to prevent hydration issues
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isMounted) return;
+    
     const checkDarkMode = () => {
       setIsDarkMode(document.documentElement.classList.contains("dark"));
     };
-
     checkDarkMode();
-
     // Listen for theme changes
     const observer = new MutationObserver(checkDarkMode);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
     });
-
     return () => observer.disconnect();
-  }, []);
+  }, [isMounted]);
 
   //debugging
   useEffect(() => {
@@ -196,7 +199,6 @@ export default function PostForm({
   const handlePostSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-
     if (!postText.trim()) {
       setError("Post text cannot be empty");
       return;
@@ -223,6 +225,7 @@ export default function PostForm({
       photo: postPhoto ? postPhoto.name : null,
       followers: selectedFollowers,
     });
+
     try {
       await createPost(formData);
       // Reset form fields after successful post
@@ -243,7 +246,6 @@ export default function PostForm({
   const handleGroupPostSubmit = async (e: React.FormEvent, groupId: string) => {
     e.preventDefault();
     setError("");
-
     if (!postText.trim()) {
       setError("Post text cannot be empty");
       return;
@@ -276,7 +278,7 @@ export default function PostForm({
     } catch (error: any) {
       console.error("Error creating group post:", error);
       setError(
-        error?.message || "Failed to create group post. Please try again.",
+        error?.message || "Failed to create group post. Please try again."
       );
     }
   };
@@ -292,7 +294,6 @@ export default function PostForm({
         console.error("Failed to fetch followers", err);
       }
     };
-
     if (privacy === "private") {
       fetchUserFollowers();
     }
@@ -302,6 +303,40 @@ export default function PostForm({
     value: f?.follower_id,
     label: f?.user?.username ?? "Unknown",
   }));
+
+  // Don't render Select components until mounted to prevent hydration issues
+  if (!isMounted) {
+    return (
+      <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
+        <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto">
+          <form className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
+            <textarea
+              id="addPost-text"
+              placeholder="What's on your mind?"
+              value={postText}
+              onChange={(e) => setPostText(e.target.value)}
+              rows={3}
+              className="border border-gray-300 dark:border-gray-600 p-2 sm:p-3 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none text-sm sm:text-base"
+            />
+            <div className="flex gap-2 sm:gap-4 flex-wrap">
+              <button
+                type="button"
+                className="px-3 py-2 text-xs sm:text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              >
+                Add Media
+              </button>
+            </div>
+            <button
+              type="submit"
+              className="bg-blue-500 hover:bg-blue-600 text-white p-2 sm:p-3 rounded-xl w-full transition-colors font-medium text-sm sm:text-base"
+            >
+              Post
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
@@ -323,7 +358,6 @@ export default function PostForm({
             rows={3}
             className="border border-gray-300 dark:border-gray-600 p-2 sm:p-3 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none text-sm sm:text-base"
           />
-
           <div className="flex gap-2 sm:gap-4 flex-wrap">
             <button
               type="button"
@@ -341,7 +375,6 @@ export default function PostForm({
               {showImageInput ? "Remove Media" : "Add Media"}
             </button>
           </div>
-
           {showImageInput && (
             <input
               ref={imageInputRef}
@@ -355,7 +388,6 @@ export default function PostForm({
               className="border border-gray-300 dark:border-gray-600 p-2 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
             />
           )}
-
           {showPrivacy && (
             <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
               <label className="block mb-3 text-gray-700 dark:text-gray-300 text-sm sm:text-base font-medium">
@@ -363,19 +395,19 @@ export default function PostForm({
               </label>
               <div className="bg-white dark:bg-gray-700 rounded-xl border border-gray-300 dark:border-gray-600">
                 <Select
+                  instanceId="privacy-select"
                   className="basic-single text-sm"
                   classNamePrefix="select"
                   options={privacyOptions}
                   name="privacy"
                   onChange={(option) => setPrivacy(option?.value || "public")}
                   value={privacyOptions.find(
-                    (option) => option.value === privacy,
+                    (option) => option.value === privacy
                   )}
                   styles={isDarkMode ? darkCustomStyles : customStyles}
                   isSearchable={false}
                 />
               </div>
-
               {privacy === "private" && (
                 <div className="mt-4">
                   <label className="block mb-3 text-gray-700 dark:text-gray-300 text-sm sm:text-base font-medium">
@@ -383,6 +415,7 @@ export default function PostForm({
                   </label>
                   <div className="bg-white dark:bg-gray-700 rounded-xl border border-gray-300 dark:border-gray-600">
                     <Select
+                      instanceId="followers-select"
                       isMulti
                       name="followers"
                       options={followerOptions}
@@ -390,11 +423,11 @@ export default function PostForm({
                       classNamePrefix="select"
                       onChange={(selectedOptions) =>
                         setSelectedFollowers(
-                          selectedOptions.map((opt) => opt.value),
+                          selectedOptions.map((opt) => opt.value)
                         )
                       }
                       value={followerOptions.filter((opt) =>
-                        selectedFollowers.includes(opt.value),
+                        selectedFollowers.includes(opt.value)
                       )}
                       styles={isDarkMode ? darkCustomStyles : customStyles}
                       isSearchable={false}
@@ -405,13 +438,11 @@ export default function PostForm({
               )}
             </div>
           )}
-
           {error && (
             <p className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded-lg border border-red-200 dark:border-red-800">
               {error}
             </p>
           )}
-
           <button
             type="submit"
             className="bg-blue-500 hover:bg-blue-600 text-white p-2 sm:p-3 rounded-xl w-full transition-colors font-medium text-sm sm:text-base"

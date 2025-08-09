@@ -566,6 +566,39 @@ func getFollowersList(userID int) ([]map[string]interface{}, error) {
 	return followers, nil
 }
 
+func GetFollowersListHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	profileID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
+		return
+	}
+
+	followers, err := getFollowersList(profileID)
+	if err != nil {
+		http.Error(w, "Failed to retrieve followers", http.StatusInternalServerError)
+		return
+	}
+
+	json.NewEncoder(w).Encode(followers)
+}
+
+func GetFollowingListHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	profileID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
+		return
+	}
+
+	following, err := getFollowingList(profileID)
+	if err != nil {
+		http.Error(w, "Failed to retrieve following", http.StatusInternalServerError)
+		return
+	}
+
+	json.NewEncoder(w).Encode(following)
+}
 
 func getPostsCount(userID int) (int, error) {
 	db := sqlite.DB

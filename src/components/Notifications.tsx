@@ -86,6 +86,55 @@ export default function NotificationsContainer() {
     }
   };
 
+  const handleAcceptGroupInvite = async (notificationId: number) => {
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/groups/invite/accept/${notificationId}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session?.user?.id || "",
+          },
+        },
+      );
+      if (response.ok) {
+        updateNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId),
+        );
+      }
+    } catch (error) {
+      console.error("Failed to accept group invitation", error);
+    }
+  };
+
+  async function handleRejectGroupInvite(
+    notificationId: number,
+    userId: string,
+  ) {
+    try {
+      const res = await fetch(
+        `http://localhost:8080/api/groups/invite/reject/${notificationId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session?.user?.id || "",
+          },
+        },
+      );
+      if (!res.ok) throw new Error("Failed to reject invitation");
+      else {
+        updateNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId),
+        );
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   return (
     <div className="notifications-container space-y-3">
       {(notifications ?? []).map((notification, index) => (
@@ -97,37 +146,54 @@ export default function NotificationsContainer() {
             {
               "bg-blue-50": !notification.isRead,
               "bg-white": notification.isRead,
-              "flex items-center gap-4": notification.type === "follow_request",
+              "flex items-center gap-4":
+                notification.type === "follow_request" ||
+                notification.type === "group_invite",
             },
           )}
         >
           <div className="flex flex-col gap-1 flex-grow">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-gray-900">
-                {notification.fromUser}
-              </span>
+              {notification.type === "follow_request" && (
+                <span className="font-semibold text-gray-900">
+                  {notification.fromUser}
+                </span>
+              )}
               <span className="text-gray-600">{notification.message}</span>
             </div>
+
             <time className="text-xs text-gray-500">
               {new Date(notification.timestamp).toLocaleString()}
             </time>
           </div>
-          {notification.type === "follow_request" && (
+          {(notification.type === "follow_request" ||
+            notification.type === "group_invite") && (
             <div className="flex items-center gap-2 mr-4">
               <button
-                onClick={() =>
-                  notification.id !== undefined &&
-                  handleAccept?.(notification.id)
-                }
+                onClick={() => {
+                  if (!notification.id) return;
+                  if (notification.type === "follow_request") {
+                    handleAccept(notification.id);
+                  } else if (notification.type === "group_invite") {
+                    handleAcceptGroupInvite(notification.id);
+                  }
+                }}
                 className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
               >
                 Accept
               </button>
               <button
-                onClick={() =>
-                  notification.id !== undefined &&
-                  handleReject?.(notification.id)
-                }
+                onClick={() => {
+                  if (!notification.id) return;
+                  if (notification.type === "follow_request") {
+                    handleReject(notification.id);
+                  } else if (notification.type === "group_invite") {
+                    handleRejectGroupInvite(
+                      notification.id,
+                      session?.user?.id ?? "",
+                    );
+                  }
+                }}
                 className="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 transition"
               >
                 Reject

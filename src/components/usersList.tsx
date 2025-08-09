@@ -1,10 +1,8 @@
 "use client";
 
 import { use, useState } from "react";
-import {UserLogo} from "@/components/user-logo";
+import { UserLogo } from "@/components/user-logo";
 import TypingIndicator from "@/components/ui/TypingIndicator";
-
-
 
 export type User = {
   id: string;
@@ -79,23 +77,23 @@ export default function UsersListComponent({
                 <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
               ) : null}
               {user.unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
-                  {user.unreadCount}
-                </span>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm">{user.username}</div>
-              <div className="text-xs text-gray-500 truncate">
-                {user.lastMessage}
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
+                    {user.unreadCount}
+                  </span>
+                )}
               </div>
-            </div>
-            <div className="text-xs text-gray-400">
-              {user.lastMessageDate && formatLastMessageDate(user.lastMessageDate)}
-            </div>
-          </li>
-      ))}
-
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm">{user.username}</div>
+                <div className="text-xs text-gray-500 truncate">
+                  {user.lastMessage}
+                </div>
+              </div>
+              <div className="text-xs text-gray-400">
+                {user.lastMessageDate &&
+                  formatLastMessageDate(user.lastMessageDate)}
+              </div>
+            </li>
+          ))}
       </ul>
     </div>
   );
@@ -113,13 +111,13 @@ function formatLastMessageDate(dateString: string) {
 
   if (isToday) {
     return date.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
+      hour: "2-digit",
+      minute: "2-digit",
       hour12: true,
     });
   } else if (isYesterday) {
-    return 'Yesterday';
+    return "Yesterday";
   } else {
-    return date.toLocaleDateString(); 
+    return date.toLocaleDateString();
   }
 }

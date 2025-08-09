@@ -1,243 +1,258 @@
-"use client";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+"use client"
+import { useSession } from "next-auth/react"
+import type React from "react"
 
-import Profile from "@/components/ProfileComponent";
-import EditProfilePopup from "@/components/EditProfilePopup";
-import { ProfileData } from "@/lib/api";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@/components/ui/breadcrumb";
-import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+
+import Profile from "@/components/ProfileComponent"
+import EditProfilePopup from "@/components/EditProfilePopup"
+import type { ProfileData } from "@/lib/api"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function Page() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const userId = session?.user?.id;
+  const { data: session, status } = useSession()
+  const router = useRouter()
+  const userId = session?.user?.id
 
-  console.log("user session in profile page", userId);
+  console.log("user session in profile page", userId)
 
-  const [profileData, setProfileData] = useState<ProfileData | null>(null);
-  const [isPrivate, setIsPrivate] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [profileData, setProfileData] = useState<ProfileData | null>(null)
+  const [isPrivate, setIsPrivate] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
 
-  const [showEditPopup, setShowEditPopup] = useState(false);
+  const [showEditPopup, setShowEditPopup] = useState(false)
   const [editFormData, setEditFormData] = useState({
     firstName: "",
     lastName: "",
     about: "",
     username: "",
-  });
+  })
 
   useEffect(() => {
-    if (status === "loading") return; // Wait for session to load
+    if (status === "loading") return // Wait for session to load
     if (!session?.user?.id) {
-      router.push("/");
-      return;
+      router.push("/")
+      return
     }
 
     const fetchProfile = async () => {
-      setIsLoading(true);
+      setIsLoading(true)
       try {
-        const url = `http://localhost:8080/api/profile/${session.user.id}?userId=${session.user.id}`;
+        const url = `http://localhost:8080/api/profile/${session.user.id}?userId=${session.user.id}`
         const response = await fetch(url, {
           credentials: "include",
           headers: {
-            "X-User-ID": session.user.id,
+            "X-User-ID": session.user.id ?? "",
           },
-        });
+        })
 
         if (response.ok) {
-          const data = await response.json();
-          setProfileData(data);
-          setIsPrivate(data.is_private);
+          const data = await response.json()
+          setProfileData(data)
+          setIsPrivate(data.is_private)
           setEditFormData({
             firstName: data.firstName || "",
             lastName: data.lastName || "",
             about: data.about || "",
             username: data.username || "",
-          });
+          })
         } else {
-          console.error("Failed to fetch profile data:", await response.text());
+          console.error("Failed to fetch profile data:", await response.text())
         }
       } catch (error) {
-        console.error("Network error fetching profile:", error);
+        console.error("Network error fetching profile:", error)
       } finally {
-        setIsLoading(false);
+        setIsLoading(false)
       }
-    };
+    }
 
-    fetchProfile();
-  }, [session, status, router]);
+    fetchProfile()
+  }, [session, status, router])
 
   if (isLoading || !session) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading profile...</p>
-        </div>
+      <div className="flex flex-col h-screen">
+        {/* Header */}
+        <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 rounded-b-xl shadow">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 h-4" />
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbPage>Profile</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </header>
+
+        <main className="flex-1 overflow-auto">
+          <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading profile...</p>
+            </div>
+          </div>
+        </main>
       </div>
-    );
+    )
   }
 
   if (!profileData) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-gray-500">Profile data not found.</div>
+      <div className="flex flex-col h-screen">
+        {/* Header */}
+        <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 rounded-b-xl shadow">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 h-4" />
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbPage>Profile</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </header>
+
+        <main className="flex-1 overflow-auto">
+          <div className="flex items-center justify-center h-full">
+            <div className="text-gray-500">Profile data not found.</div>
+          </div>
+        </main>
       </div>
-    );
+    )
   }
 
-  const handleImageUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-    type: "avatar" | "cover" = "avatar",
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file || !session) return;
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, type: "avatar" | "cover" = "avatar") => {
+    const file = event.target.files?.[0]
+    if (!file || !session) return
 
     if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image file.");
-      return;
+      alert("Please select a valid image file.")
+      return
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("File size must be less than 5MB.");
-      return;
+      alert("File size must be less than 5MB.")
+      return
     }
 
-    setIsUploading(true);
+    setIsUploading(true)
 
-    const formData = new FormData();
-    formData.append("firstName", profileData.firstName || "");
-    formData.append("lastName", profileData.lastName || "");
-    formData.append("about", profileData.about || "");
-    formData.append("username", profileData.username || "");
-    formData.append("isPrivate", profileData.isPrivate ? "true" : "false");
-    formData.append(type === "avatar" ? "avatar" : "cover", file);
+    const formData = new FormData()
+    formData.append("firstName", profileData.firstName || "")
+    formData.append("lastName", profileData.lastName || "")
+    formData.append("about", profileData.about || "")
+    formData.append("username", profileData.username || "")
+    formData.append("isPrivate", profileData.isPrivate ? "true" : "false")
+    formData.append(type === "avatar" ? "avatar" : "cover", file)
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/profile/edit?userId=${session.user.id}`,
-        {
-          method: "PUT",
-          body: formData,
-          credentials: "include",
-          headers: {
-            "X-User-ID": session.user.id,
-          },
+      const response = await fetch(`http://localhost:8080/api/profile/edit?userId=${session.user.id}`, {
+        method: "PUT",
+        body: formData,
+        credentials: "include",
+        headers: {
+          "X-User-ID": session.user.id ?? "",
         },
-      );
+      })
 
       if (response.ok) {
-        const result = await response.json();
+        const result = await response.json()
         if (type === "avatar" && result.pfp) {
-          setProfileData((prev) =>
-            prev ? { ...prev, pfp: result.pfp } : null,
-          );
+          setProfileData((prev) => (prev ? { ...prev, pfp: result.pfp } : null))
         } else if (type === "cover" && result.cover) {
-          setProfileData((prev) =>
-            prev ? { ...prev, cover: result.cover } : null,
-          );
+          setProfileData((prev) => (prev ? { ...prev, cover: result.cover } : null))
         }
-        window.location.reload();
+        window.location.reload()
       } else {
-        alert(`Failed to upload ${type} image: ${await response.text()}`);
+        alert(`Failed to upload ${type} image: ${await response.text()}`)
       }
     } catch (error) {
-      console.error(`Error uploading ${type} image:`, error);
-      alert(`Network error while uploading ${type} image.`);
+      console.error(`Error uploading ${type} image:`, error)
+      alert(`Network error while uploading ${type} image.`)
     } finally {
-      setIsUploading(false);
-      event.target.value = "";
+      setIsUploading(false)
+      event.target.value = ""
     }
-  };
+  }
 
   const handleProfileUpdate = async () => {
-    if (!session) return;
+    if (!session) return
 
-    const formData = new FormData();
-    formData.append("firstName", editFormData.firstName);
-    formData.append("lastName", editFormData.lastName);
-    formData.append("about", editFormData.about);
-    formData.append("username", editFormData.username);
-    formData.append("isPrivate", isPrivate ? "true" : "false");
+    const formData = new FormData()
+    formData.append("firstName", editFormData.firstName)
+    formData.append("lastName", editFormData.lastName)
+    formData.append("about", editFormData.about)
+    formData.append("username", editFormData.username)
+    formData.append("isPrivate", isPrivate ? "true" : "false")
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/profile/edit?userId=${session.user.id}`,
-        {
-          method: "PUT",
-          body: formData,
-          credentials: "include",
-          headers: {
-            "X-User-ID": session.user.id,
-          },
+      const response = await fetch(`http://localhost:8080/api/profile/edit?userId=${session.user.id}`, {
+        method: "PUT",
+        body: formData,
+        credentials: "include",
+        headers: {
+          "X-User-ID": session.user.id ?? "",
         },
-      );
+      })
 
       if (response.ok) {
-        const updatedData = await response.json();
-        setProfileData(updatedData);
-        setShowEditPopup(false);
-        alert("Profile updated successfully!");
+        const updatedData = await response.json()
+        setProfileData(updatedData)
+        setShowEditPopup(false)
+        alert("Profile updated successfully!")
       } else {
-        alert(`Failed to update profile: ${await response.text()}`);
+        alert(`Failed to update profile: ${await response.text()}`)
       }
     } catch (error) {
-      console.error("Error updating profile:", error);
-      alert("Network error. Please try again.");
+      console.error("Error updating profile:", error)
+      alert("Network error. Please try again.")
     }
-  };
+  }
 
   const handleVisibilityToggle = async () => {
-    if (!session) return;
-    const newPrivacyStatus = !isPrivate;
+    if (!session) return
+    const newPrivacyStatus = !isPrivate
 
-    const formData = new FormData();
-    formData.append("firstName", profileData.firstName);
-    formData.append("lastName", profileData.lastName);
-    formData.append("about", profileData.about);
-    formData.append("username", profileData.username);
-    formData.append("isPrivate", newPrivacyStatus ? "true" : "false");
+    const formData = new FormData()
+    formData.append("firstName", profileData.firstName)
+    formData.append("lastName", profileData.lastName)
+    formData.append("about", profileData.about)
+    formData.append("username", profileData.username)
+    formData.append("isPrivate", newPrivacyStatus ? "true" : "false")
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/profile/edit?userId=${session.user.id}`,
-        {
-          method: "PUT",
-          body: formData,
-          credentials: "include",
-          headers: {
-            "X-User-ID": session.user.id,
-          },
+      const response = await fetch(`http://localhost:8080/api/profile/edit?userId=${session.user.id}`, {
+        method: "PUT",
+        body: formData,
+        credentials: "include",
+        headers: {
+          "X-User-ID": session.user.id ?? "",
         },
-      );
+      })
 
       if (response.ok) {
-        const updated = await response.json();
-        setProfileData(updated);
-        setIsPrivate(newPrivacyStatus);
+        const updated = await response.json()
+        setProfileData(updated)
+        setIsPrivate(newPrivacyStatus)
       } else {
-        console.error("Failed to toggle visibility");
+        console.error("Failed to toggle visibility")
       }
     } catch (error) {
-      console.error("Error toggling visibility:", error);
+      console.error("Error toggling visibility:", error)
     }
-  };
+  }
 
-  console.log("profile");
+  console.log("profile data", profileData)
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+    <div className="flex flex-col h-screen">
+      {/* Header (Sticky) */}
+      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 rounded-b-xl shadow">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
@@ -248,7 +263,9 @@ export default function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </header>
-      <>
+
+      {/* Main Content Scrollable */}
+      <main className="flex-1 overflow-auto">
         <Profile
           profile={profileData}
           isOwnProfile={true}
@@ -258,6 +275,7 @@ export default function Page() {
           onPrivacyToggle={handleVisibilityToggle}
           isPrivate={isPrivate}
         />
+
         {showEditPopup && (
           <EditProfilePopup
             profileData={profileData}
@@ -269,7 +287,7 @@ export default function Page() {
             setIsPrivate={setIsPrivate}
           />
         )}
-      </>
+      </main>
     </div>
-  );
+  )
 }

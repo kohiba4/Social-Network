@@ -89,12 +89,25 @@ export type FollowRequest = {
 
 export interface NotificationEvent {
   id?: number;
-  type: "follow_request" | "new_follower" | "accepted_follow_request";
+  type:
+    | "follow_request"
+    | "new_follower"
+    | "accepted_follow_request"
+    | "group_invite";
   message: string;
   fromUser: string;
   toUser: number;
   timestamp: string;
   isRead: boolean;
+}
+
+export interface FollowUser{
+id: number;
+username: string;
+firstName: string;
+lastName: string;
+pfp: string;
+// type: "followers" | "following";
 }
 
 export async function fetchUserPosts(userId: string): Promise<Post[]> {

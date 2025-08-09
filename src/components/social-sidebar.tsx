@@ -7,7 +7,6 @@ import {
   MessageCircle,
   Bell,
   User,
-  Settings,
   LogOut,
   UserPlus,
 } from "lucide-react";
@@ -15,6 +14,8 @@ import { useSession, signOut, signIn } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useNotificationContext } from "@/components/NotificationContext";
 import UserLogo from "@/app/ui/user-logo";
+import RotatingText from "@/components/ui/RotatingText";
+
 
 import {
   Sidebar,
@@ -91,12 +92,25 @@ export function SocialSidebar({
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
         <div className="flex items-center gap-2 px-4 py-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <Home className="h-4 w-4" />
-          </div>
-          <div className="grid flex-1 text-left text-sm leading-tight">
+          
+          <div className="flex flex-col flex-1 items-center text-sm leading-tight">
             <span className="truncate font-semibold">Social Network</span>
-            <span className="truncate text-xs">Connect & Share</span>
+            <div className="flex justify-center w-full">
+              <div className="min-w-[100px] min-h-[32px] flex items-center justify-center rounded-lg bg-blue-500 text-black px-3 py-1">
+                <RotatingText
+                  texts={['Connect', 'Share', 'Chat', 'Socialize']}
+                  mainClassName="text-center font-semibold"
+                  staggerFrom={"last"}
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "-120%" }}
+                  staggerDuration={0.025}
+                  splitLevelClassName="overflow-hidden"
+                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                  rotationInterval={2000}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </SidebarHeader>

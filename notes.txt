@@ -1,6 +1,10 @@
-accept/reject invite (notifications join with group_invites)
+FYI
+*Users who request to join status- requested
+*Users who were invited to join status - pending
 
-if the status changed to accepted the user would be a member and be able to view the group (with notifications - should be same logic as approve)
+does group creation clear 
+
+fix: requested to join ui/ux
 
 
 zainab:
