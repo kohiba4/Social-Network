@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { GroupEvent } from "@/types/groups";
 
 interface Group {
   id: number;
@@ -61,7 +62,7 @@ export default function GroupPage() {
   const [eventTitle, setEventTitle] = useState("");
   const [eventDescription, setEventDescription] = useState("");
   const [eventDateTime, setEventDateTime] = useState("");
-  const [groupEvents, setGroupEvents] = useState<any[]>([]);
+  const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([]);
   const [joinRequests, setJoinRequests] = useState<any[]>([]);
 
   useEffect(() => {
@@ -137,6 +138,7 @@ export default function GroupPage() {
           ]);
 
           if (eventsRes.ok) {
+            
             const eventsData = await eventsRes.json();
             setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
           }
@@ -357,7 +359,7 @@ export default function GroupPage() {
                   <p className="text-gray-500">No events have been created yet.</p>
                 ) : (
                   <div className="space-y-6">
-                    {groupEvents.map((event: any) => (
+                    {groupEvents.map((event: GroupEvent) => (
                       <div
                         key={event.id}
                         className="border rounded-xl p-4 shadow-sm bg-white"
