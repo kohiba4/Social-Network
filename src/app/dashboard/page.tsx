@@ -115,9 +115,9 @@ export default function Page() {
           <ScrollStack key={scrollKey} className="h-full">
             {/* Post Form as first scroll item */}
 
-      <div ref={scrollRef}>
-        <PostForm onPostCreated={loadPosts} />
-      </div>
+            <div ref={scrollRef}>
+              <PostForm onPostCreated={loadPosts} />
+            </div>
 
             {/* Loading State */}
             {isLoading && posts.length === 0 && (
@@ -144,7 +144,7 @@ export default function Page() {
             )}
 
             {/* Empty State */}
-            {!isLoading && !postError && posts.length === 0 && (
+            {!isLoading && !postError && posts?.length === 0 && (
               <ScrollStackItem>
                 <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
                   <div className="text-center p-4 sm:p-6 md:p-8 text-gray-500 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
@@ -157,7 +157,7 @@ export default function Page() {
             )}
 
             {/* Posts */}
-            {posts.length > 0 && (
+            {posts?.length > 0 && (
               <>
                 {posts.map((post: PostType) => (
                   <ScrollStackItem key={post.id}>
