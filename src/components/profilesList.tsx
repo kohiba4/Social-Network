@@ -154,6 +154,7 @@ export default function ProfilesList({}: Props) {
             placeholder="Search users by name or username..."
             value={searchQuery}
             onChange={handleSearchChange}
+            maxLength={30}
             className="w-full px-4 py-3 pl-10 pr-10 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
           />
           {/* Search Icon */}

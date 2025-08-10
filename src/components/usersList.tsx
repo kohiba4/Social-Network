@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { UserLogo } from "@/components/user-logo"
 import TypingIndicator from "@/components/ui/TypingIndicator"
+import { Search } from "lucide-react"
 
 export type User = {
   id: string
@@ -77,6 +78,7 @@ export default function UsersListComponent({
             onChange={(e) => setSearchQuery(e.target.value)}
             type="text"
             placeholder="Search users..."
+            maxLength={30}
             className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
           />
         </div>
@@ -86,7 +88,7 @@ export default function UsersListComponent({
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {filteredUsers.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 text-gray-500 dark:text-gray-400">
-            <div className="text-4xl mb-2">🔍</div> {/* Simple text icon */}
+            <div className="text-4xl mb-2"><Search /></div> {/* Simple text icon */}
             <p className="text-sm">No conversations found</p>
           </div>
         ) : (

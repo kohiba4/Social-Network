@@ -43,6 +43,32 @@ export default function RegistrationForm({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
 
+  // Character limits
+  const FIRST_NAME_LIMIT = 30;
+  const LAST_NAME_LIMIT = 30;
+  const USERNAME_LIMIT = 30;
+  const ABOUT_LIMIT = 500;
+  const PASSWORD_LIMIT = 128;
+
+  // Character counts and validation
+  const firstNameCharCount = firstName.length;
+  const lastNameCharCount = lastName.length;
+  const usernameCharCount = username.length;
+  const aboutCharCount = about.length;
+  const passwordCharCount = passwordReg.length;
+
+  const isFirstNameOverLimit = firstNameCharCount > FIRST_NAME_LIMIT;
+  const isLastNameOverLimit = lastNameCharCount > LAST_NAME_LIMIT;
+  const isUsernameOverLimit = usernameCharCount > USERNAME_LIMIT;
+  const isAboutOverLimit = aboutCharCount > ABOUT_LIMIT;
+  const isPasswordOverLimit = passwordCharCount > PASSWORD_LIMIT;
+
+  const firstNameCharsRemaining = FIRST_NAME_LIMIT - firstNameCharCount;
+  const lastNameCharsRemaining = LAST_NAME_LIMIT - lastNameCharCount;
+  const usernameCharsRemaining = USERNAME_LIMIT - usernameCharCount;
+  const aboutCharsRemaining = ABOUT_LIMIT - aboutCharCount;
+  const passwordCharsRemaining = PASSWORD_LIMIT - passwordCharCount;
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -77,6 +103,51 @@ export default function RegistrationForm({
 
   const passwordStrength = getPasswordStrength(passwordReg);
 
+  const renderCharacterIndicator = (
+    currentCount: number,
+    limit: number,
+    isOverLimit: boolean,
+    charsRemaining: number,
+    showProgressBar: boolean = true
+  ) => {
+    if (currentCount === 0) return null;
+
+    return (
+      <div className="flex justify-between items-center mt-1 text-xs">
+        <div className={`font-medium ${isOverLimit
+          ? 'text-red-500'
+          : charsRemaining <= 10
+            ? 'text-yellow-500'
+            : 'text-gray-500'
+          }`}>
+          {currentCount} / {limit} characters
+          {charsRemaining < 0 && (
+            <span className="ml-1 font-semibold">
+              ({Math.abs(charsRemaining)} over limit)
+            </span>
+          )}
+        </div>
+        {showProgressBar && (
+          <div className="flex-1 max-w-16 ml-2">
+            <div className="w-full bg-gray-200 rounded-full h-1">
+              <div
+                className={`h-1 rounded-full transition-all duration-200 ${isOverLimit
+                  ? 'bg-red-500'
+                  : charsRemaining <= 10
+                    ? 'bg-yellow-500'
+                    : 'bg-blue-500'
+                  }`}
+                style={{
+                  width: `${Math.min((currentCount / limit) * 100, 100)}%`
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
@@ -93,6 +164,37 @@ export default function RegistrationForm({
       !confirmPassword
     ) {
       setError("All required fields must be filled");
+      setIsLoading(false);
+      return;
+    }
+
+    // Check for character limit violations
+    if (isFirstNameOverLimit) {
+      setError(`First name exceeds character limit. Please reduce by ${Math.abs(firstNameCharsRemaining)} characters.`);
+      setIsLoading(false);
+      return;
+    }
+
+    if (isLastNameOverLimit) {
+      setError(`Last name exceeds character limit. Please reduce by ${Math.abs(lastNameCharsRemaining)} characters.`);
+      setIsLoading(false);
+      return;
+    }
+
+    if (isUsernameOverLimit) {
+      setError(`Username exceeds character limit. Please reduce by ${Math.abs(usernameCharsRemaining)} characters.`);
+      setIsLoading(false);
+      return;
+    }
+
+    if (isAboutOverLimit) {
+      setError(`About section exceeds character limit. Please reduce by ${Math.abs(aboutCharsRemaining)} characters.`);
+      setIsLoading(false);
+      return;
+    }
+
+    if (isPasswordOverLimit) {
+      setError(`Password exceeds character limit. Please reduce by ${Math.abs(passwordCharsRemaining)} characters.`);
       setIsLoading(false);
       return;
     }
@@ -180,25 +282,14 @@ export default function RegistrationForm({
 
   return (
     <div className="w-full max-w-md mx-auto px-4 sm:px-6 lg:px-8">
-      {" "}
-      {/* Added mx-auto and responsive padding */}
       <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
-        {" "}
-        {/* Adjusted padding */}
         <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 sm:mb-8 text-center">
           Create Account
-        </h2>{" "}
-        {/* Adjusted text size and added text-center */}
+        </h2>
         <form onSubmit={handleRegister} className="space-y-4 sm:space-y-6">
-          {" "}
-          {/* Adjusted space-y */}
           <div className="flex justify-center mb-4 sm:mb-6">
-            {" "}
-            {/* Adjusted margin-bottom */}
             <div className="relative">
               <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-500 rounded-full flex items-center justify-center overflow-hidden border-3 sm:border-4 border-blue-100">
-                {" "}
-                {/* Adjusted size and border */}
                 {profilePreview ? (
                   <Image
                     src={profilePreview || "/placeholder.svg"}
@@ -207,7 +298,7 @@ export default function RegistrationForm({
                     className="object-cover rounded-full"
                   />
                 ) : (
-                  <CameraIcon className="w-7 h-7 sm:w-8 sm:h-8 text-gray-100\" />
+                  <CameraIcon className="w-7 h-7 sm:w-8 sm:h-8 text-gray-100" />
                 )}
               </div>
               <label className="absolute bottom-0 right-0 bg-blue-600 rounded-full p-1.5 sm:p-2 cursor-pointer hover:bg-blue-700">
@@ -221,26 +312,40 @@ export default function RegistrationForm({
               </label>
             </div>
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-black">
-            {" "}
-            {/* Changed to grid-cols-1 for mobile, sm:grid-cols-2 for larger, adjusted gap */}
-            <input
-              type="text"
-              placeholder="First Name"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              className="block w-full px-3 py-2 sm:py-3 border border-gray-300 placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
-              required
-            />
-            <input
-              type="text"
-              placeholder="Last Name"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
-              required
-            />
+            <div>
+              <input
+                type="text"
+                placeholder="First Name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                maxLength={30}
+                className={`block w-full px-3 py-2 sm:py-3 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base ${isFirstNameOverLimit
+                  ? 'border-red-500 focus:ring-red-400'
+                  : 'border-gray-300 focus:ring-blue-500'
+                  }`}
+                required
+              />
+              {renderCharacterIndicator(firstNameCharCount, FIRST_NAME_LIMIT, isFirstNameOverLimit, firstNameCharsRemaining)}
+            </div>
+            <div>
+              <input
+                type="text"
+                placeholder="Last Name"
+                value={lastName}
+                maxLength={30}
+                onChange={(e) => setLastName(e.target.value)}
+                className={`block w-full px-3 py-2 sm:py-3 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base ${isLastNameOverLimit
+                  ? 'border-red-500 focus:ring-red-400'
+                  : 'border-gray-300 focus:ring-blue-500'
+                  }`}
+                required
+              />
+              {renderCharacterIndicator(lastNameCharCount, LAST_NAME_LIMIT, isLastNameOverLimit, lastNameCharsRemaining)}
+            </div>
           </div>
+
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <EnvelopeIcon className="h-5 w-5" />
@@ -250,7 +355,9 @@ export default function RegistrationForm({
               placeholder="Enter your email"
               value={emailReg}
               onChange={(e) => setEmailReg(e.target.value)}
-              className="text-black block w-full pl-10 pr-10 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
+              maxLength={50}
+
+              className="text-black block w-full pl-10 pr-10 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
               required
             />
             {emailReg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReg) && (
@@ -259,6 +366,7 @@ export default function RegistrationForm({
               </div>
             )}
           </div>
+
           <div className="relative text-black">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <LockClosedIcon className="h-5 w-5 text-gray-400" />
@@ -267,8 +375,13 @@ export default function RegistrationForm({
               type={showRegPassword ? "text" : "password"}
               placeholder="Create a password"
               value={passwordReg}
+              maxLength={128}
+
               onChange={(e) => setPasswordReg(e.target.value)}
-              className="block w-full pl-10 pr-10 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
+              className={`block w-full pl-10 pr-10 py-2 sm:py-3 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm sm:text-base ${isPasswordOverLimit
+                ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
+                : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+                }`}
               required
             />
             <button
@@ -282,7 +395,9 @@ export default function RegistrationForm({
                 <EyeIcon className="h-5 w-5 text-gray-400 hover:text-gray-600" />
               )}
             </button>
+            {renderCharacterIndicator(passwordCharCount, PASSWORD_LIMIT, isPasswordOverLimit, passwordCharsRemaining, false)}
           </div>
+
           <div className="relative text-black">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <LockClosedIcon className="h-5 w-5 text-gray-400" />
@@ -291,8 +406,10 @@ export default function RegistrationForm({
               type={showConfirmPassword ? "text" : "password"}
               placeholder="Confirm Password"
               value={confirmPassword}
+              maxLength={128}
+
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="block w-full pl-10 pr-10 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
+              className="block w-full pl-10 pr-10 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
               required
             />
             <button
@@ -307,29 +424,25 @@ export default function RegistrationForm({
               )}
             </button>
           </div>
+
           {passwordReg && (
             <div className="space-y-2">
               <div className="flex justify-between text-xs sm:text-sm">
-                {" "}
-                {/* Adjusted text size */}
                 <span className="text-gray-600">Password strength:</span>
                 <span
-                  className={`font-medium ${
-                    passwordStrength >= 75
-                      ? "text-green-600"
-                      : passwordStrength >= 50
-                        ? "text-blue-600"
-                        : passwordStrength >= 25
-                          ? "text-yellow-600"
-                          : "text-red-600"
-                  }`}
+                  className={`font-medium ${passwordStrength >= 75
+                    ? "text-green-600"
+                    : passwordStrength >= 50
+                      ? "text-blue-600"
+                      : passwordStrength >= 25
+                        ? "text-yellow-600"
+                        : "text-red-600"
+                    }`}
                 >
                   {getPasswordStrengthText(passwordStrength)}
                 </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
-                {" "}
-                {/* Adjusted height */}
                 <div
                   className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 ${getPasswordStrengthColor(
                     passwordStrength,
@@ -339,6 +452,7 @@ export default function RegistrationForm({
               </div>
             </div>
           )}
+
           <div className="space-y-2 text-black">
             <label className="block text-sm font-medium text-gray-700">
               Date of Birth
@@ -347,7 +461,7 @@ export default function RegistrationForm({
               <select
                 value={dobMonth}
                 onChange={(e) => setDobMonth(e.target.value)}
-                className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
+                className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
                 required
               >
                 <option value="">Month</option>
@@ -360,7 +474,7 @@ export default function RegistrationForm({
               <select
                 value={dobDay}
                 onChange={(e) => setDobDay(e.target.value)}
-                className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
+                className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
                 required
               >
                 <option value="">Day</option>
@@ -373,7 +487,7 @@ export default function RegistrationForm({
               <select
                 value={dobYear}
                 onChange={(e) => setDobYear(e.target.value)}
-                className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
+                className="block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
                 required
               >
                 <option value="">Year</option>
@@ -385,29 +499,52 @@ export default function RegistrationForm({
               </select>
             </div>
           </div>
-          <input
-            type="text"
-            placeholder="Choose a nickname"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="text-black block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base" // Adjusted padding and text size
-          />
-          <textarea
-            rows={3}
-            placeholder="Tell us about yourself (optional)"
-            value={about}
-            onChange={(e) => setAbout(e.target.value)}
-            className="text-black block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm sm:text-base" // Adjusted padding and text size
-          />
+
+          <div>
+            <input
+              type="text"
+              placeholder="Choose a nickname"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              maxLength={30}
+
+              className={`text-black block w-full px-3 py-2 sm:py-3 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm sm:text-base ${isUsernameOverLimit
+                ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
+                : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+                }`}
+            />
+            {renderCharacterIndicator(usernameCharCount, USERNAME_LIMIT, isUsernameOverLimit, usernameCharsRemaining)}
+          </div>
+
+          <div>
+            <textarea
+              rows={3}
+              placeholder="Tell us about yourself (optional)"
+              value={about}
+              onChange={(e) => setAbout(e.target.value)}
+              maxLength={500}
+
+              className={`text-black block w-full px-3 py-2 sm:py-3 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 resize-none text-sm sm:text-base ${isAboutOverLimit
+                ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
+                : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+                }`}
+            />
+            {renderCharacterIndicator(aboutCharCount, ABOUT_LIMIT, isAboutOverLimit, aboutCharsRemaining)}
+          </div>
+
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3">
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
+
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full bg-blue-600 text-white py-2 sm:py-3 px-4 rounded-lg font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base sm:text-lg" // Adjusted padding and text size
+            disabled={isLoading || isFirstNameOverLimit || isLastNameOverLimit || isUsernameOverLimit || isAboutOverLimit || isPasswordOverLimit}
+            className={`w-full py-2 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-base sm:text-lg ${isLoading || isFirstNameOverLimit || isLastNameOverLimit || isUsernameOverLimit || isAboutOverLimit || isPasswordOverLimit
+              ? 'bg-gray-400 cursor-not-allowed text-gray-200'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+              }`}
           >
             {isLoading ? "Creating Account..." : "Create Account"}
           </button>

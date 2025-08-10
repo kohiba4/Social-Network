@@ -59,6 +59,18 @@ export default function GroupPage() {
   const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([])
   const [joinRequests, setJoinRequests] = useState<any[]>([])
 
+  // Character limits for event form
+  const TITLE_LIMIT = 30
+  const DESCRIPTION_LIMIT = 500
+
+  // Character counts and validation
+  const titleCharCount = eventTitle.length
+  const descriptionCharCount = eventDescription.length
+  const isTitleOverLimit = titleCharCount > TITLE_LIMIT
+  const isDescriptionOverLimit = descriptionCharCount > DESCRIPTION_LIMIT
+  const titleCharsRemaining = TITLE_LIMIT - titleCharCount
+  const descriptionCharsRemaining = DESCRIPTION_LIMIT - descriptionCharCount
+
   useEffect(() => {
     if (groupId) {
       fetchGroupData(groupId)
@@ -212,6 +224,52 @@ export default function GroupPage() {
     fetchGroupData(groupId)
   }
 
+  const handleCreateEvent = async () => {
+    if (!eventTitle.trim() || !eventDescription.trim() || !eventDateTime) {
+      alert("Please fill in all fields.")
+      return
+    }
+
+    if (isTitleOverLimit) {
+      alert(`Event title exceeds character limit. Please reduce by ${Math.abs(titleCharsRemaining)} characters.`)
+      return
+    }
+
+    if (isDescriptionOverLimit) {
+      alert(`Event description exceeds character limit. Please reduce by ${Math.abs(descriptionCharsRemaining)} characters.`)
+      return
+    }
+
+    try {
+      const res = await fetch(`http://localhost:8080/api/groups/${groupId}/events`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-User-ID": String(userId),
+        },
+        body: JSON.stringify({
+          title: eventTitle,
+          description: eventDescription,
+          event_time: eventDateTime,
+        }),
+      })
+
+      if (!res.ok) {
+        const errText = await res.text()
+        throw new Error(errText)
+      }
+
+      setEventTitle("")
+      setEventDescription("")
+      setEventDateTime("")
+      setShowEventModal(false)
+      fetchGroupData(groupId)
+    } catch (err: any) {
+      console.error("Error creating event:", err)
+      alert("Failed to create event: " + err.message)
+    }
+  }
+
   if (loading) return <p className="p-6 text-center">Loading group data...</p>
   if (!group) return <p className="p-6 text-red-600 text-center">Group not found</p>
 
@@ -270,8 +328,8 @@ export default function GroupPage() {
           <div className="flex space-x-2 sm:space-x-4 border-b border-gray-200 dark:border-gray-700 animate-in fade-in duration-500 delay-200">
             <button
               className={`px-4 py-2 rounded-t-lg font-semibold transition-colors duration-200 ${activeTab === "chat"
-                  ? "bg-blue-600 text-white hover:bg-blue-700"
-                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                 }`}
               onClick={() => setActiveTab("chat")}
             >
@@ -279,8 +337,8 @@ export default function GroupPage() {
             </button>
             <button
               className={`px-4 py-2 rounded-t-lg font-semibold transition-colors duration-200 ${activeTab === "posts"
-                  ? "bg-blue-600 text-white hover:bg-blue-700"
-                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                 }`}
               onClick={() => setActiveTab("posts")}
             >
@@ -288,8 +346,8 @@ export default function GroupPage() {
             </button>
             <button
               className={`px-4 py-2 rounded-t-lg font-semibold transition-colors duration-200 ${activeTab === "events"
-                  ? "bg-blue-600 text-white hover:bg-blue-700"
-                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                 }`}
               onClick={() => setActiveTab("events")}
             >
@@ -359,10 +417,10 @@ export default function GroupPage() {
                                 <button
                                   key={option}
                                   className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-9 px-3 py-1 capitalize ${option === "going"
-                                      ? "bg-green-500 text-white hover:bg-green-600"
-                                      : option === "not going"
-                                        ? "bg-red-500 text-white hover:bg-red-600"
-                                        : "bg-yellow-500 text-white hover:bg-yellow-600"
+                                    ? "bg-green-500 text-white hover:bg-green-600"
+                                    : option === "not going"
+                                      ? "bg-red-500 text-white hover:bg-red-600"
+                                      : "bg-yellow-500 text-white hover:bg-yellow-600"
                                     }`}
                                   onClick={async () => {
                                     try {
@@ -433,6 +491,7 @@ export default function GroupPage() {
                   placeholder="Search users to invite..."
                   className="w-full mb-4 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                   value={searchTerm}
+                  maxLength={30}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
 
@@ -531,21 +590,107 @@ export default function GroupPage() {
               <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg w-full max-w-md animate-in zoom-in-95 slide-in-from-bottom-2 duration-300">
                 <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Create New Event</h2>
 
-                <input
-                  type="text"
-                  placeholder="Event Title"
-                  value={eventTitle}
-                  onChange={(e) => setEventTitle(e.target.value)}
-                  className="w-full mb-2 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                />
+                <div className="mb-4">
+                  <input
+                    type="text"
+                    placeholder="Event Title"
+                    value={eventTitle}
+                    onChange={(e) => setEventTitle(e.target.value)}
+                    className={`w-full p-2 border rounded-md focus:outline-none focus:ring-2 dark:bg-gray-700 dark:text-white ${isTitleOverLimit
+                        ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
+                        : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
+                      }`}
+                  />
+                  {/* Title Character Count */}
+                  <div className="flex justify-between items-center mt-1 text-xs">
+                    <div className={`font-medium ${isTitleOverLimit
+                        ? 'text-red-500'
+                        : titleCharsRemaining <= 5
+                          ? 'text-yellow-500'
+                          : 'text-gray-500 dark:text-gray-400'
+                      }`}>
+                      {titleCharCount > 0 && (
+                        <>
+                          {titleCharCount} / {TITLE_LIMIT} characters
+                          {titleCharsRemaining < 0 && (
+                            <span className="ml-1 font-semibold">
+                              ({Math.abs(titleCharsRemaining)} over limit)
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    {/* Progress Bar for Title */}
+                    {titleCharCount > 0 && (
+                      <div className="flex-1 max-w-16 ml-2">
+                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1">
+                          <div
+                            className={`h-1 rounded-full transition-all duration-200 ${isTitleOverLimit
+                                ? 'bg-red-500'
+                                : titleCharsRemaining <= 5
+                                  ? 'bg-yellow-500'
+                                  : 'bg-blue-500'
+                              }`}
+                            style={{
+                              width: `${Math.min((titleCharCount / TITLE_LIMIT) * 100, 100)}%`
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
 
-                <textarea
-                  placeholder="Description"
-                  value={eventDescription}
-                  onChange={(e) => setEventDescription(e.target.value)}
-                  className="w-full mb-2 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  rows={3}
-                />
+                <div className="mb-4">
+                  <textarea
+                    placeholder="Description"
+                    value={eventDescription}
+                    onChange={(e) => setEventDescription(e.target.value)}
+                    className={`w-full p-2 border rounded-md focus:outline-none focus:ring-2 resize-none dark:bg-gray-700 dark:text-white ${isDescriptionOverLimit
+                        ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
+                        : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
+                      }`}
+                    rows={3}
+                  />
+                  {/* Description Character Count */}
+                  <div className="flex justify-between items-center mt-1 text-xs">
+                    <div className={`font-medium ${isDescriptionOverLimit
+                        ? 'text-red-500'
+                        : descriptionCharsRemaining <= 50
+                          ? 'text-yellow-500'
+                          : 'text-gray-500 dark:text-gray-400'
+                      }`}>
+                      {descriptionCharCount > 0 && (
+                        <>
+                          {descriptionCharCount} / {DESCRIPTION_LIMIT} characters
+                          {descriptionCharsRemaining < 0 && (
+                            <span className="ml-1 font-semibold">
+                              ({Math.abs(descriptionCharsRemaining)} over limit)
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    {/* Progress Bar for Description */}
+                    {descriptionCharCount > 0 && (
+                      <div className="flex-1 max-w-20 ml-2">
+                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1">
+                          <div
+                            className={`h-1 rounded-full transition-all duration-200 ${isDescriptionOverLimit
+                                ? 'bg-red-500'
+                                : descriptionCharsRemaining <= 50
+                                  ? 'bg-yellow-500'
+                                  : 'bg-blue-500'
+                              }`}
+                            style={{
+                              width: `${Math.min((descriptionCharCount / DESCRIPTION_LIMIT) * 100, 100)}%`
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 <input
                   type="datetime-local"
@@ -562,42 +707,12 @@ export default function GroupPage() {
                     Cancel
                   </button>
                   <button
-                    onClick={async () => {
-                      if (!eventTitle || !eventDescription || !eventDateTime) {
-                        alert("Please fill in all fields.")
-                        return
-                      }
-
-                      try {
-                        const res = await fetch(`http://localhost:8080/api/groups/${groupId}/events`, {
-                          method: "POST",
-                          headers: {
-                            "Content-Type": "application/json",
-                            "X-User-ID": String(userId),
-                          },
-                          body: JSON.stringify({
-                            title: eventTitle,
-                            description: eventDescription,
-                            event_time: eventDateTime,
-                          }),
-                        })
-
-                        if (!res.ok) {
-                          const errText = await res.text()
-                          throw new Error(errText)
-                        }
-
-                        setEventTitle("")
-                        setEventDescription("")
-                        setEventDateTime("")
-                        setShowEventModal(false)
-                        fetchGroupData(groupId)
-                      } catch (err: any) {
-                        console.error("Error creating event:", err)
-                        alert("Failed to create event: " + err.message)
-                      }
-                    }}
-                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-700 h-10 px-4 py-2"
+                    onClick={handleCreateEvent}
+                    disabled={isTitleOverLimit || isDescriptionOverLimit}
+                    className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 ${isTitleOverLimit || isDescriptionOverLimit
+                        ? 'bg-gray-400 cursor-not-allowed text-gray-200'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                      }`}
                   >
                     Create
                   </button>

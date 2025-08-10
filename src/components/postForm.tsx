@@ -36,6 +36,14 @@ export default function PostForm({
   // Add mounted state to prevent hydration issues
   const [isMounted, setIsMounted] = useState(false);
 
+  // Character limit constants
+  const CHARACTER_LIMIT = 500;
+  
+  // Get current character count
+  const currentCharCount = postText.length;
+  const isOverLimit = currentCharCount > CHARACTER_LIMIT;
+  const charactersRemaining = CHARACTER_LIMIT - currentCharCount;
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -203,6 +211,10 @@ export default function PostForm({
       setError("Post text cannot be empty");
       return;
     }
+    if (isOverLimit) {
+      setError(`Post exceeds character limit. Please reduce by ${currentCharCount - CHARACTER_LIMIT} characters.`);
+      return;
+    }
     if (!session?.user?.id) {
       setError("You must be logged in to create a post");
       return;
@@ -248,6 +260,10 @@ export default function PostForm({
     setError("");
     if (!postText.trim()) {
       setError("Post text cannot be empty");
+      return;
+    }
+    if (isOverLimit) {
+      setError(`Post exceeds character limit. Please reduce by ${currentCharCount - CHARACTER_LIMIT} characters.`);
       return;
     }
     if (!session?.user?.id) {
@@ -350,14 +366,63 @@ export default function PostForm({
           }
           className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700"
         >
-          <textarea
-            id="addPost-text"
-            placeholder="What's on your mind?"
-            value={postText}
-            onChange={(e) => setPostText(e.target.value)}
-            rows={3}
-            className="border border-gray-300 dark:border-gray-600 p-2 sm:p-3 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none text-sm sm:text-base"
-          />
+          <div className="relative">
+            <textarea
+              id="addPost-text"
+              placeholder="What's on your mind?"
+              value={postText}
+              onChange={(e) => setPostText(e.target.value)}
+              rows={3}
+              className={`border p-2 sm:p-3 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 resize-none text-sm sm:text-base ${
+                isOverLimit 
+                  ? 'border-red-500 dark:border-red-500 focus:ring-red-400' 
+                  : 'border-gray-300 dark:border-gray-600 focus:ring-blue-400'
+              }`}
+            />
+            
+            {/* Character Count Indicator */}
+            <div className="flex justify-between items-center mt-2 text-xs sm:text-sm">
+              <div className={`font-medium ${
+                isOverLimit 
+                  ? 'text-red-500' 
+                  : charactersRemaining <= 50 
+                    ? 'text-yellow-500' 
+                    : 'text-gray-500 dark:text-gray-400'
+              }`}>
+                {currentCharCount > 0 && (
+                  <>
+                    {currentCharCount} / {CHARACTER_LIMIT} characters
+                    {charactersRemaining < 0 && (
+                      <span className="ml-2 font-semibold">
+                        ({Math.abs(charactersRemaining)} over limit)
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+              
+              {/* Progress Bar */}
+              {currentCharCount > 0 && (
+                <div className="flex-1 max-w-32 ml-4">
+                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
+                    <div 
+                      className={`h-1.5 rounded-full transition-all duration-200 ${
+                        isOverLimit 
+                          ? 'bg-red-500' 
+                          : charactersRemaining <= 50 
+                            ? 'bg-yellow-500' 
+                            : 'bg-blue-500'
+                      }`}
+                      style={{ 
+                        width: `${Math.min((currentCharCount / CHARACTER_LIMIT) * 100, 100)}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          
           <div className="flex gap-2 sm:gap-4 flex-wrap">
             <button
               type="button"
@@ -445,7 +510,12 @@ export default function PostForm({
           )}
           <button
             type="submit"
-            className="bg-blue-500 hover:bg-blue-600 text-white p-2 sm:p-3 rounded-xl w-full transition-colors font-medium text-sm sm:text-base"
+            disabled={isOverLimit}
+            className={`p-2 sm:p-3 rounded-xl w-full transition-colors font-medium text-sm sm:text-base ${
+              isOverLimit
+                ? 'bg-gray-400 cursor-not-allowed text-gray-200'
+                : 'bg-blue-500 hover:bg-blue-600 text-white'
+            }`}
           >
             Post
           </button>
