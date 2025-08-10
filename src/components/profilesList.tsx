@@ -1,4 +1,3 @@
-// components/ProfilesList.tsx
 "use client";
 
 import Link from "next/link";
@@ -20,53 +19,55 @@ interface Props {
 }
 
 export default function ProfilesList({ profiles: initialProfiles }: Props) {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchProfiles();
-  }, []);
+    // Wait until session is fully loaded before fetching
+    if (status === "authenticated") {
+      fetchProfiles();
+    }
+  }, [status]); // re-run when session status changes
 
   const fetchProfiles = async () => {
+    if (!session?.user?.id) return; // guard just in case
+
     try {
       setLoading(true);
       setError(null);
 
-      console.log("Fetching profiles...");
       const response = await fetch("http://localhost:8080/api/profiles", {
         credentials: "include",
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          "X-User-ID": session?.user?.id || "",
+          "X-User-ID": session.user.id,
         },
       });
 
-      console.log("Response status:", response.status);
-      console.log("Response ok:", response.ok);
-
       if (response.ok) {
         const data = await response.json();
-        console.log("Fetched profiles:", data);
         setProfiles(data || []);
       } else {
         const errorText = await response.text();
+        setError(
+          `Failed to load profiles: ${response.status} ${response.statusText}`
+        );
         console.error(
           "Failed to fetch profiles:",
           response.status,
           response.statusText,
-          errorText,
-        );
-        setError(
-          `Failed to load profiles: ${response.status} ${response.statusText}`,
+          errorText
         );
       }
     } catch (error) {
       console.error("Error fetching profiles:", error);
       setError(
-        `Network error: ${error instanceof Error ? error.message : "Unknown error"}`,
+        `Network error: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     } finally {
       setLoading(false);

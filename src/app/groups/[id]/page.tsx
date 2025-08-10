@@ -1,221 +1,196 @@
-"use client";
+"use client"
 
-import { useSession } from "next-auth/react";
-import { useEffect, useState, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
-import PostForm from "@/components/postForm";
-import PostList from "@/components/postList";
+import { useSession } from "next-auth/react"
+import { useEffect, useState, useCallback } from "react"
+import { useParams, useRouter } from "next/navigation"
+import PostForm from "@/components/postForm"
+import PostList from "@/components/postList"
 
-import { type GroupPost } from "@/lib/api";
-import ChatBox from "@/components/chatbox";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@/components/ui/breadcrumb";
-import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { GroupEvent } from "@/types/groups";
+import type { GroupPost } from "@/lib/api"
+import ChatBox from "@/components/chatbox"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { Check, X, HelpCircle, ChevronLeft, Users, CalendarDays } from "lucide-react" // Only Lucide icons are new imports
+import type { GroupEvent } from "@/types/groups"
 
 interface Group {
-  id: number;
-  title: string;
-  description: string;
-  category: string;
+  id: number
+  title: string
+  description: string
+  category: string
 }
 
 type Member = {
-  id: number;
-  username: string;
-  role: string;
-};
+  id: number
+  username: string
+  role: string
+}
 
 type SearchUser = {
-  id: number;
-  username: string;
-  isMember: boolean;
-  isInvited: boolean;
-};
+  id: number
+  username: string
+  isMember: boolean
+  isInvited: boolean
+}
 
 export default function GroupPage() {
-  const params = useParams();
-  const groupId = params?.id as string;
-  const router = useRouter();
-  const { data: session } = useSession();
-  const userId = session?.user?.id || "";
-  const [activeTab, setActiveTab] = useState<"posts" | "events" | "chat">(
-    "posts",
-  );
+  const params = useParams()
+  const groupId = params?.id as string
+  const router = useRouter()
+  const { data: session } = useSession()
+  const userId = session?.user?.id || ""
+  const [activeTab, setActiveTab] = useState<"posts" | "events" | "chat">("posts")
 
-  const [group, setGroup] = useState<Group | null>(null);
-  const [posts, setPosts] = useState<GroupPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showMembersModal, setShowMembersModal] = useState(false);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [group, setGroup] = useState<Group | null>(null)
+  const [posts, setPosts] = useState<GroupPost[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showMembersModal, setShowMembersModal] = useState(false)
+  const [members, setMembers] = useState<Member[]>([])
 
   // For searching & inviting users
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [showEventModal, setShowEventModal] = useState(false);
-  const [eventTitle, setEventTitle] = useState("");
-  const [eventDescription, setEventDescription] = useState("");
-  const [eventDateTime, setEventDateTime] = useState("");
-  const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([]);
-  const [joinRequests, setJoinRequests] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState("")
+  const [searchResults, setSearchResults] = useState<SearchUser[]>([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [showEventModal, setShowEventModal] = useState(false)
+  const [eventTitle, setEventTitle] = useState("")
+  const [eventDescription, setEventDescription] = useState("")
+  const [eventDateTime, setEventDateTime] = useState("")
+  const [groupEvents, setGroupEvents] = useState<GroupEvent[]>([])
+  const [joinRequests, setJoinRequests] = useState<any[]>([])
 
   useEffect(() => {
     if (groupId) {
-      fetchGroupData(groupId);
-      fetchGroupMembers(groupId);
-      setSearchResults([]);
-      setSearchTerm("");
+      fetchGroupData(groupId)
+      fetchGroupMembers(groupId)
+      setSearchResults([])
+      setSearchTerm("")
     }
-  }, [groupId, userId]); // Include userId so it refetches when session loads
+  }, [groupId, userId])
 
   useEffect(() => {
     if (searchTerm.trim().length === 0) {
-      setSearchResults([]);
-      return;
+      setSearchResults([])
+      return
     }
 
-    // Debounce search for 300ms
     const timeout = setTimeout(() => {
-      searchUsers(searchTerm);
-    }, 300);
+      searchUsers(searchTerm)
+    }, 300)
 
-    return () => clearTimeout(timeout);
-  }, [searchTerm]);
+    return () => clearTimeout(timeout)
+  }, [searchTerm])
 
   const fetchGroupMembers = useCallback(async (id: string) => {
     try {
-      const res = await fetch(`http://localhost:8080/api/groups/${id}/members`);
-      if (!res.ok) throw new Error("Failed to fetch members");
-      const data = await res.json();
-      setMembers(data);
+      const res = await fetch(`http://localhost:8080/api/groups/${id}/members`)
+      if (!res.ok) throw new Error("Failed to fetch members")
+      const data = await res.json()
+      setMembers(data)
     } catch (err) {
-      console.error("Error fetching members:", err);
+      console.error("Error fetching members:", err)
     }
-  }, []);
+  }, [])
 
-  const fetchGroupData = useCallback(async (id: string) => {
-    try {
-      // Always fetch group, posts, and members (these don't require auth)
-      const [groupRes, postsRes, membersRes] = await Promise.all([
-        fetch(`http://localhost:8080/api/groups/${id}`),
-        fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
-        fetch(`http://localhost:8080/api/groups/${id}/members`),
-      ]);
+  const fetchGroupData = useCallback(
+    async (id: string) => {
+      try {
+        const [groupRes, postsRes, membersRes] = await Promise.all([
+          fetch(`http://localhost:8080/api/groups/${id}`),
+          fetch(`http://localhost:8080/api/groups/${id}/postsFetch`),
+          fetch(`http://localhost:8080/api/groups/${id}/members`),
+        ])
 
-      if (!groupRes.ok) throw new Error("Failed to fetch group");
-      if (!postsRes.ok) throw new Error("Failed to fetch posts");
-      if (!membersRes.ok) throw new Error("Failed to fetch members");
+        if (!groupRes.ok) throw new Error("Failed to fetch group")
+        if (!postsRes.ok) throw new Error("Failed to fetch posts")
+        if (!membersRes.ok) throw new Error("Failed to fetch members")
 
-      const groupData = await groupRes.json();
-      const postData = await postsRes.json();
-      const membersData = await membersRes.json();
+        const groupData = await groupRes.json()
+        const postData = await postsRes.json()
+        const membersData = await membersRes.json()
 
-      setGroup(groupData);
-      console.log("Fetched posts data:", postData);
-      setPosts(Array.isArray(postData) ? postData : []);
-      setMembers(Array.isArray(membersData) ? membersData : []);
+        setGroup(groupData)
+        setPosts(Array.isArray(postData) ? postData : [])
+        setMembers(Array.isArray(membersData) ? membersData : [])
 
-      // Only fetch events and requests if we have a userId (authenticated)
-      if (userId) {
-        try {
-          const [eventsRes, requestsRes] = await Promise.all([
-            fetch(
-              `http://localhost:8080/api/groups/${id}/events-with-responses`,
-              {
+        if (userId) {
+          try {
+            const [eventsRes, requestsRes] = await Promise.all([
+              fetch(`http://localhost:8080/api/groups/${id}/events-with-responses`, {
                 headers: {
                   "Content-Type": "application/json",
                   "X-User-ID": userId,
                 },
-              },
-            ),
-            fetch(`http://localhost:8080/api/groups/${id}/requests`),
-          ]);
+              }),
+              fetch(`http://localhost:8080/api/groups/${id}/requests`),
+            ])
 
-          if (eventsRes.ok) {
-            
-            const eventsData = await eventsRes.json();
-            setGroupEvents(Array.isArray(eventsData) ? eventsData : []);
-          }
+            if (eventsRes.ok) {
+              const eventsData = await eventsRes.json()
+              setGroupEvents(Array.isArray(eventsData) ? eventsData : [])
+            }
 
-          if (requestsRes.ok) {
-            const requestsData = await requestsRes.json();
-            setJoinRequests(Array.isArray(requestsData) ? requestsData : []);
+            if (requestsRes.ok) {
+              const requestsData = await requestsRes.json()
+              setJoinRequests(Array.isArray(requestsData) ? requestsData : [])
+            }
+          } catch (error) {
+            console.error("Error fetching authenticated data:", error)
+            setGroupEvents([])
+            setJoinRequests([])
           }
-        } catch (error) {
-          console.error("Error fetching authenticated data:", error);
-          // Don't fail the whole page if authenticated endpoints fail
-          setGroupEvents([]);
-          setJoinRequests([]);
+        } else {
+          setGroupEvents([])
+          setJoinRequests([])
         }
-      } else {
-        // Set empty arrays if not authenticated
-        setGroupEvents([]);
-        setJoinRequests([]);
+      } catch (error) {
+        console.error("Error fetching group data:", error)
+        setGroup(null)
+        setPosts([])
+        setMembers([])
+        setGroupEvents([])
+        setJoinRequests([])
+      } finally {
+        setLoading(false)
       }
-    } catch (error) {
-      console.error("Error fetching group data:", error);
-      setGroup(null);
-      setPosts([]);
-      setMembers([]);
-      setGroupEvents([]);
-      setJoinRequests([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId]);
+    },
+    [userId],
+  )
 
   async function searchUsers(query: string) {
-    setSearchLoading(true);
+    setSearchLoading(true)
     try {
-      const res = await fetch(
-        `http://localhost:8080/api/groups/${groupId}/search?query=${encodeURIComponent(
-          query,
-        )}`,
-      );
-      if (!res.ok) throw new Error("Failed to search users");
-      const data: SearchUser[] = await res.json();
-      setSearchResults(data);
+      const res = await fetch(`http://localhost:8080/api/groups/${groupId}/search?query=${encodeURIComponent(query)}`)
+      if (!res.ok) throw new Error("Failed to search users")
+      const data: SearchUser[] = await res.json()
+      setSearchResults(data)
     } catch (err) {
-      console.error(err);
+      console.error(err)
     } finally {
-      setSearchLoading(false);
+      setSearchLoading(false)
     }
   }
 
   async function handleInvite(userId: number) {
     try {
-      const res = await fetch(
-        `http://localhost:8080/api/groups/${groupId}/invite`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ userId }),
+      const res = await fetch(`http://localhost:8080/api/groups/${groupId}/invite`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ userId }),
+      })
 
       if (!res.ok) {
-        const text = await res.text();
-        alert(`Failed to send invite: ${text}`);
-        return;
+        const text = await res.text()
+        alert(`Failed to send invite: ${text}`)
+        return
       }
 
-      // Mark user as invited in UI
-      setSearchResults((prev) =>
-        prev.map((user) =>
-          user.id === userId ? { ...user, isInvited: true } : user,
-        ),
-      );
+      setSearchResults((prev) => prev.map((user) => (user.id === userId ? { ...user, isInvited: true } : user)))
     } catch (error) {
-      console.error(error);
-      alert("Error sending invite");
+      console.error(error)
+      alert("Error sending invite")
     }
   }
 
@@ -224,231 +199,220 @@ export default function GroupPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
-    });
-    fetchGroupData(groupId); // Refresh group data after accepting
-  };
+    })
+    fetchGroupData(groupId)
+  }
 
   const handleReject = async (userId: number) => {
     await fetch(`http://localhost:8080/api/groups/${groupId}/requests/reject`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
-    });
-    fetchGroupData(groupId); // Refresh group data after rejecting
-  };
+    })
+    fetchGroupData(groupId)
+  }
 
-  if (loading) return <p className="p-6">Loading...</p>;
-  if (!group) return <p className="p-6 text-red-600">Group not found</p>;
+  if (loading) return <p className="p-6 text-center">Loading group data...</p>
+  if (!group) return <p className="p-6 text-red-600 text-center">Group not found</p>
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 rounded-b-xl shadow">
+      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 shadow-sm">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbPage>Groups</BreadcrumbPage>
+              <button
+                onClick={() => router.push("/groups")}
+                className="flex items-center gap-1 text-gray-700 hover:text-blue-600 transition-colors duration-200"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Groups
+              </button>
+            </BreadcrumbItem>
+            <BreadcrumbItem>
+              <BreadcrumbPage>{group.title}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </header>
 
-      <main className="flex-1 overflow-auto">
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-2 sm:p-4 md:p-6">
-          <div className="max-w-4xl mx-auto">
-            {/* Back Button */}
+      <main className="flex-1 overflow-auto p-4 sm:p-6 md:p-8">
+        <div className="max-w-4xl mx-auto space-y-6">
+          {/* Group Info and Action Buttons */}
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 animate-in fade-in slide-in-from-top-4 duration-500">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{group.title}</h1>
+            <p className="text-gray-500 text-sm">{group.category}</p>
+            <p className="mt-2 text-base text-gray-700 dark:text-gray-300">{group.description}</p>
+            <div className="flex flex-col sm:flex-row gap-3 mt-4">
+              <button
+                onClick={() => setShowMembersModal(true)}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-700 h-10 px-4 py-2 w-full sm:w-auto"
+              >
+                <Users className="mr-2 h-4 w-4" /> View & Invite Members
+              </button>
+
+              <button
+                onClick={() => setShowEventModal(true)}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-transparent hover:bg-gray-100 hover:text-accent-foreground h-10 px-4 py-2 w-full sm:w-auto dark:hover:bg-gray-700"
+              >
+                <CalendarDays className="mr-2 h-4 w-4" /> Create Event
+              </button>
+            </div>
+          </div>
+
+          {/* Post Form */}
+          {/* Post Form moved to Posts tab */}
+
+          {/* Tabs Navigation */}
+          <div className="flex space-x-2 sm:space-x-4 border-b border-gray-200 dark:border-gray-700 animate-in fade-in duration-500 delay-200">
             <button
-              onClick={() => router.push("/groups")}
-              className="mb-4 px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition"
+              className={`px-4 py-2 rounded-t-lg font-semibold transition-colors duration-200 ${activeTab === "chat"
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                }`}
+              onClick={() => setActiveTab("chat")}
             >
-              ← Back to All Groups
+              Chat
             </button>
-            {/* Group Info and Button Container */}
-            <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-              <div>
-                <h1 className="text-3xl font-bold">{group.title}</h1>
-                <p className="text-gray-500">{group.category}</p>
-                <p className="mt-2 text-lg">{group.description}</p>
-              </div>
+            <button
+              className={`px-4 py-2 rounded-t-lg font-semibold transition-colors duration-200 ${activeTab === "posts"
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                }`}
+              onClick={() => setActiveTab("posts")}
+            >
+              Posts
+            </button>
+            <button
+              className={`px-4 py-2 rounded-t-lg font-semibold transition-colors duration-200 ${activeTab === "events"
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                }`}
+              onClick={() => setActiveTab("events")}
+            >
+              Events
+            </button>
+          </div>
 
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowMembersModal(true)}
-                  className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
-                >
-                  View & Invite Members
-                </button>
-
-                <button
-                  onClick={() => setShowEventModal(true)}
-                  className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
-                >
-                  + Create Event
-                </button>
-              </div>
-            </div>
-            <div className="w-full">
-              <PostForm
-                showPrivacy={false}
-                groupId={groupId}
-                onPostCreated={() => fetchGroupData(groupId)}
-              ></PostForm>
-            </div>
-            {/* Tabs Navigation */}
-            <div className="flex space-x-4 mb-6">
-              <button
-                className={`px-4 py-2 rounded-t-lg font-semibold ${activeTab === "chat"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-200 text-gray-700"
-                  }`}
-                onClick={() => setActiveTab("chat")}
-              >
-                Chat
-              </button>
-              <button
-                className={`px-4 py-2 rounded-t-lg font-semibold ${activeTab === "posts"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-200 text-gray-700"
-                  }`}
-                onClick={() => setActiveTab("posts")}
-              >
-                Posts
-              </button>
-              <button
-                className={`px-4 py-2 rounded-t-lg font-semibold ${activeTab === "events"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-200 text-gray-700"
-                  }`}
-                onClick={() => setActiveTab("events")}
-              >
-                Events
-              </button>
-            </div>
-            {/* Chat Tab */}
+          {/* Tab Content */}
+          <div className="py-4 animate-in fade-in duration-500 delay-300">
             {activeTab === "chat" && (
-              <div>
-                <h2 className="text-2xl font-semibold mb-4">Chat</h2>
-
-                {/* Group chat box */}
-                <ChatBox selectedGroup={group.id} />
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md h-[70vh] flex flex-col">
+                <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                  <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Group Chat</h2>
+                </div>
+                <div className="flex-1 p-0">
+                  <ChatBox selectedGroup={group.id} />
+                </div>
               </div>
             )}
-            {/* Posts Tab */}
             {activeTab === "posts" && (
               <div>
-                <h2 className="text-2xl font-semibold mb-4">Posts</h2>
+                {/* Post Form */}
+                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100">
+                  <PostForm showPrivacy={false} groupId={groupId} onPostCreated={() => fetchGroupData(groupId)} />
+                </div>
                 <PostList
                   posts={posts}
                   isLoading={loading}
-                  // likesMap={Object.fromEntries(
-                  //   posts.map((post) => [post.id, post.likes])
-                  // )}
                   isGroupPost={true}
                   groupId={groupId ? groupId.toString() : undefined}
                 />
               </div>
             )}
-            {/* Events Tab */}
             {activeTab === "events" && (
               <div className="mt-4">
-                <h2 className="text-xl font-semibold mb-4">Group Events</h2>
-
                 {groupEvents.length === 0 ? (
-                  <p className="text-gray-500">No events have been created yet.</p>
+                  <p className="text-gray-500 text-center py-8">No events have been created yet.</p>
                 ) : (
-                  <div className="space-y-6">
+                  <div className="grid gap-4">
                     {groupEvents.map((event: GroupEvent) => (
                       <div
                         key={event.id}
-                        className="border rounded-xl p-4 shadow-sm bg-white"
+                        className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 animate-in fade-in slide-in-from-bottom-2 duration-300"
                       >
-                        <div className="flex justify-between items-center">
-                          <div>
-                            <h3 className="text-lg font-bold">{event.title}</h3>
-                            <p className="text-sm text-gray-600">
-                              {event.description}
+                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">{event.title}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">{event.description}</p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Event Time:{" "}
+                          {new Date(event.event_time).toLocaleString("en-US", {
+                            timeZone: "UTC",
+                            weekday: "short",
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mt-4">
+                          {event.response ? (
+                            <p className="text-sm text-green-700 font-medium">
+                              You responded: <strong>{event.response}</strong>
                             </p>
-                            <p className="text-sm text-gray-500 mt-1">
-                              Event Time:{" "}
-                              {new Date(event.event_time).toLocaleString("en-US", {
-                                timeZone: "UTC",
-                                weekday: "short",
-                                year: "numeric",
-                                month: "short",
-                                day: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </p>
-                          </div>
-                          <div>
-                            {event.response ? (
-                              <p className="text-sm text-green-700">
-                                You responded: <strong>{event.response}</strong>
-                              </p>
-                            ) : (
-                              <div className="space-x-2">
-                                {["going", "not going", "maybe"].map((option) => (
-                                  <button
-                                    key={option}
-                                    className={`px-3 py-1 rounded-full text-sm ${option === "going"
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {["going", "not going", "maybe"].map((option) => (
+                                <button
+                                  key={option}
+                                  className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-9 px-3 py-1 capitalize ${option === "going"
                                       ? "bg-green-500 text-white hover:bg-green-600"
                                       : option === "not going"
                                         ? "bg-red-500 text-white hover:bg-red-600"
                                         : "bg-yellow-500 text-white hover:bg-yellow-600"
-                                      }`}
-                                    onClick={async () => {
-                                      try {
-                                        const res = await fetch(
-                                          `http://localhost:8080/api/events/${event.id}/respond`,
-                                          {
-                                            method: "POST",
-                                            headers: {
-                                              "Content-Type": "application/json",
-                                              "X-User-ID": userId,
-                                            },
-                                            body: JSON.stringify({
-                                              user_id: userId,
-                                              response: option,
-                                            }),
-                                          },
-                                        );
+                                    }`}
+                                  onClick={async () => {
+                                    try {
+                                      const res = await fetch(`http://localhost:8080/api/events/${event.id}/respond`, {
+                                        method: "POST",
+                                        headers: {
+                                          "Content-Type": "application/json",
+                                          "X-User-ID": userId,
+                                        },
+                                        body: JSON.stringify({
+                                          user_id: userId,
+                                          response: option,
+                                        }),
+                                      })
 
-                                        if (!res.ok) {
-                                          const errText = await res.text();
-                                          throw new Error(errText);
-                                        }
-
-                                        fetchGroupData(groupId); // Refresh to get updated response
-                                      } catch (err: any) {
-                                        console.error(
-                                          "Error submitting response:",
-                                          err,
-                                        );
-                                        alert(
-                                          "Failed to submit response: " +
-                                          err.message,
-                                        );
+                                      if (!res.ok) {
+                                        const errText = await res.text()
+                                        throw new Error(errText)
                                       }
-                                    }}
-                                  >
-                                    {option.charAt(0).toUpperCase() +
-                                      option.slice(1)}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                            {event.responses_summary && (
-                              <div className="mt-2 text-sm text-gray-600">
-                                ✅ Going: {event.responses_summary.going || 0} — ❌
-                                Not Going:{" "}
-                                {event.responses_summary["not going"] || 0} — 🤔
-                                Maybe: {event.responses_summary.maybe || 0}
-                              </div>
-                            )}
-                          </div>
+
+                                      fetchGroupData(groupId)
+                                    } catch (err: any) {
+                                      console.error("Error submitting response:", err)
+                                      alert("Failed to submit response: " + err.message)
+                                    }
+                                  }}
+                                >
+                                  {option === "going" && <Check className="mr-1 h-4 w-4" />}
+                                  {option === "not going" && <X className="mr-1 h-4 w-4" />}
+                                  {option === "maybe" && <HelpCircle className="mr-1 h-4 w-4" />}
+                                  {option}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {event.responses_summary && (
+                            <div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                              <span className="flex items-center gap-1">
+                                <Check className="h-4 w-4 text-green-600" /> Going: {event.responses_summary.going || 0}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <X className="h-4 w-4 text-red-600" /> Not Going:{" "}
+                                {event.responses_summary["not going"] || 0}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <HelpCircle className="h-4 w-4 text-yellow-600" /> Maybe:{" "}
+                                {event.responses_summary.maybe || 0}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -456,197 +420,193 @@ export default function GroupPage() {
                 )}
               </div>
             )}
-            {/* Group Members Modal */}
-            {showMembersModal && (
-              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                <div className="bg-white p-6 rounded shadow-lg w-full max-w-md max-h-[80vh] overflow-auto">
-                  <h2 className="text-xl font-semibold mb-4">Group Members</h2>
+          </div>
 
-                  {/* Search bar for inviting users */}
-                  <input
-                    type="text"
-                    placeholder="Search users to invite..."
-                    className="w-full mb-4 p-2 border rounded"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
+          {/* Group Members Modal */}
+          {showMembersModal && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg w-full max-w-md max-h-[90vh] overflow-auto animate-in zoom-in-95 slide-in-from-bottom-2 duration-300">
+                <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Group Members</h2>
 
-                  {/* Search results */}
-                  {searchLoading && (
-                    <p className="mb-2 text-gray-600">Searching...</p>
-                  )}
-                  {searchResults?.length > 0 && (
-                    <ul className="mb-4 max-h-40 overflow-y-auto border rounded">
-                      {searchResults.map((user) => (
-                        <li
-                          key={user.id}
-                          className="flex justify-between items-center px-3 py-2 border-b last:border-b-0"
-                        >
-                          <span>{user.username}</span>
-                          {user.isMember ? null : user.isInvited ? (
-                            <button
-                              disabled
-                              className="text-orange-500 cursor-not-allowed select-none"
-                              title="Invite pending"
-                            >
-                              Invited
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleInvite(user.id)}
-                              className="text-blue-500 hover:text-orange-500 transition"
-                              title="Invite user"
-                            >
-                              Invite
-                            </button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                <input
+                  type="text"
+                  placeholder="Search users to invite..."
+                  className="w-full mb-4 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
 
-                  {/* Members list */}
-                  <ul className="space-y-2 max-h-60 overflow-y-auto border-t pt-2">
-                    {members.map((member) => (
-                      <li key={member.id} className="text-gray-800">
-                        {member.username}
-                        {member.role === "creator" && (
-                          <span className="ml-2 px-2 py-0.5 bg-yellow-200 text-yellow-800 text-xs rounded">
-                            Admin
-                          </span>
+                {searchLoading && <p className="mb-2 text-gray-600 dark:text-gray-400">Searching...</p>}
+                {searchResults?.length > 0 && (
+                  <ul className="mb-4 max-h-40 overflow-y-auto border border-gray-200 rounded-md dark:border-gray-700">
+                    {searchResults.map((user) => (
+                      <li
+                        key={user.id}
+                        className="flex justify-between items-center px-3 py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-700 text-gray-800 dark:text-gray-200"
+                      >
+                        <span>{user.username}</span>
+                        {user.isMember ? (
+                          <span className="text-green-600 text-sm">Member</span>
+                        ) : user.isInvited ? (
+                          <button
+                            disabled
+                            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-transparent hover:bg-gray-100 hover:text-accent-foreground h-9 px-3 py-1 text-orange-500 cursor-not-allowed select-none dark:hover:bg-gray-700"
+                            title="Invite pending"
+                          >
+                            Invited
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleInvite(user.id)}
+                            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-700 h-9 px-3 py-1"
+                            title="Invite user"
+                          >
+                            Invite
+                          </button>
                         )}
                       </li>
                     ))}
                   </ul>
+                )}
 
-                  {joinRequests.length > 0 && (
-                    <div className="mt-6">
-                      <h2 className="text-lg font-bold">Join Requests</h2>
-                      <ul>
-                        {joinRequests.map((user) => (
-                          <li
-                            key={user.id}
-                            className="flex items-center justify-between py-2 border-b"
-                          >
-                            <span>{user.username}</span>
-                            <div className="flex gap-2">
-                              <button
-                                className="px-3 py-1 bg-green-500 text-white rounded"
-                                onClick={() => handleAccept(user.id)}
-                              >
-                                Accept
-                              </button>
-                              <button
-                                className="px-3 py-1 bg-red-500 text-white rounded"
-                                onClick={() => handleReject(user.id)}
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Current Members</h3>
+                <ul className="space-y-2 max-h-60 overflow-y-auto border border-gray-200 rounded-md p-2 dark:border-gray-700">
+                  {members.map((member) => (
+                    <li key={member.id} className="text-gray-800 dark:text-gray-200 flex items-center justify-between">
+                      <span>{member.username}</span>
+                      {member.role === "creator" && (
+                        <span className="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
+                          Admin
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
 
-                  <div className="mt-6 flex justify-between">
-                    <button
-                      onClick={() => setShowMembersModal(false)}
-                      className="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded"
-                    >
-                      Close
-                    </button>
+                {joinRequests.length > 0 && (
+                  <div className="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700">
+                    <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Join Requests</h3>
+                    <ul className="space-y-2">
+                      {joinRequests.map((user) => (
+                        <li
+                          key={user.id}
+                          className="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-700 text-gray-800 dark:text-gray-200"
+                        >
+                          <span>{user.username}</span>
+                          <div className="flex gap-2">
+                            <button
+                              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-green-500 text-white hover:bg-green-600 h-9 px-3 py-1"
+                              onClick={() => handleAccept(user.id)}
+                            >
+                              Accept
+                            </button>
+                            <button
+                              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-red-500 text-white hover:bg-red-600 h-9 px-3 py-1"
+                              onClick={() => handleReject(user.id)}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
+                )}
+
+                <div className="mt-6 flex justify-end">
+                  <button
+                    onClick={() => setShowMembersModal(false)}
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-gray-300 text-gray-800 hover:bg-gray-400 h-10 px-4 py-2 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
-            )}
-            {showEventModal && (
-              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                <div className="bg-white p-6 rounded-xl w-full max-w-md">
-                  <h2 className="text-xl font-bold mb-4">Create New Event</h2>
+            </div>
+          )}
 
-                  <input
-                    type="text"
-                    placeholder="Event Title"
-                    value={eventTitle}
-                    onChange={(e) => setEventTitle(e.target.value)}
-                    className="w-full mb-2 border px-2 py-1 rounded"
-                  />
+          {/* Create Event Modal */}
+          {showEventModal && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg w-full max-w-md animate-in zoom-in-95 slide-in-from-bottom-2 duration-300">
+                <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Create New Event</h2>
 
-                  <textarea
-                    placeholder="Description"
-                    value={eventDescription}
-                    onChange={(e) => setEventDescription(e.target.value)}
-                    className="w-full mb-2 border px-2 py-1 rounded"
-                  />
+                <input
+                  type="text"
+                  placeholder="Event Title"
+                  value={eventTitle}
+                  onChange={(e) => setEventTitle(e.target.value)}
+                  className="w-full mb-2 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
 
-                  <input
-                    type="datetime-local"
-                    value={eventDateTime}
-                    onChange={(e) => setEventDateTime(e.target.value)}
-                    className="w-full mb-4 border px-2 py-1 rounded"
-                  />
+                <textarea
+                  placeholder="Description"
+                  value={eventDescription}
+                  onChange={(e) => setEventDescription(e.target.value)}
+                  className="w-full mb-2 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  rows={3}
+                />
 
-                  <div className="flex justify-end gap-2">
-                    <button
-                      onClick={() => setShowEventModal(false)}
-                      className="text-gray-500"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={async () => {
-                        if (!eventTitle || !eventDescription || !eventDateTime) {
-                          alert("Please fill in all fields.");
-                          return;
+                <input
+                  type="datetime-local"
+                  value={eventDateTime}
+                  onChange={(e) => setEventDateTime(e.target.value)}
+                  className="w-full mb-4 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setShowEventModal(false)}
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-gray-500 hover:text-gray-700 h-10 px-4 py-2 dark:text-gray-400 dark:hover:text-gray-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (!eventTitle || !eventDescription || !eventDateTime) {
+                        alert("Please fill in all fields.")
+                        return
+                      }
+
+                      try {
+                        const res = await fetch(`http://localhost:8080/api/groups/${groupId}/events`, {
+                          method: "POST",
+                          headers: {
+                            "Content-Type": "application/json",
+                            "X-User-ID": String(userId),
+                          },
+                          body: JSON.stringify({
+                            title: eventTitle,
+                            description: eventDescription,
+                            event_time: eventDateTime,
+                          }),
+                        })
+
+                        if (!res.ok) {
+                          const errText = await res.text()
+                          throw new Error(errText)
                         }
 
-                        try {
-                          const res = await fetch(
-                            `http://localhost:8080/api/groups/${groupId}/events`,
-                            {
-                              method: "POST",
-                              headers: {
-                                "Content-Type": "application/json",
-                                "X-User-ID": String(userId),
-                              },
-                              body: JSON.stringify({
-                                title: eventTitle,
-                                description: eventDescription,
-                                event_time: eventDateTime,
-                              }),
-                            },
-                          );
-
-                          if (!res.ok) {
-                            const errText = await res.text();
-                            throw new Error(errText);
-                          }
-
-                          // Success: clear fields, close modal
-                          setEventTitle("");
-                          setEventDescription("");
-                          setEventDateTime("");
-                          setShowEventModal(false);
-
-                          // Optional: reload group data or events
-                          fetchGroupData(groupId);
-                        } catch (err: any) {
-                          console.error("Error creating event:", err);
-                          alert("Failed to create event: " + err.message);
-                        }
-                      }}
-                      className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-                    >
-                      Create
-                    </button>
-                  </div>
+                        setEventTitle("")
+                        setEventDescription("")
+                        setEventDateTime("")
+                        setShowEventModal(false)
+                        fetchGroupData(groupId)
+                      } catch (err: any) {
+                        console.error("Error creating event:", err)
+                        alert("Failed to create event: " + err.message)
+                      }
+                    }}
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-700 h-10 px-4 py-2"
+                  >
+                    Create
+                  </button>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </main>
     </div>
-  );
+  )
 }

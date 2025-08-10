@@ -136,72 +136,80 @@ export default function NotificationsContainer() {
   }
 
   return (
-    <div className="notifications-container space-y-3">
-      {(notifications ?? []).map((notification, index) => (
-        <div
-          key={index}
-          className={clsx(
-            "notification-item p-4 rounded-lg shadow transition-colors",
-            "hover:bg-gray-50",
-            {
-              "bg-blue-50": !notification.isRead,
-              "bg-white": notification.isRead,
-              "flex items-center gap-4":
-                notification.type === "follow_request" ||
-                notification.type === "group_invite",
-            },
-          )}
-        >
-          <div className="flex flex-col gap-1 flex-grow">
-            <div className="flex items-center gap-2">
-              {notification.type === "follow_request" && (
-                <span className="font-semibold text-gray-900">
-                  {notification.fromUser}
-                </span>
-              )}
-              <span className="text-gray-600">{notification.message}</span>
-            </div>
+  <div className="notifications-container space-y-3">
+    {(!notifications || notifications.length === 0) && (
+      <div className="text-center text-gray-500 py-4">
+        You have no notifications.
+      </div>
+    )}
 
-            <time className="text-xs text-gray-500">
-              {new Date(notification.timestamp).toLocaleString()}
-            </time>
+    {(notifications ?? []).map((notification, index) => (
+      <div
+        key={index}
+        className={clsx(
+          "notification-item p-4 rounded-lg shadow transition-colors",
+          "hover:bg-gray-50",
+          {
+            "bg-blue-50": !notification.isRead,
+            "bg-white": notification.isRead,
+            "flex items-center gap-4":
+              notification.type === "follow_request" ||
+              notification.type === "group_invite",
+          },
+        )}
+      >
+        <div className="flex flex-col gap-1 flex-grow">
+          <div className="flex items-center gap-2">
+            {notification.type === "follow_request" && (
+              <span className="font-semibold text-gray-900">
+                {notification.fromUser}
+              </span>
+            )}
+            <span className="text-gray-600">{notification.message}</span>
           </div>
-          {(notification.type === "follow_request" ||
-            notification.type === "group_invite") && (
-            <div className="flex items-center gap-2 mr-4">
-              <button
-                onClick={() => {
-                  if (!notification.id) return;
-                  if (notification.type === "follow_request") {
-                    handleAccept(notification.id);
-                  } else if (notification.type === "group_invite") {
-                    handleAcceptGroupInvite(notification.id);
-                  }
-                }}
-                className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
-              >
-                Accept
-              </button>
-              <button
-                onClick={() => {
-                  if (!notification.id) return;
-                  if (notification.type === "follow_request") {
-                    handleReject(notification.id);
-                  } else if (notification.type === "group_invite") {
-                    handleRejectGroupInvite(
-                      notification.id,
-                      session?.user?.id ?? "",
-                    );
-                  }
-                }}
-                className="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 transition"
-              >
-                Reject
-              </button>
-            </div>
-          )}
+
+          <time className="text-xs text-gray-500">
+            {new Date(notification.timestamp).toLocaleString()}
+          </time>
         </div>
-      ))}
-    </div>
-  );
+
+        {(notification.type === "follow_request" ||
+          notification.type === "group_invite") && (
+          <div className="flex items-center gap-2 mr-4">
+            <button
+              onClick={() => {
+                if (!notification.id) return;
+                if (notification.type === "follow_request") {
+                  handleAccept(notification.id);
+                } else if (notification.type === "group_invite") {
+                  handleAcceptGroupInvite(notification.id);
+                }
+              }}
+              className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
+            >
+              Accept
+            </button>
+            <button
+              onClick={() => {
+                if (!notification.id) return;
+                if (notification.type === "follow_request") {
+                  handleReject(notification.id);
+                } else if (notification.type === "group_invite") {
+                  handleRejectGroupInvite(
+                    notification.id,
+                    session?.user?.id ?? "",
+                  );
+                }
+              }}
+              className="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 transition"
+            >
+              Reject
+            </button>
+          </div>
+        )}
+      </div>
+    ))}
+  </div>
+);
+
 }

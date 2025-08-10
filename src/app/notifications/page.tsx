@@ -23,7 +23,6 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </header>
-      <h1 className="text-4xl font-semibold font-serif mb-6">Notifications</h1>
       <NotificationsContainer />
     </div>
   );
