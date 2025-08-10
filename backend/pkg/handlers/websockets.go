@@ -23,18 +23,16 @@ var mu sync.Mutex
 
 // Message structure to hold incoming messages
 type Message struct {
-	Sender  string `json:"sender"`  // ID of the sender
+	Sender         string `json:"sender"`         // ID of the sender
 	SenderUserName string `json:"senderUserName"` // Username of the sender
-	SenderPfp     string `json:"senderPfp"`     // Profile picture URL of the sender
-	Receiver string `json:"receiver"` // ID of the recipient
-	Content string `json:"content"`  // Message content
-	MsgDate string `json:"msgdate"`
-	IsRead bool `json:"isRead"`
-	MsgType string `json:"msgtype"`  // text, group_text, online, offline, isRead
+	SenderPfp      string `json:"senderPfp"`      // Profile picture URL of the sender
+	Receiver       string `json:"receiver"`       // ID of the recipient
+	Content        string `json:"content"`        // Message content
+	MsgDate        string `json:"msgdate"`
+	IsRead         bool   `json:"isRead"`
+	MsgType        string `json:"msgtype"` // text, group_text, online, offline, isRead
 
 }
-
-
 
 func HandleConnections(w http.ResponseWriter, r *http.Request) {
 	// Upgrade HTTP connection to WebSocket
@@ -87,7 +85,7 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("Received:", string(msg.Content))
 
 		chatMessage := &models.Chat{
-			Sender:  msg.Sender,
+			Sender:   msg.Sender,
 			Receiver: msg.Receiver,
 			Content:  msg.Content,
 			MsgDate:  msg.MsgDate,
@@ -97,14 +95,14 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 		switch msg.MsgType {
 		case "group_text":
 			if err := services.CreateGroupChat(sqlite.DB, *chatMessage); err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: " + err.Error())
+				writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: "+err.Error())
 				fmt.Printf("Chat creation error: %v", err)
 				return
 			}
 
 			user, err := services.GetUserByID(sqlite.DB, userID)
 			if err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "Failed get user: " + err.Error())
+				writeJSONError(w, http.StatusInternalServerError, "Failed get user: "+err.Error())
 				fmt.Printf("couldn't get user info: %v", err)
 				return
 			}
@@ -112,15 +110,15 @@ func HandleConnections(w http.ResponseWriter, r *http.Request) {
 
 		case "text":
 			if err := services.CreateChat(sqlite.DB, *chatMessage); err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: " + err.Error())
+				writeJSONError(w, http.StatusInternalServerError, "Failed to create chat: "+err.Error())
 				fmt.Printf("Chat creation error: %v", err)
 				return
 			}
-			msgStr = Message{msg.Sender,"", "", msg.Receiver, msg.Content, msg.MsgDate, false, msg.MsgType}
+			msgStr = Message{msg.Sender, "", "", msg.Receiver, msg.Content, msg.MsgDate, false, msg.MsgType}
 
 		case "isRead":
 			if err := services.UpdateChatReadStatus(sqlite.DB, msg.Sender, msg.Receiver); err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "Failed to update chat read status: " + err.Error())
+				writeJSONError(w, http.StatusInternalServerError, "Failed to update chat read status: "+err.Error())
 				fmt.Printf("Chat read status update error: %v", err)
 				return
 			}
@@ -141,7 +139,7 @@ func HandleMessages() {
 	fmt.Println("Message handler started")
 	for {
 		msg := <-broadcast
-		if msg.MsgType == "text"{
+		if msg.MsgType == "text" {
 			mu.Lock()
 			// fmt.Println("sender: ", msg.Sender, "  Receiver: ", msg.Receiver)
 			recipientConn, isRecieverConnected := clients[msg.Receiver]
@@ -222,7 +220,7 @@ func HandleMessages() {
 				}
 			}
 		} else if msg.MsgType == "isRead" {
-						mu.Lock()
+			mu.Lock()
 			_, isReceiverConnected := clients[msg.Receiver]
 			senderConn, isSenderConnected := clients[msg.Sender]
 			mu.Unlock()

@@ -72,13 +72,6 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-// 	 // Get current user ID from context first
-//     var currentUserID int
-// if userIDVal := r.Context().Value(UserIDKey); userIDVal != nil {
-//     currentUserID = userIDVal.(int)
-// } else {
-//     log.Printf("No user ID in context, proceeding as unauthenticated user")
-// }
 	userIDx := r.Header.Get("X-User-ID")
 	if userIDx == "" {
 		http.Error(w, "Missing user ID", http.StatusBadRequest)
@@ -111,55 +104,55 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Get followers and following counts using existing functions
 	var followersCount, followingCount int
 
-		followers, err := getFollowersList(profileID)
-		if err != nil {
-			log.Printf("Error getting followers: %v", err)
-			followersCount = 0
-		} else {
-			followersCount = len(followers)
-		}
+	followers, err := getFollowersList(profileID)
+	if err != nil {
+		log.Printf("Error getting followers: %v", err)
+		followersCount = 0
+	} else {
+		followersCount = len(followers)
+	}
 
-		following, err := getFollowingList(profileID)
-		if err != nil {
-			log.Printf("Error getting following: %v", err)
-			followingCount = 0
-		} else {
-			followingCount = len(following)
-		}
+	following, err := getFollowingList(profileID)
+	if err != nil {
+		log.Printf("Error getting following: %v", err)
+		followingCount = 0
+	} else {
+		followingCount = len(following)
+	}
 
-		// get posts count
-		var postsCount int
-		postsCount, err = getPostsCount(profileID)
-		if err != nil {
-			log.Printf("Error getting posts count: %v", err)
-			postsCount = 0
-		}
-		//get posts
-		var posts []models.Post
-		posts, err = getPosts(profileID, currentUserID)
-		if err != nil {
-			log.Printf("Error getting posts: %v", err)
-			posts = nil
-		}
+	// get posts count
+	var postsCount int
+	postsCount, err = getPostsCount(profileID)
+	if err != nil {
+		log.Printf("Error getting posts count: %v", err)
+		postsCount = 0
+	}
+	//get posts
+	var posts []models.Post
+	posts, err = getPosts(profileID, currentUserID)
+	if err != nil {
+		log.Printf("Error getting posts: %v", err)
+		posts = nil
+	}
 
 	// Build response based on privacy and access rights
 	response := models.ProfileResponse{
-		ID:          profile.ID,
-		FirstName:   profile.FirstName,
-		LastName:    profile.LastName,
-		Pfp:         profile.Pfp,
-		Cover: 		profile.Cover,
-		Username:    profile.Username,
-		About:       profile.About,
-		IsPrivate:   profile.IsPrivate,
-		IsFollowing: isFollowing,
+		ID:                 profile.ID,
+		FirstName:          profile.FirstName,
+		LastName:           profile.LastName,
+		Pfp:                profile.Pfp,
+		Cover:              profile.Cover,
+		Username:           profile.Username,
+		About:              profile.About,
+		IsPrivate:          profile.IsPrivate,
+		IsFollowing:        isFollowing,
 		HasRequestedFollow: hasRequested,
-		CanView:     canView,
-		CreatedAt:   profile.CreatedAt,
-		Followers:   followersCount,
-		Following:   followingCount,
-		Posts:     posts,
-		PostsCount: postsCount,
+		CanView:            canView,
+		CreatedAt:          profile.CreatedAt,
+		Followers:          followersCount,
+		Following:          followingCount,
+		Posts:              posts,
+		PostsCount:         postsCount,
 	}
 
 	// Add sensitive info only if it's the user's own profile
@@ -171,17 +164,17 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// If can't view private profile, return limited info
 	if !canView && profile.IsPrivate {
 		response = models.ProfileResponse{
-			ID:        profile.ID,
-			FirstName: profile.FirstName,
-			LastName:  profile.LastName,
-			Pfp:       profile.Pfp,
-			Cover: 		profile.Cover,
-			IsPrivate: true,
+			ID:                 profile.ID,
+			FirstName:          profile.FirstName,
+			LastName:           profile.LastName,
+			Pfp:                profile.Pfp,
+			Cover:              profile.Cover,
+			IsPrivate:          true,
 			HasRequestedFollow: hasRequested,
-			CanView:   false,
-			Followers: followersCount,
-			Following: followingCount,
-			PostsCount: postsCount,
+			CanView:            false,
+			Followers:          followersCount,
+			Following:          followingCount,
+			PostsCount:         postsCount,
 		}
 	}
 
@@ -416,7 +409,6 @@ func getUserProfile(userID int) (*models.User, error) {
 	return &user, nil
 }
 
-
 func checkProfileAccess(currentUserID, profileID int) (canView bool, isFollowing bool) {
 	// If it's the user's own profile, they can always view it
 	if currentUserID == profileID {
@@ -487,7 +479,6 @@ func canViewFollowingList(currentUserID, profileID int) bool {
 	// Same logic as followers list
 	return canViewFollowersList(currentUserID, profileID)
 }
-
 
 func getFollowingList(userID int) ([]map[string]interface{}, error) {
 	db := sqlite.DB
@@ -617,11 +608,11 @@ func getPostsCount(userID int) (int, error) {
 // Updated getPosts function with proper privacy filtering
 func getPosts(userID int, currentUserID int) ([]models.Post, error) {
 	db := sqlite.DB
-    
-    log.Printf("getPosts called - userID: %d, currentUserID: %d", userID, currentUserID)
-    
-    // Complex query that handles all privacy levels
-    query := `
+
+	log.Printf("getPosts called - userID: %d, currentUserID: %d", userID, currentUserID)
+
+	// Complex query that handles all privacy levels
+	query := `
     SELECT p.id, p.user_id, p.content, p.privacy, 
            COALESCE(p.image, '') as image, 
            COALESCE(p.gif, '') as gif,
@@ -655,91 +646,91 @@ func getPosts(userID int, currentUserID int) ([]models.Post, error) {
     )
     ORDER BY p.created_at DESC
     `
-    
-    log.Printf("Executing query with parameters: userID=%d, currentUserID=%d (x3)", userID, currentUserID)
-    
-    rows, err := db.Query(query, userID, currentUserID, currentUserID, currentUserID)
-    if err != nil {
-        log.Printf("Error executing getPosts query: %v", err)
-        return nil, err
-    }
-    defer rows.Close()
-    
-    var posts []models.Post
-    rowCount := 0
-    
-    for rows.Next() {
-        rowCount++
-        var p models.Post
-        var user models.PostUser
-        
-        if err := rows.Scan(&p.ID, &p.UserID, &p.Content, &p.Privacy, &p.Image, &p.Gif, &p.Likes, &p.CreatedAt,
-            &user.ID, &user.Username, &user.ProfileImage); err != nil {
-            log.Printf("Error scanning post row %d: %v", rowCount, err)
-            return nil, err
-        }
-        
-        // Clean up image paths - remove backend prefix
-        user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
-        user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
-        p.Image = strings.TrimPrefix(p.Image, "backend/pkg/db")
-        p.Image = strings.TrimPrefix(p.Image, "/backend/pkg/db")
-        
-        log.Printf("Found post %d: ID=%d, UserID=%d, Privacy=%s, Content=%.30s...",
-            rowCount, p.ID, p.UserID, p.Privacy, p.Content)
-        
-        p.User = user
-        posts = append(posts, p)
-    }
-    
-    // Check for any iteration errors
-    if err := rows.Err(); err != nil {
-        log.Printf("Error during row iteration: %v", err)
-        return nil, err
-    }
-    
-    log.Printf("Found %d posts for user %d that user %d can see", len(posts), userID, currentUserID)
-    
-    // Debug: If no posts found, let's check why
-    if len(posts) == 0 {
-        log.Printf("No posts found. Running debug checks...")
 
-        // Check total posts for this user
-        var totalPosts int
-        db.QueryRow("SELECT COUNT(*) FROM posts WHERE user_id = ?", userID).Scan(&totalPosts)
-        log.Printf("Total posts for user %d: %d", userID, totalPosts)
+	log.Printf("Executing query with parameters: userID=%d, currentUserID=%d (x3)", userID, currentUserID)
 
-        // Check if users are following each other
-        var followStatus string
-        err := db.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?", 
-            currentUserID, userID).Scan(&followStatus)
-        if err == sql.ErrNoRows {
-            log.Printf("User %d is not following user %d", currentUserID, userID)
-        } else if err == nil {
-            log.Printf("Follow status: %s", followStatus)
-        }
-        
-        // Check privacy distribution
-        privacyQuery := `
+	rows, err := db.Query(query, userID, currentUserID, currentUserID, currentUserID)
+	if err != nil {
+		log.Printf("Error executing getPosts query: %v", err)
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	rowCount := 0
+
+	for rows.Next() {
+		rowCount++
+		var p models.Post
+		var user models.PostUser
+
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Content, &p.Privacy, &p.Image, &p.Gif, &p.Likes, &p.CreatedAt,
+			&user.ID, &user.Username, &user.ProfileImage); err != nil {
+			log.Printf("Error scanning post row %d: %v", rowCount, err)
+			return nil, err
+		}
+
+		// Clean up image paths - remove backend prefix
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "backend/pkg/db")
+		user.ProfileImage = strings.TrimPrefix(user.ProfileImage, "/backend/pkg/db")
+		p.Image = strings.TrimPrefix(p.Image, "backend/pkg/db")
+		p.Image = strings.TrimPrefix(p.Image, "/backend/pkg/db")
+
+		log.Printf("Found post %d: ID=%d, UserID=%d, Privacy=%s, Content=%.30s...",
+			rowCount, p.ID, p.UserID, p.Privacy, p.Content)
+
+		p.User = user
+		posts = append(posts, p)
+	}
+
+	// Check for any iteration errors
+	if err := rows.Err(); err != nil {
+		log.Printf("Error during row iteration: %v", err)
+		return nil, err
+	}
+
+	log.Printf("Found %d posts for user %d that user %d can see", len(posts), userID, currentUserID)
+
+	// Debug: If no posts found, let's check why
+	if len(posts) == 0 {
+		log.Printf("No posts found. Running debug checks...")
+
+		// Check total posts for this user
+		var totalPosts int
+		db.QueryRow("SELECT COUNT(*) FROM posts WHERE user_id = ?", userID).Scan(&totalPosts)
+		log.Printf("Total posts for user %d: %d", userID, totalPosts)
+
+		// Check if users are following each other
+		var followStatus string
+		err := db.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?",
+			currentUserID, userID).Scan(&followStatus)
+		if err == sql.ErrNoRows {
+			log.Printf("User %d is not following user %d", currentUserID, userID)
+		} else if err == nil {
+			log.Printf("Follow status: %s", followStatus)
+		}
+
+		// Check privacy distribution
+		privacyQuery := `
             SELECT privacy, COUNT(*) 
             FROM posts 
             WHERE user_id = ? 
             GROUP BY privacy
         `
-        privacyRows, err := db.Query(privacyQuery, userID)
-        if err == nil {
-            log.Printf("Privacy distribution for user %d:", userID)
-            for privacyRows.Next() {
-                var privacy string
-                var count int
-                privacyRows.Scan(&privacy, &count)
-                log.Printf("   - %s: %d posts", privacy, count)
-            }
-            privacyRows.Close()
-        }
-    }
-    
-    return posts, nil
+		privacyRows, err := db.Query(privacyQuery, userID)
+		if err == nil {
+			log.Printf("Privacy distribution for user %d:", userID)
+			for privacyRows.Next() {
+				var privacy string
+				var count int
+				privacyRows.Scan(&privacy, &count)
+				log.Printf("   - %s: %d posts", privacy, count)
+			}
+			privacyRows.Close()
+		}
+	}
+
+	return posts, nil
 }
 
 func updatePrivacySetting(userID int, isPrivate bool) error {
@@ -752,8 +743,8 @@ func updatePrivacySetting(userID int, isPrivate bool) error {
 
 // ListProfilesHandler returns all users as Profiles except the current user
 func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
-	    w.Header().Set("Content-Type", "application/json")
-    userIDx := r.Header.Get("X-User-ID")
+	w.Header().Set("Content-Type", "application/json")
+	userIDx := r.Header.Get("X-User-ID")
 	if userIDx == "" {
 		http.Error(w, "Missing user ID", http.StatusBadRequest)
 		return
@@ -764,12 +755,12 @@ func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-    // Build query to exclude current user (only if logged in)
-    var query string
-    var args []interface{}
-    
-    if currentUserID > 0 {
-        query = `
+	// Build query to exclude current user (only if logged in)
+	var query string
+	var args []interface{}
+
+	if currentUserID > 0 {
+		query = `
             SELECT 
                 id, 
                 username, 
@@ -781,9 +772,9 @@ func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
             WHERE id != ?
             ORDER BY firstName, lastName
         `
-        args = []interface{}{currentUserID}
-    } else {
-        query = `
+		args = []interface{}{currentUserID}
+	} else {
+		query = `
             SELECT 
                 id, 
                 username, 
@@ -794,30 +785,30 @@ func ListProfilesHandler(w http.ResponseWriter, r *http.Request) {
             FROM users
             ORDER BY firstName, lastName
         `
-        args = []interface{}{}
-    }
+		args = []interface{}{}
+	}
 
-    rows, err := sqlite.DB.Query(query, args...)
-    if err != nil {
-        log.Printf("Failed to query users: %v", err)
-        http.Error(w, "failed to query users", http.StatusInternalServerError)
-        return
-    }
-    defer rows.Close()
+	rows, err := sqlite.DB.Query(query, args...)
+	if err != nil {
+		log.Printf("Failed to query users: %v", err)
+		http.Error(w, "failed to query users", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
 
-    var profiles []models.Profiles
-    for rows.Next() {
-        var p models.Profiles
-        if err := rows.Scan(&p.ID, &p.Username, &p.Name, &p.About, &p.Pfp, &p.IsPrivate); err != nil {
-            log.Printf("Failed to scan user: %v", err)
-            http.Error(w, "failed to scan user", http.StatusInternalServerError)
-            return
-        }
-        profiles = append(profiles, p)
-    }
-    
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(profiles)
+	var profiles []models.Profiles
+	for rows.Next() {
+		var p models.Profiles
+		if err := rows.Scan(&p.ID, &p.Username, &p.Name, &p.About, &p.Pfp, &p.IsPrivate); err != nil {
+			log.Printf("Failed to scan user: %v", err)
+			http.Error(w, "failed to scan user", http.StatusInternalServerError)
+			return
+		}
+		profiles = append(profiles, p)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(profiles)
 }
 
 func GetUsernameByID(db *sql.DB, userID int) (string, error) {

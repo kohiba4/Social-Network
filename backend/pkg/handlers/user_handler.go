@@ -36,7 +36,6 @@ func FetchFollowers(w http.ResponseWriter, r *http.Request) {
 }
 
 func OnlineUsersHandler(w http.ResponseWriter, r *http.Request) {
-
 	onlineUsers := GetOnlineUsers()
 	fmt.Println("Online users:", onlineUsers)
 	w.Header().Set("Content-Type", "application/json")

@@ -121,16 +121,16 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-    // Create new user from form data
-    newUser := &models.User{
-        Username:  r.FormValue("username"),
-        FirstName: r.FormValue("firstName"),
-        LastName:  r.FormValue("lastName"),
-        Email:     r.FormValue("email"),
-        Gender:    r.FormValue("gender"),
-        Dob:      r.FormValue("dob"),
-        About:    r.FormValue("about"),
-    }
+	// Create new user from form data
+	newUser := &models.User{
+		Username:  r.FormValue("username"),
+		FirstName: r.FormValue("firstName"),
+		LastName:  r.FormValue("lastName"),
+		Email:     r.FormValue("email"),
+		Gender:    r.FormValue("gender"),
+		Dob:       r.FormValue("dob"),
+		About:     r.FormValue("about"),
+	}
 
 	// Handle password hashing
 	password := r.FormValue("password")
@@ -154,7 +154,6 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("File upload error: %v", err)
 		return
 	}
-
 
 	if file != nil {
 		defer file.Close()

@@ -70,7 +70,7 @@ func GetGroupEventsWithResponsesHandler(w http.ResponseWriter, r *http.Request) 
 			event["user_response"] = nil
 		}
 
-		// ✅ Add responses_summary with vote counts
+		//Add responses_summary with vote counts
 		var goingCount, notGoingCount, maybeCount int
 		err = db.DB.QueryRow(`
 			SELECT 
@@ -172,16 +172,16 @@ func GetGroupEventsHandler(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type Event struct {
-		ID            int       `json:"id"`
-		Title         string    `json:"title"`
-		Description   string    `json:"description"`
-		EventTime     string    `json:"event_time"`
-		CreatorID     int       `json:"creator_id"`
-		CreatedAt     string    `json:"created_at"`
-		GoingCount    int       `json:"going_count"`
-		NotGoingCount int       `json:"not_going_count"`
-		MaybeCount    int       `json:"maybe_count"`
-		UserResponse  string    `json:"user_response"`
+		ID            int    `json:"id"`
+		Title         string `json:"title"`
+		Description   string `json:"description"`
+		EventTime     string `json:"event_time"`
+		CreatorID     int    `json:"creator_id"`
+		CreatedAt     string `json:"created_at"`
+		GoingCount    int    `json:"going_count"`
+		NotGoingCount int    `json:"not_going_count"`
+		MaybeCount    int    `json:"maybe_count"`
+		UserResponse  string `json:"user_response"`
 	}
 
 	var events []Event

@@ -123,18 +123,18 @@ func LikeGroupPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-err := services.LikeGroupPost(db.DB, postId, groupId, userId)
-if err != nil {
-    http.Error(w, "Failed to like post: "+err.Error(), http.StatusInternalServerError)
-    log.Printf("Error liking group post: %v", err)
-    return
-}
+	err := services.LikeGroupPost(db.DB, postId, groupId, userId)
+	if err != nil {
+		http.Error(w, "Failed to like post: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Error liking group post: %v", err)
+		return
+	}
 
-w.Header().Set("Content-Type", "application/json")
-w.WriteHeader(http.StatusOK)
-json.NewEncoder(w).Encode(map[string]string{
-    "message": "Post like status updated successfully",
-})
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Post like status updated successfully",
+	})
 }
 
 // GET /api/groups/{id}/posts
@@ -176,7 +176,6 @@ func GetAllGroupsHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error encoding response: %v", err)
 	}
 }
-
 
 func CreateGroupHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Creating group...")
@@ -357,11 +356,10 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Failed to insert notification", http.StatusInternalServerError)
 			return
 		}
-	}	
+	}
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte("Invitation sent"))
 }
-
 
 func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
@@ -480,9 +478,9 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 				time.Now().Format("2006-01-02 15:04:05"),
 			)
 			if err != nil {
-				log.Println("❌ Failed to insert notification for user", memberID, ":", err)
+				log.Println("Failed to insert notification for user", memberID, ":", err)
 			} else {
-				log.Println("✅ Inserted notification for user", memberID)
+				log.Println("Inserted notification for user", memberID)
 				count++
 			}
 		}
@@ -494,7 +492,7 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Println("✅ Inserted notifications for", count, "members")
+	log.Println("Inserted notifications for", count, "members")
 	w.WriteHeader(http.StatusCreated)
 }
 

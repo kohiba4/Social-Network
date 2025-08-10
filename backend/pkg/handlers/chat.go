@@ -46,7 +46,7 @@ func ChatBoxHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(chats)
 }
 
-func GroupChatBoxHandler(w http.ResponseWriter, r *http.Request){
+func GroupChatBoxHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Println(" group chat box handler")
 	var reqBody send_group_ID
 
