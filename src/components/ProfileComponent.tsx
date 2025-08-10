@@ -143,7 +143,7 @@ export default function Profile({
     const error = isOwnProfile ? ownPostsError : null
 
     // Don't render ScrollStack until we have the final state
-    const shouldRenderScrollStack = !isLoading || (postsToShow && postsToShow.length > 0)
+    const shouldRenderScrollStack = !isLoading || (postsToShow && postsToShow?.length > 0)
 
     return (
       <div className="py-6">
