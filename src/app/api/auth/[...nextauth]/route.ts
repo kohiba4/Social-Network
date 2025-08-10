@@ -5,21 +5,28 @@ import { LoginCredentials } from "@/types/user";
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
 
+  session: {
+    strategy: "jwt",
+    maxAge: 3 * 60 * 60,
+  },
+
+  jwt: {
+    maxAge: 3 * 60 * 60,
+  },
+
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        // This runs when user signs in. Add custom fields to token
         token.id = user.id;
         token.name = user.username;
         token.email = user.email;
         token.firstName = user.firstName;
         token.lastName = user.lastName;
-        token.pfp = user.pfp || null;
+        token.pfp = user.pfp;
       }
       return token;
     },
     async session({ session, token }) {
-      // Add custom fields to session
       if (session.user && token) {
         session.user.id = token.id as string;
         session.user.pfp = (token.pfp as string) || null;
@@ -57,12 +64,13 @@ const handler = NextAuth({
           const data = await res.json();
           console.log("Backend response data:", data);
 
-          // Check if we have valid user data structure
           if (res.ok && data && data.user && data.user.id) {
             console.log("Valid user found:", data.user);
             return {
               id: data.user.id.toString(),
               email: data.user.email,
+              name: data.user.username,
+              image: data.user.pfp,
               username: data.user.username,
               firstName: data.user.firstName,
               lastName: data.user.lastName,
@@ -82,15 +90,10 @@ const handler = NextAuth({
     }),
   ],
 
-  session: {
-    strategy: "jwt",
-  },
-
   pages: {
-    signIn: "/api/auth/login", // This should be your login page path
+    signIn: "/api/auth/login",
   },
 
-  // Add debug mode in development
   debug: process.env.NODE_ENV === "development",
 });
 
