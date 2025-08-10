@@ -18,7 +18,7 @@ interface Props {
   profiles?: Profile[];
 }
 
-export default function ProfilesList({ profiles: initialProfiles }: Props) {
+export default function ProfilesList({}: Props) {
   const { data: session, status } = useSession();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [filteredProfiles, setFilteredProfiles] = useState<Profile[]>([]);
