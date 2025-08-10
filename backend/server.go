@@ -45,6 +45,9 @@ func main() {
 	}
 	log.Println("Database initialized successfully!")
 
+	// Start session cleanup service
+	handlers.StartSessionCleanup()
+
 	router := mux.NewRouter()
 
 	// Middleware in correct order
@@ -62,15 +65,15 @@ func main() {
 	// Public routes (no authentication required)
 
 	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
-	
+
 	// // Temporarily make profile routes public for testing
 	// router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
 	// router.HandleFunc("/api/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
 
-	 // Public routes with optional auth
-    publicWithAuth := router.PathPrefix("/api").Subrouter()
-    // publicWithAuth.Use(handlers.OptionalAuthMiddleware)
-    publicWithAuth.HandleFunc("/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
+	// Public routes with optional auth
+	publicWithAuth := router.PathPrefix("/api").Subrouter()
+	// publicWithAuth.Use(handlers.OptionalAuthMiddleware)
+	publicWithAuth.HandleFunc("/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
 
 	// Protected routes (authentication required)
 	protected := router.PathPrefix("/api").Subrouter()
@@ -89,17 +92,17 @@ func main() {
 	protected.HandleFunc("/profile/follow/reject/{notificationId}", handlers.RejectFollowRequestHandler).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/profile/follow/accept/{notificationId}", handlers.AcceptFollowRequestHandler).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/notifications/stream", handlers.NotificationsHandler).Methods("GET", "OPTIONS") //
-	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS") //
+	protected.HandleFunc("/notifications", handlers.GetNotificationsHandler).Methods("GET", "OPTIONS")     //
 	protected.HandleFunc("/notifications/mark-read", handlers.MarkAsReadHandler).Methods("POST", "OPTIONS")
 
 	// Group x Notifications
 	router.HandleFunc("/api/groups/invite/accept/{id}", handlers.AcceptGroupInviteHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups/invite/reject/{id}", handlers.RejectGroupInviteHandler).Methods("POST", "OPTIONS")
 
-
 	router.Use(enableCORS)
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
+	router.HandleFunc("/api/validate-session", handlers.ValidateSessionHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 	router.HandleFunc("/api/posts/{userId}/postFetch", handlers.FetchUserPostsHandler).Methods("GET")
 	router.HandleFunc("/api/posts/{userId}/OwnPostFetch", handlers.FetchOwnPostsHandler).Methods("GET")
@@ -110,7 +113,7 @@ func main() {
 	router.HandleFunc("/api/user/{userId}/followers", handlers.FetchFollowers)
 
 	router.PathPrefix("/images/").Handler(http.StripPrefix("/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
-	
+
 	// Groups
 	router.HandleFunc("/api/groups", handlers.CreateGroupHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups", handlers.GetAllGroupsHandler).Methods("GET", "OPTIONS")
@@ -164,12 +167,12 @@ func enableCORS(next http.Handler) http.Handler {
 		// w.Header().Set("Content-Type", "text/event-stream")
 		// w.Header().Set("Cache-Control", "no-cache")
 		// w.Header().Set("Connection", "keep-alive")
-		 // Special handling for SSE endpoints
-        if r.URL.Path == "/api/notifications/stream" {
-            w.Header().Set("Content-Type", "text/event-stream")
-            w.Header().Set("Cache-Control", "no-cache")
-            w.Header().Set("Connection", "keep-alive")
-        }
+		// Special handling for SSE endpoints
+		if r.URL.Path == "/api/notifications/stream" {
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("Connection", "keep-alive")
+		}
 
 		// Handle preflight OPTIONS request
 		if r.Method == http.MethodOptions {

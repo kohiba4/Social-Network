@@ -5,21 +5,30 @@ import { LoginCredentials } from "@/types/user";
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
 
+  session: {
+    strategy: "jwt",
+    maxAge: 24 * 60 * 60, 
+  },
+
+  jwt: {
+    maxAge: 24 * 60 * 60, 
+  },
+
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        // This runs when user signs in. Add custom fields to token
         token.id = user.id;
         token.name = user.username;
         token.email = user.email;
         token.firstName = user.firstName;
         token.lastName = user.lastName;
-        token.pfp = user.pfp || null;
+        token.pfp = user.pfp;
+        token.backendSessionToken = user.backendSessionToken;
       }
+
       return token;
     },
     async session({ session, token }) {
-      // Add custom fields to session
       if (session.user && token) {
         session.user.id = token.id as string;
         session.user.pfp = (token.pfp as string) || null;
@@ -57,9 +66,18 @@ const handler = NextAuth({
           const data = await res.json();
           console.log("Backend response data:", data);
 
-          // Check if we have valid user data structure
           if (res.ok && data && data.user && data.user.id) {
             console.log("Valid user found:", data.user);
+            
+            const setCookieHeader = res.headers.get('set-cookie');
+            let backendSessionToken = null;
+            if (setCookieHeader) {
+              const sessionMatch = setCookieHeader.match(/session_id=([^;]+)/);
+              if (sessionMatch) {
+                backendSessionToken = sessionMatch[1];
+              }
+            }
+
             return {
               id: data.user.id.toString(),
               email: data.user.email,
@@ -67,8 +85,7 @@ const handler = NextAuth({
               firstName: data.user.firstName,
               lastName: data.user.lastName,
               pfp: data.user.pfp,
-              user: data.user,
-              message: data.message || "Login successful"
+              backendSessionToken: backendSessionToken || undefined,
             };
           } else {
             console.error("Invalid login response:", data);
@@ -82,15 +99,10 @@ const handler = NextAuth({
     }),
   ],
 
-  session: {
-    strategy: "jwt",
-  },
-
   pages: {
-    signIn: "/api/auth/login", // This should be your login page path
+    signIn: "/api/auth/login",
   },
 
-  // Add debug mode in development
   debug: process.env.NODE_ENV === "development",
 });
 

@@ -190,7 +190,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("User registered successfully: %s", newUser.Username)
 	log.Printf("User ID: %d", newUser.ID)
 	// After inserting the user into the database
-	log.Printf("✅ New user created_at: %s", newUser.CreatedAt)
+	log.Printf("New user created_at: %s", newUser.CreatedAt)
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {

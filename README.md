@@ -54,16 +54,6 @@ social-network
 │  ├─ pkg
 │  │  ├─ db
 │  │  │  ├─ images
-│  │  │  │  ├─ 1751537208763817700.jpg
-│  │  │  │  ├─ 1751537570638140200.jpg
-│  │  │  │  ├─ 1751805717129860000.jpg
-│  │  │  │  ├─ 1751805724571478500.jpg
-│  │  │  │  ├─ 1751805739477131900.jpg
-│  │  │  │  ├─ 1751805837480983500.jpg
-│  │  │  │  ├─ 1751805911125534100.jpg
-│  │  │  │  ├─ 1753190458243619577.gif
-│  │  │  │  ├─ 1754401926938334505.jpg
-│  │  │  │  ├─ avatar_20_1752749997.jpg
 │  │  │  │  └─ avatar_20_1752750048.jpg
 │  │  │  ├─ migrations
 │  │  │  │  ├─ 000001_create_users_table.down.sql
@@ -132,34 +122,8 @@ social-network
 │  ├─ server.go
 │  └─ uploads
 │     ├─ avatars
-│     │  ├─ 1752764657009235900.jpg
-│     │  ├─ 1752770819460389300.png
-│     │  ├─ 1752772565997644800.jpg
-│     │  ├─ 1752852862449910900.png
-│     │  ├─ 1752856415470732100.png
-│     │  ├─ 1752856440043046700.png
-│     │  ├─ 1752856472694937100.png
-│     │  ├─ 1752931968894640400.png
-│     │  ├─ avatar_14_1753027553.jpg
-│     │  ├─ avatar_1_1752771013.png
-│     │  ├─ avatar_1_1752771669.jpg
-│     │  ├─ avatar_20_1752765903.jpg
 │     │  └─ avatar_6_1752866564.jpg
 │     └─ covers
-│        ├─ cover_14_1753026698.jpg
-│        ├─ cover_14_1753026717.jpg
-│        ├─ cover_14_1753027403.jpg
-│        ├─ cover_14_1753028362.jpg
-│        ├─ cover_14_1753029216.jpg
-│        ├─ cover_1_1752771026.jpg
-│        ├─ cover_20_1752676922.jpg
-│        ├─ cover_20_1752742092.png
-│        ├─ cover_20_1752762787.png
-│        ├─ cover_21_1752765416.jpg
-│        ├─ cover_2_1752772598.jpg
-│        ├─ cover_2_1752772656.jpg
-│        ├─ cover_4_1752856530.jpg
-│        ├─ cover_6_1752866578.jpg
 │        └─ cover_7_1752932038.jpg
 ├─ bun.lock
 ├─ components.json
@@ -217,6 +181,7 @@ social-network
 │  │  ├─ layout.tsx
 │  │  ├─ messages
 │  │  │  └─ page.tsx
+│  │  ├─ not-found.tsx
 │  │  ├─ notifications
 │  │  │  └─ page.tsx
 │  │  ├─ page.tsx
@@ -261,6 +226,9 @@ social-network
 │  │  ├─ sidebar-right.tsx
 │  │  ├─ social-sidebar.tsx
 │  │  ├─ ui
+│  │  │  ├─ FuzzyText.tsx
+│  │  │  ├─ RotatingText.tsx
+│  │  │  ├─ ScrollStack.tsx
 │  │  │  ├─ TypingIndicator.tsx
 │  │  │  ├─ avatar.tsx
 │  │  │  ├─ breadcrumb.tsx
@@ -287,7 +255,9 @@ social-network
 │  │  └─ websocketContext.tsx
 │  ├─ middleware.ts
 │  └─ types
-│     └─ next-auth.d.ts
+│     ├─ groups.ts
+│     ├─ next-auth.d.ts
+│     └─ user.ts
 └─ tsconfig.json
 
 ```

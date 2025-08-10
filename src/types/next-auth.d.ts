@@ -9,6 +9,7 @@ declare module "next-auth" {
     firstName: string;
     lastName: string;
     pfp?: string;
+    backendSessionToken?: string;
   }
 
   interface Session {
@@ -19,18 +20,6 @@ declare module "next-auth" {
       pfp?: string | null;
     };
   }
-
-  interface User {
-    user: {
-      id: string;
-      username: string;
-      email: string;
-      firstName: string;
-      lastName: string;
-      pfp?: string | null; // Optional profile picture field
-    };
-    message: string;
-  }
 }
 
 declare module "next-auth/jwt" {
@@ -39,6 +28,7 @@ declare module "next-auth/jwt" {
     username: string;
     firstName: string;
     lastName: string;
-    image?: string;
+    pfp?: string;
+    backendSessionToken?: string;
   }
 }
