@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { LoginCredentials } from "@/types/user";
 
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
@@ -8,12 +9,12 @@ const handler = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         // This runs when user signs in. Add custom fields to token
-        token.id = user.user.id;
-        token.name = user.user.username;
-        token.email = user.user.email;
-        token.firstName = user.user.firstName;
-        token.lastName = user.user.lastName;
-        token.pfp = user.user.pfp || null;
+        token.id = user.id;
+        token.name = user.username;
+        token.email = user.email;
+        token.firstName = user.firstName;
+        token.lastName = user.lastName;
+        token.pfp = user.pfp || null;
       }
       return token;
     },
@@ -39,7 +40,7 @@ const handler = NextAuth({
       },
       async authorize(credentials) {
         console.log("Login attempt:", { email: credentials?.email });
-        const { email, password } = credentials as any;
+        const { email, password } = credentials as LoginCredentials;
 
         try {
           const res = await fetch("http://localhost:8080/api/login", {
@@ -60,15 +61,14 @@ const handler = NextAuth({
           if (res.ok && data && data.user && data.user.id) {
             console.log("Valid user found:", data.user);
             return {
-              user: {
-                id: data.user.id.toString(),
-                email: data.user.email,
-                username: data.user.username,
-                firstName: data.user.firstName,
-                lastName: data.user.lastName,
-                pfp: data.user.pfp,
-              },
-              message: "Login successful",
+              id: data.user.id.toString(),
+              email: data.user.email,
+              username: data.user.username,
+              firstName: data.user.firstName,
+              lastName: data.user.lastName,
+              pfp: data.user.pfp,
+              user: data.user,
+              message: data.message || "Login successful"
             };
           } else {
             console.error("Invalid login response:", data);

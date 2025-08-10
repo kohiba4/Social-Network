@@ -91,7 +91,7 @@ export default function Page() {
   );
 
   // Don't render ScrollStack until we have the final state
-  const shouldRenderScrollStack = !isLoading || posts.length > 0;
+  const shouldRenderScrollStack = !isLoading || posts?.length > 0;
 
   return (
     <div className="flex flex-col h-screen">
