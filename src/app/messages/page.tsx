@@ -60,7 +60,7 @@ export default function Page() {
   }
 
   return (
-    <div className="flex flex-col h-full relative">
+    <div className="flex flex-col h-screen relative overflow-hidden">
       {/* Background Particles Effect */}
       <div className="absolute inset-0 z-0">
         <Particles
@@ -89,7 +89,7 @@ export default function Page() {
       </header>
 
       {/* Main Content */}
-      <main className="flex flex-col flex-1 overflow-hidden p-4 sm:p-6 md:p-8 animate-in fade-in duration-500 relative z-10">
+      <main className="flex flex-col flex-1 min-h-0 p-4 sm:p-6 md:p-8 animate-in fade-in duration-500 relative z-10">
         {/* Mobile/Tablet Title & Back Button - Hidden on desktop when chat is open */}
         <div className="px-2 py-4 border-b md:hidden">
           <div className="flex items-center gap-3">
@@ -109,7 +109,7 @@ export default function Page() {
         </div>
 
         {/* Chat Interface */}
-        <div className="flex flex-1 overflow-hidden pt-4">
+        <div className="flex flex-1 min-h-0 pt-4">
           {/* Users List - Responsive visibility */}
           <div
             className={`
@@ -137,6 +137,7 @@ export default function Page() {
               ${!showUsersList || !selectedUser ? "flex" : "hidden"} 
               md:flex
               flex-1 
+              min-h-0
               flex-col 
               bg-white dark:bg-gray-800
               border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm
@@ -176,8 +177,8 @@ export default function Page() {
                 </div>
 
                 {/* Chat Content */}
-                <div className="flex-1 overflow-hidden">
-                  <ChatBox selectedUser={selectedUser} />
+                <div className="flex-1 flex flex-col min-h-0">
+                  <ChatBox selectedUser={selectedUser} variant="fullpage" />
                 </div>
               </div>
             ) : (

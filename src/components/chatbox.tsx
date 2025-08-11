@@ -7,9 +7,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faFaceSmile,
   faCheckDouble,
-  faPhone,
-  faVideo,
-  faEllipsisV,
   faPaperPlane,
   faArrowLeft,
 } from "@fortawesome/free-solid-svg-icons"
@@ -310,7 +307,7 @@ export default function ChatBox({
   // Dynamic sizing based on variant
   const containerClasses = {
     sidebar: "flex flex-col h-full max-h-[calc(100vh-8rem)]",
-    fullpage: "flex flex-col h-[calc(100vh-2rem)] max-h-screen",
+    fullpage: "flex flex-col h-full max-h-full",
     embedded: "flex flex-col h-[500px] sm:h-[900px] max-h-[80vh]",
   }
 
@@ -363,7 +360,7 @@ export default function ChatBox({
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-800 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-800 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
         {error && (
           <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">{error}</div>
         )}
