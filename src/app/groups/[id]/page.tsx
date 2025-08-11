@@ -359,9 +359,6 @@ export default function GroupPage() {
           <div className="py-4 animate-in fade-in duration-500 delay-300">
             {activeTab === "chat" && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md h-[70vh] flex flex-col">
-                <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                  <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Group Chat</h2>
-                </div>
                 <div className="flex-1 p-0">
                   <ChatBox selectedGroup={group.id} />
                 </div>

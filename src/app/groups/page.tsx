@@ -36,7 +36,6 @@ function Header({ title }: { title?: string }) {
 export default function GroupPage() {
   const { data: session } = useSession();
   const userId = session?.user?.id || "";
-  console.log("userId in groups page", userId);
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [showForm, setShowForm] = useState(false);
