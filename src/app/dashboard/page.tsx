@@ -50,37 +50,39 @@ export default function Page() {
     console.log("user session in loadPosts:", session);
   };
 
-  const renderSkeletonPost = (index: number) => (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 sm:p-4 shadow-sm">
-      {/* User info skeleton */}
-      <div className="flex items-center mb-3 sm:mb-4">
-        <div className="h-8 w-8 sm:h-10 sm:w-10 mr-2 sm:mr-3">
-          <Skeleton className="w-full h-full rounded-full" />
-        </div>
-        <div className="flex-1">
-          <Skeleton className="w-24 sm:w-32 h-3 sm:h-4 mb-1 sm:mb-2" />
-          <div className="flex items-center space-x-2">
-            <Skeleton className="w-16 sm:w-20 h-2 sm:h-3" />
-            <span className="text-gray-400 text-xs">•</span>
-            <Skeleton className="w-12 sm:w-16 h-2 sm:h-3" />
+  const renderSkeletonPost = () => (
+    <div className="!pt-8 w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+      <div className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
+        {/* User info skeleton */}
+        <div className="flex items-center mb-3 sm:mb-4">
+          <div className="h-8 w-8 sm:h-10 sm:w-10 mr-2 sm:mr-3">
+            <Skeleton className="w-full h-full rounded-full" />
+          </div>
+          <div className="flex-1">
+            <Skeleton className="w-24 sm:w-32 h-3 sm:h-4 mb-1 sm:mb-2" />
+            <div className="flex items-center space-x-2">
+              <Skeleton className="w-16 sm:w-20 h-2 sm:h-3" />
+              <span className="text-gray-400 text-xs">•</span>
+              <Skeleton className="w-12 sm:w-16 h-2 sm:h-3" />
+            </div>
           </div>
         </div>
-      </div>
-      {/* Post content skeleton */}
-      <div className="mb-3 sm:mb-4 space-y-2">
-        <Skeleton className="w-full h-3 sm:h-4" />
-        <Skeleton className="w-3/4 h-3 sm:h-4" />
-      </div>
-      {/* Post actions skeleton */}
-      <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-gray-200 dark:border-gray-700">
-        <div className="flex items-center space-x-3 sm:space-x-4">
-          <div className="flex items-center">
-            <SVGSkeleton className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
-            <Skeleton className="w-4 sm:w-6 h-3 sm:h-4" />
-          </div>
-          <div className="flex items-center">
-            <SVGSkeleton className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
-            <Skeleton className="w-8 sm:w-12 h-3 sm:h-4" />
+        {/* Post content skeleton */}
+        <div className="mb-3 sm:mb-4 space-y-2">
+          <Skeleton className="w-full h-3 sm:h-4" />
+          <Skeleton className="w-3/4 h-3 sm:h-4" />
+        </div>
+        {/* Post actions skeleton */}
+        <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex items-center space-x-3 sm:space-x-4">
+            <div className="flex items-center">
+              <SVGSkeleton className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
+              <Skeleton className="w-4 sm:w-6 h-3 sm:h-4" />
+            </div>
+            <div className="flex items-center">
+              <SVGSkeleton className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
+              <Skeleton className="w-8 sm:w-12 h-3 sm:h-4" />
+            </div>
           </div>
         </div>
       </div>
@@ -107,7 +109,7 @@ export default function Page() {
 
         {/* Post button skeleton */}
         <div className="!h-12 bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
-        
+
         </div>
       </div>
     </div>
@@ -162,15 +164,9 @@ export default function Page() {
 
             {/* Loading State */}
             {isLoading && (
-              <>
-                {[1, 2, 3].map((index) => (
-                  <ScrollStackItem key={`skeleton-${index}`}>
-                    <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
-                      {renderSkeletonPost(index)}
-                    </div>
-                  </ScrollStackItem>
-                ))}
-              </>
+
+              renderSkeletonPost()
+
             )}
 
             {/* Error State */}
