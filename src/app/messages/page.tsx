@@ -9,14 +9,14 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/co
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ArrowLeftIcon, MessageCircleIcon } from "lucide-react" // Keeping these Lucide imports as they were added in the previous turn and are needed for icons.
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import Particles from "@/components/ui/Particles"
 
 export default function Page() {
   const [users, setUsers] = useState<User[]>([])
   const [selectedUser, setSelectedUser] = useState<SelectedUser | null>(null)
   const [showUsersList, setShowUsersList] = useState(true) // State to control visibility on mobile
-  const { socket, messages, setMessages, onlineUsers, typingUsers } = useWebSocket()!
+  const { messages, onlineUsers, typingUsers } = useWebSocket()!
 
   const { data: session } = useSession()
 

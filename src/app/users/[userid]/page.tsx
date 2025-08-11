@@ -25,7 +25,7 @@ export default function Page() {
     "Follow" | "Requested" | "Following"
   >("Follow");
 
-  const [followRequest, setFollowRequest] = useState<FollowRequest | null>(
+  const [, setFollowRequest] = useState<FollowRequest | null>(
     null,
   ); // not used?
 
@@ -130,16 +130,6 @@ export default function Page() {
       </div>
     );
   }
-
-  // Get initials for fallback
-  const getInitials = (name: string) => {
-    if (!name) return "";
-    return name
-      .split(" ")
-      .map((n) => n.charAt(0).toUpperCase())
-      .join("")
-      .slice(0, 2);
-  };
 
   if (!profileData) {
     return (
