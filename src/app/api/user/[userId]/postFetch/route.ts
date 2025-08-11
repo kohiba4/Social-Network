@@ -17,8 +17,8 @@ export async function GET(
       `http://localhost:8080/api/posts/${userId}/postFetch`,
     );
 
-    console.log("Backend response status:", response.status);
-    console.log("Backend response data length:", response.data?.length || 0);
+    // console.log("Backend response status:", response.status);
+    // console.log("Backend response data length:", response.data?.length || 0);
 
     return NextResponse.json(response.data);
   } catch (error) {
