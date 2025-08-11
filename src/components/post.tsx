@@ -445,10 +445,6 @@ export default function Post({
             </div>
           </div>
         </div>
-
-        <button className="hover:text-blue-500 transition-all duration-300 transform hover:scale-105 active:scale-95">
-          <ShareIcon className="h-5 w-5" />
-        </button>
       </div>
     </div>
   );

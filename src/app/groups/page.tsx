@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import Particles from "@/components/ui/Particles";
 
 interface Group {
   id: number;
@@ -36,7 +37,6 @@ function Header({ title }: { title?: string }) {
 export default function GroupPage() {
   const { data: session } = useSession();
   const userId = session?.user?.id || "";
-  console.log("userId in groups page", userId);
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -208,9 +208,23 @@ export default function GroupPage() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
+      {/* Background Particles Effect */}
+      <div className="absolute inset-0 z-0">
+        <Particles
+          particleColors={['#3B82F6', '#2563EB']}
+          particleCount={200}
+          particleSpread={10}
+          speed={0.1}
+          particleBaseSize={100}
+          moveParticlesOnHover={false}
+          alphaParticles={false}
+          disableRotation={false}
+        />
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 rounded-b-xl shadow">
+      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 rounded-b-xl shadow">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
@@ -221,7 +235,7 @@ export default function GroupPage() {
           </BreadcrumbList>
         </Breadcrumb>
       </header>
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto relative z-10">
         <Header title="Groups" />
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
@@ -327,22 +341,20 @@ export default function GroupPage() {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 flex items-center gap-2 ${
-                  selectedCategory === cat
-                    ? "bg-blue-600 text-white shadow-lg"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-white border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-500"
-                }`}
+                className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 flex items-center gap-2 ${selectedCategory === cat
+                  ? "bg-blue-600 text-white shadow-lg"
+                  : "bg-white dark:bg-gray-800 text-gray-700 dark:text-white border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-500"
+                  }`}
               >
                 {cat !== "All" && (
                   <span className="text-lg">{getCategoryIcon(cat)}</span>
                 )}
                 <span>{cat}</span>
                 <span
-                  className={`text-xs px-2 py-1 rounded-full ${
-                    selectedCategory === cat
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
-                  }`}
+                  className={`text-xs px-2 py-1 rounded-full ${selectedCategory === cat
+                    ? "bg-blue-500 text-white"
+                    : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                    }`}
                 >
                   {getCategoryCount(cat)}
                 </span>

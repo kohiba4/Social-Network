@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ArrowLeftIcon, MessageCircleIcon } from "lucide-react" // Keeping these Lucide imports as they were added in the previous turn and are needed for icons.
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import Particles from "@/components/ui/Particles"
 
 export default function Page() {
   const [users, setUsers] = useState<User[]>([])
@@ -59,9 +60,23 @@ export default function Page() {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-screen relative overflow-hidden">
+      {/* Background Particles Effect */}
+      <div className="absolute inset-0 z-0">
+        <Particles
+          particleColors={['#3B82F6', '#2563EB']}
+          particleCount={200}
+          particleSpread={10}
+          speed={0.1}
+          particleBaseSize={100}
+          moveParticlesOnHover={false}
+          alphaParticles={false}
+          disableRotation={false}
+        />
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 rounded-b-xl shadow">
+      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 rounded-b-xl shadow">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
@@ -74,7 +89,7 @@ export default function Page() {
       </header>
 
       {/* Main Content */}
-      <main className="flex flex-col flex-1 overflow-hidden p-4 sm:p-6 md:p-8 animate-in fade-in duration-500">
+      <main className="flex flex-col flex-1 min-h-0 p-4 sm:p-6 md:p-8 animate-in fade-in duration-500 relative z-10">
         {/* Mobile/Tablet Title & Back Button - Hidden on desktop when chat is open */}
         <div className="px-2 py-4 border-b md:hidden">
           <div className="flex items-center gap-3">
@@ -94,7 +109,7 @@ export default function Page() {
         </div>
 
         {/* Chat Interface */}
-        <div className="flex flex-1 overflow-hidden pt-4">
+        <div className="flex flex-1 min-h-0 pt-4">
           {/* Users List - Responsive visibility */}
           <div
             className={`
@@ -122,6 +137,7 @@ export default function Page() {
               ${!showUsersList || !selectedUser ? "flex" : "hidden"} 
               md:flex
               flex-1 
+              min-h-0
               flex-col 
               bg-white dark:bg-gray-800
               border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm
@@ -148,7 +164,7 @@ export default function Page() {
                             alt={selectedUser.username}
                             className="object-cover"
                           />
-                          
+
                         </Avatar>
                       ) : (
                         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -161,8 +177,8 @@ export default function Page() {
                 </div>
 
                 {/* Chat Content */}
-                <div className="flex-1 overflow-hidden">
-                  <ChatBox selectedUser={selectedUser} />
+                <div className="flex-1 flex flex-col min-h-0">
+                  <ChatBox selectedUser={selectedUser} variant="fullpage" />
                 </div>
               </div>
             ) : (

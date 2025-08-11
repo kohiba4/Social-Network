@@ -7,9 +7,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faFaceSmile,
   faCheckDouble,
-  faPhone,
-  faVideo,
-  faEllipsisV,
   faPaperPlane,
   faArrowLeft,
 } from "@fortawesome/free-solid-svg-icons"
@@ -243,6 +240,12 @@ export default function ChatBox({
       return
     }
 
+    // Validate that we don't send empty messages for text messages
+    if (msgType === "text" && !chatInput.trim()) {
+      console.log("Cannot send empty message.")
+      return
+    }
+
     let payload
     if (selectedGroup && msgType === "text") {
       payload = {
@@ -294,14 +297,17 @@ export default function ChatBox({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
-      sendMessage("text")
+      // Only send message if there's content (not just whitespace)
+      if (chatInput.trim()) {
+        sendMessage("text")
+      }
     }
   }
 
   // Dynamic sizing based on variant
   const containerClasses = {
     sidebar: "flex flex-col h-full max-h-[calc(100vh-8rem)]",
-    fullpage: "flex flex-col h-[calc(100vh-2rem)] max-h-screen",
+    fullpage: "flex flex-col h-full max-h-full",
     embedded: "flex flex-col h-[500px] sm:h-[900px] max-h-[80vh]",
   }
 
@@ -349,28 +355,12 @@ export default function ChatBox({
                 {isOnline ? "Online" : "Offline"}
               </p>
             )}
-            {selectedGroup && <p className="text-sm text-gray-500 dark:text-gray-400">Group Chat</p>}
           </div>
         </div>
-
-        {/* Action buttons */}
-        {selectedUser && (
-          <div className="flex gap-2 text-gray-500">
-            <button className="hidden sm:block p-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-700 dark:text-gray-300">
-              <FontAwesomeIcon icon={faPhone} className="w-4 h-4" />
-            </button>
-            <button className="hidden sm:block p-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-700 dark:text-gray-300">
-              <FontAwesomeIcon icon={faVideo} className="w-4 h-4" />
-            </button>
-            <button className="p-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-700 dark:text-gray-300">
-              <FontAwesomeIcon icon={faEllipsisV} className="w-4 h-4" />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-800 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-800 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
         {error && (
           <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">{error}</div>
         )}
@@ -427,6 +417,7 @@ export default function ChatBox({
               className="w-full border border-gray-300 dark:border-gray-600 rounded-2xl px-4 py-2 text-sm resize-none bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
               placeholder="Type a message..."
               value={chatInput}
+              maxLength={500}
               rows={1}
               style={{ minHeight: "2.5rem", maxHeight: "7.5rem" }}
               onChange={(e) => setChatInput(e.target.value)}

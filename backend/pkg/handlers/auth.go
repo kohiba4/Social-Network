@@ -84,21 +84,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sessionID, err := CreateSession(user.ID)
-	if err != nil {
-		http.Error(w, "Failed to create session", http.StatusInternalServerError)
-		return
-	}
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    sessionID,
-		HttpOnly: true,
-		Secure:   false, // true in production
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   24 * 60 * 60, // 24 hours
-	})
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"message": "Login successful",
@@ -121,16 +106,16 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-    // Create new user from form data
-    newUser := &models.User{
-        Username:  r.FormValue("username"),
-        FirstName: r.FormValue("firstName"),
-        LastName:  r.FormValue("lastName"),
-        Email:     r.FormValue("email"),
-        Gender:    r.FormValue("gender"),
-        Dob:      r.FormValue("dob"),
-        About:    r.FormValue("about"),
-    }
+	// Create new user from form data
+	newUser := &models.User{
+		Username:  r.FormValue("username"),
+		FirstName: r.FormValue("firstName"),
+		LastName:  r.FormValue("lastName"),
+		Email:     r.FormValue("email"),
+		Gender:    r.FormValue("gender"),
+		Dob:       r.FormValue("dob"),
+		About:     r.FormValue("about"),
+	}
 
 	// Handle password hashing
 	password := r.FormValue("password")
@@ -154,7 +139,6 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("File upload error: %v", err)
 		return
 	}
-
 
 	if file != nil {
 		defer file.Close()
@@ -190,62 +174,62 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("User registered successfully: %s", newUser.Username)
 	log.Printf("User ID: %d", newUser.ID)
 	// After inserting the user into the database
-	log.Printf("✅ New user created_at: %s", newUser.CreatedAt)
+	log.Printf("New user created_at: %s", newUser.CreatedAt)
 }
 
-func LogoutHandler(w http.ResponseWriter, r *http.Request) {
-	// Set response headers early
-	w.Header().Set("Content-Type", "application/json")
+// func LogoutHandler(w http.ResponseWriter, r *http.Request) {
+// 	// Set response headers early
+// 	w.Header().Set("Content-Type", "application/json")
 
-	// Get session cookie
-	cookie, err := r.Cookie("session_id")
-	if err != nil || cookie.Value == "" {
-		// No active session to logout
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "No active session",
-			"status":  "success",
-		})
-		return
-	}
+// 	// Get session cookie
+// 	cookie, err := r.Cookie("session_id")
+// 	if err != nil || cookie.Value == "" {
+// 		// No active session to logout
+// 		w.WriteHeader(http.StatusOK)
+// 		json.NewEncoder(w).Encode(map[string]string{
+// 			"message": "No active session",
+// 			"status":  "success",
+// 		})
+// 		return
+// 	}
 
-	// Validate session ID format (optional but recommended)
-	sessionID := cookie.Value
-	if len(sessionID) == 0 {
-		http.Error(w, "Invalid session", http.StatusBadRequest)
-		return
-	}
+// 	// Validate session ID format (optional but recommended)
+// 	sessionID := cookie.Value
+// 	if len(sessionID) == 0 {
+// 		http.Error(w, "Invalid session", http.StatusBadRequest)
+// 		return
+// 	}
 
-	// Delete session from database using existing function
-	err = DeleteSession(sessionID)
-	if err != nil {
-		// Log error but don't expose internal details
-		log.Printf("Error deleting session %s: %v", sessionID, err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
+// 	// Delete session from database using existing function
+// 	err = DeleteSession(sessionID)
+// 	if err != nil {
+// 		// Log error but don't expose internal details
+// 		log.Printf("Error deleting session %s: %v", sessionID, err)
+// 		http.Error(w, "Internal server error", http.StatusInternalServerError)
+// 		return
+// 	}
 
-	// Clear session cookie from client
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    "",
-		MaxAge:   -1,    // Immediately expire
-		Path:     "/",   // Clear from all paths
-		HttpOnly: true,  // Prevent JavaScript access
-		Secure:   false, // Set to true in production with HTTPS
-		SameSite: http.SameSiteLaxMode,
-	})
+// 	// Clear session cookie from client
+// 	http.SetCookie(w, &http.Cookie{
+// 		Name:     "session_id",
+// 		Value:    "",
+// 		MaxAge:   -1,    // Immediately expire
+// 		Path:     "/",   // Clear from all paths
+// 		HttpOnly: true,  // Prevent JavaScript access
+// 		Secure:   false, // Set to true in production with HTTPS
+// 		SameSite: http.SameSiteLaxMode,
+// 	})
 
-	// Send success response
-	w.WriteHeader(http.StatusOK)
-	response := map[string]string{
-		"message": "Logged out successfully",
-		"status":  "success",
-	}
+// 	// Send success response
+// 	w.WriteHeader(http.StatusOK)
+// 	response := map[string]string{
+// 		"message": "Logged out successfully",
+// 		"status":  "success",
+// 	}
 
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("Error encoding logout response: %v", err)
-		// Response already started, can't send error status
-		return
-	}
-}
+// 	if err := json.NewEncoder(w).Encode(response); err != nil {
+// 		log.Printf("Error encoding logout response: %v", err)
+// 		// Response already started, can't send error status
+// 		return
+// 	}
+// }

@@ -61,7 +61,7 @@ func main() {
 
 	// Public routes (no authentication required)
 
-	router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
+	// router.HandleFunc("/api/logout", handlers.LogoutHandler).Methods("POST", "OPTIONS")
 	
 	// // Temporarily make profile routes public for testing
 	// router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
