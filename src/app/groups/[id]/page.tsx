@@ -598,136 +598,181 @@ export default function GroupPage() {
 
           {/* Create Event Modal */}
           {showEventModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-in fade-in duration-300">
-              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg w-full max-w-md animate-in zoom-in-95 slide-in-from-bottom-2 duration-300">
-                <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Create New Event</h2>
-
-                <div className="mb-4">
-                  <input
-                    type="text"
-                    placeholder="Event Title"
-                    value={eventTitle}
-                    onChange={(e) => setEventTitle(e.target.value)}
-                    className={`w-full p-2 border rounded-md focus:outline-none focus:ring-2 dark:bg-gray-700 dark:text-white ${isTitleOverLimit
-                      ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
-                      : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
-                      }`}
-                  />
-                  {/* Title Character Count */}
-                  <div className="flex justify-between items-center mt-1 text-xs">
-                    <div className={`font-medium ${isTitleOverLimit
-                      ? 'text-red-500'
-                      : titleCharsRemaining <= 5
-                        ? 'text-yellow-500'
-                        : 'text-gray-500 dark:text-gray-400'
-                      }`}>
-                      {titleCharCount > 0 && (
-                        <>
-                          {titleCharCount} / {TITLE_LIMIT} characters
-                          {titleCharsRemaining < 0 && (
-                            <span className="ml-1 font-semibold">
-                              ({Math.abs(titleCharsRemaining)} over limit)
-                            </span>
-                          )}
-                        </>
-                      )}
+            <div className="fixed inset-0 bg-gray bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 border border-gray-200 dark:border-gray-700">
+                {/* Modal Header */}
+                <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-700 dark:to-gray-600 rounded-t-2xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                        <CalendarDays className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Create New Event</h2>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">Plan something exciting for your group</p>
+                      </div>
                     </div>
-                    {/* Progress Bar for Title */}
-                    {titleCharCount > 0 && (
-                      <div className="flex-1 max-w-16 ml-2">
-                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1">
+                    <button
+                      onClick={() => setShowEventModal(false)}
+                      className="p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors duration-200 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Modal Content */}
+                <div className="px-6 py-6 space-y-6">
+                  {/* Event Title */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                      Event Title <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Enter a catchy title for your event"
+                      value={eventTitle}
+                      onChange={(e) => setEventTitle(e.target.value)}
+                      className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 transition-all duration-200 dark:bg-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 ${
+                        isTitleOverLimit
+                          ? 'border-red-400 focus:ring-red-400 bg-red-50 dark:bg-red-900/20'
+                          : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
+                      }`}
+                    />
+                    {/* Title Character Count */}
+                    <div className="flex items-center justify-between">
+                      <div className={`text-xs font-medium transition-colors ${
+                        isTitleOverLimit
+                          ? 'text-red-500'
+                          : titleCharsRemaining <= 5
+                          ? 'text-yellow-500'
+                          : 'text-gray-500 dark:text-gray-400'
+                      }`}>
+                        {titleCharCount > 0 && (
+                          <>
+                            {titleCharCount} / {TITLE_LIMIT} characters
+                            {titleCharsRemaining < 0 && (
+                              <span className="ml-1 font-semibold">
+                                ({Math.abs(titleCharsRemaining)} over limit)
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                      {/* Progress Bar for Title */}
+                      {titleCharCount > 0 && (
+                        <div className="w-20 bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
                           <div
-                            className={`h-1 rounded-full transition-all duration-200 ${isTitleOverLimit
-                              ? 'bg-red-500'
-                              : titleCharsRemaining <= 5
+                            className={`h-1.5 rounded-full transition-all duration-300 ${
+                              isTitleOverLimit
+                                ? 'bg-red-500'
+                                : titleCharsRemaining <= 5
                                 ? 'bg-yellow-500'
                                 : 'bg-blue-500'
-                              }`}
+                            }`}
                             style={{
                               width: `${Math.min((titleCharCount / TITLE_LIMIT) * 100, 100)}%`
                             }}
                           />
                         </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <textarea
-                    placeholder="Description"
-                    value={eventDescription}
-                    onChange={(e) => setEventDescription(e.target.value)}
-                    className={`w-full p-2 border rounded-md focus:outline-none focus:ring-2 resize-none dark:bg-gray-700 dark:text-white ${isDescriptionOverLimit
-                      ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
-                      : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
-                      }`}
-                    rows={3}
-                  />
-                  {/* Description Character Count */}
-                  <div className="flex justify-between items-center mt-1 text-xs">
-                    <div className={`font-medium ${isDescriptionOverLimit
-                      ? 'text-red-500'
-                      : descriptionCharsRemaining <= 50
-                        ? 'text-yellow-500'
-                        : 'text-gray-500 dark:text-gray-400'
-                      }`}>
-                      {descriptionCharCount > 0 && (
-                        <>
-                          {descriptionCharCount} / {DESCRIPTION_LIMIT} characters
-                          {descriptionCharsRemaining < 0 && (
-                            <span className="ml-1 font-semibold">
-                              ({Math.abs(descriptionCharsRemaining)} over limit)
-                            </span>
-                          )}
-                        </>
                       )}
                     </div>
-                    {/* Progress Bar for Description */}
-                    {descriptionCharCount > 0 && (
-                      <div className="flex-1 max-w-20 ml-2">
-                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1">
+                  </div>
+
+                  {/* Event Description */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                      Description <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      placeholder="Describe your event in detail..."
+                      value={eventDescription}
+                      onChange={(e) => setEventDescription(e.target.value)}
+                      className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 resize-none transition-all duration-200 dark:bg-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 ${
+                        isDescriptionOverLimit
+                          ? 'border-red-400 focus:ring-red-400 bg-red-50 dark:bg-red-900/20'
+                          : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
+                      }`}
+                      rows={4}
+                    />
+                    {/* Description Character Count */}
+                    <div className="flex items-center justify-between">
+                      <div className={`text-xs font-medium transition-colors ${
+                        isDescriptionOverLimit
+                          ? 'text-red-500'
+                          : descriptionCharsRemaining <= 50
+                          ? 'text-yellow-500'
+                          : 'text-gray-500 dark:text-gray-400'
+                      }`}>
+                        {descriptionCharCount > 0 && (
+                          <>
+                            {descriptionCharCount} / {DESCRIPTION_LIMIT} characters
+                            {descriptionCharsRemaining < 0 && (
+                              <span className="ml-1 font-semibold">
+                                ({Math.abs(descriptionCharsRemaining)} over limit)
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                      {/* Progress Bar for Description */}
+                      {descriptionCharCount > 0 && (
+                        <div className="w-24 bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
                           <div
-                            className={`h-1 rounded-full transition-all duration-200 ${isDescriptionOverLimit
-                              ? 'bg-red-500'
-                              : descriptionCharsRemaining <= 50
+                            className={`h-1.5 rounded-full transition-all duration-300 ${
+                              isDescriptionOverLimit
+                                ? 'bg-red-500'
+                                : descriptionCharsRemaining <= 50
                                 ? 'bg-yellow-500'
                                 : 'bg-blue-500'
-                              }`}
+                            }`}
                             style={{
                               width: `${Math.min((descriptionCharCount / DESCRIPTION_LIMIT) * 100, 100)}%`
                             }}
                           />
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Event Date & Time */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                      Date & Time <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={eventDateTime}
+                      onChange={(e) => setEventDateTime(e.target.value)}
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-all duration-200"
+                    />
                   </div>
                 </div>
 
-                <input
-                  type="datetime-local"
-                  value={eventDateTime}
-                  onChange={(e) => setEventDateTime(e.target.value)}
-                  className="w-full mb-4 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                />
-
-                <div className="flex justify-end gap-2">
-                  <button
-                    onClick={() => setShowEventModal(false)}
-                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-gray-500 hover:text-gray-700 h-10 px-4 py-2 dark:text-gray-400 dark:hover:text-gray-200"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleCreateEvent}
-                    disabled={isTitleOverLimit || isDescriptionOverLimit}
-                    className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 ${isTitleOverLimit || isDescriptionOverLimit
-                      ? 'bg-gray-400 cursor-not-allowed text-gray-200'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                {/* Modal Footer */}
+                <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 rounded-b-2xl">
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={() => setShowEventModal(false)}
+                      className="px-6 py-2.5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white font-medium rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleCreateEvent}
+                      disabled={isTitleOverLimit || isDescriptionOverLimit || !eventTitle.trim() || !eventDescription.trim() || !eventDateTime}
+                      className={`px-6 py-2.5 font-medium rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 ${
+                        isTitleOverLimit || isDescriptionOverLimit || !eventTitle.trim() || !eventDescription.trim() || !eventDateTime
+                          ? 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed text-gray-500 dark:text-gray-400'
+                          : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 focus:ring-blue-500'
                       }`}
-                  >
-                    Create
-                  </button>
+                    >
+                      <div className="flex items-center gap-2">
+                        <CalendarDays className="h-4 w-4" />
+                        Create Event
+                      </div>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
