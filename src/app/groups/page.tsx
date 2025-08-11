@@ -379,7 +379,7 @@ export default function GroupPage() {
               )}
               {searchQuery.trim() && (
                 <span className="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-500 px-2 py-1 rounded-full flex items-center gap-1">
-                  "{searchQuery}"
+                  &quot;{searchQuery}&quot;
                   <button
                     onClick={() => setSearchQuery("")}
                     className="ml-1 hover:text-green-600 dark:hover:text-green-500"
@@ -443,8 +443,11 @@ export default function GroupPage() {
                     key={group.id}
                     className="bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-gray-200 dark:border-gray-700 overflow-hidden group"
                     style={{
+                      animationName: "fadeInUp",
+                      animationDuration: "0.6s",
+                      animationTimingFunction: "ease-out",
+                      animationFillMode: "forwards",
                       animationDelay: `${index * 100}ms`,
-                      animation: "fadeInUp 0.6s ease-out forwards",
                     }}
                   >
                     {/* Card Header */}

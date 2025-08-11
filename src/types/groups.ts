@@ -12,3 +12,28 @@ export interface GroupEvent {
     maybe?: number;
   };  // optional if not included
 }
+
+export interface Group {
+  id: number
+  title: string
+  description: string
+  category: string
+}
+
+export interface Member {
+  id: number
+  username: string
+  role: string
+}
+
+export interface SearchUser {
+  id: number
+  username: string
+  isMember: boolean
+  isInvited: boolean
+}
+
+export interface JoinRequest {
+  id: number
+  username: string
+}

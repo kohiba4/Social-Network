@@ -307,7 +307,7 @@ export default function EditProfilePopup({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setIsPrivate(!isPrivate)}
+                        onClick={() => setIsPrivate!(!isPrivate)}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                           isPrivate ? "bg-red-600" : "bg-green-600"
                         }`}

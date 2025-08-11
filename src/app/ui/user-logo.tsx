@@ -84,12 +84,12 @@ export default function UserLogo() {
   const displayName =
     firstName && lastName
       ? `${firstName} ${lastName}`
-      : session?.user?.name || session?.user?.username || "User";
+      : session?.user?.name || session?.user?.name || "User";
 
   const userInitials = getUserInitials(
     firstName,
     lastName,
-    session?.user?.name,
+    session?.user?.name || "",
   );
 
   if (isLoading) {
