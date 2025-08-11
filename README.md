@@ -1,293 +1,203 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🌐 Social Network Platform
 
-## Getting Started social network
+A full-stack social networking application built with modern web technologies, featuring real-time messaging, content sharing, and community interaction.
 
-First, run the development server:
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://learn.reboot01.com/git/aelmouja/social-network)
+[![Frontend](https://img.shields.io/badge/frontend-Next.js-black.svg)](https://nextjs.org/)
+[![Backend](https://img.shields.io/badge/backend-Go-00ADD8.svg)](https://golang.org/)
+[![Database](https://img.shields.io/badge/database-SQLite-003B57.svg)](https://www.sqlite.org/)
+
+## 🚀 Core Features
+
+### 👤 **User Management**
+- **Secure Authentication** - Register and login with email/password
+- **Profile Customization** - Upload avatars, edit personal information
+- **Privacy Controls** - Toggle profile visibility (public/private)
+- **Follow System** - Follow/unfollow users, manage connections
+
+### 📝 **Content Creation**
+- **Post Creation** - Share text posts with privacy settings
+- **Image Sharing** - Upload and share images with posts
+- **Comment System** - Engage with posts through comments
+- **Like System** - Like/unlike posts and comments
+
+### 👥 **Groups & Communities**
+- **Group Creation** - Create public/private groups
+- **Group Management** - Invite members, approve join requests
+- **Group Posts** - Share content within groups
+- **Event Planning** - Create and manage group events with RSVP
+
+### 💬 **Real-time Communication**
+- **Private Messaging** - One-on-one chat with real-time updates
+- **Group Chat** - Multi-user conversations within groups
+- **Typing Indicators** - See when users are typing
+- **Message Status** - Read/unread message tracking
+- **Online Status** - See who's currently online
+
+### 🔔 **Notifications**
+- **Real-time Alerts** - Instant notifications for interactions
+- **Follow Requests** - Get notified of new follow requests
+- **Group Invites** - Receive group invitation notifications
+- **Message Alerts** - New message notifications
+
+### 🎨 **User Experience**
+- **Responsive Design** - Works seamlessly on desktop and mobile
+- **Infinite Scroll** - Smooth content loading
+- **Modern UI** - Clean, intuitive interface with smooth animations
+
+## 🛠️ Technology Stack
+
+### **Frontend**
+- **Framework**: [Next.js 15](https://nextjs.org/) (React-based)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **Authentication**: NextAuth.js
+- **Real-time**: WebSocket connections
+- **UI Components**: shadcn/ui
+- **Icons**: Lucide React, FontAwesome
+
+### **Backend**
+- **Language**: Go (Golang)
+- **Framework**: Gorilla Mux (HTTP router)
+- **WebSocket**: Gorilla WebSocket
+- **Database**: SQLite with migrations
+- **Authentication**: JWT sessions with cookies
+- **File Upload**: Native Go file handling
+
+### **DevOps & Tools**
+- **Containerization**: Docker & Docker Compose
+- **Development**: Air (Go hot reload)
+- **Database Migration**: Custom Go migration system
+- **Version Control**: Git
+
+## 🚀 Quick Start
+
+### Prerequisites
+- **Node.js** (v18 or higher)
+- **Go** (v1.21 or higher)
+- **Docker** (optional, for containerized setup)
+
+### 📦 Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://learn.reboot01.com/git/aelmouja/social-network.git
+   cd social-network
+   ```
+
+2. **Frontend Setup**
+   ```bash
+   # Install dependencies
+   npm install
+   
+   # Start development server
+   npm run dev
+   ```
+   
+   The frontend will be available at [http://localhost:3000](http://localhost:3000)
+
+3. **Backend Setup**
+   ```bash
+   # Navigate to backend directory
+   cd backend
+   
+   # Download Go dependencies
+   go mod download
+   
+   # Start the server
+   go run .
+   ```
+   
+   The backend API will be available at [http://localhost:8080](http://localhost:8080)
+
+### 🐳 Docker Setup
+
+For a containerized environment:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Build and start all services
+docker-compose up --build
+
+# Or run in detached mode
+docker-compose up -d --build
 ```
 
-Then run the backend server
-```bash
-cd social-network/backend
-
-go run .
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-recommended for go backend
+## 🏗️ Project Structure
 
 ```
-social-network
-├─ README-profile.md
-├─ README.md
-├─ backend
-│  ├─ db
-│  │  └─ social_network.db
-│  ├─ pkg
-│  │  ├─ db
-│  │  │  ├─ images
-│  │  │  │  ├─ 1751537208763817700.jpg
-│  │  │  │  ├─ 1751537570638140200.jpg
-│  │  │  │  ├─ 1751805717129860000.jpg
-│  │  │  │  ├─ 1751805724571478500.jpg
-│  │  │  │  ├─ 1751805739477131900.jpg
-│  │  │  │  ├─ 1751805837480983500.jpg
-│  │  │  │  ├─ 1751805911125534100.jpg
-│  │  │  │  ├─ 1753190458243619577.gif
-│  │  │  │  ├─ 1754401926938334505.jpg
-│  │  │  │  ├─ avatar_20_1752749997.jpg
-│  │  │  │  └─ avatar_20_1752750048.jpg
-│  │  │  ├─ migrations
-│  │  │  │  ├─ 000001_create_users_table.down.sql
-│  │  │  │  ├─ 000001_create_users_table.up.sql
-│  │  │  │  ├─ 000002_create_followers_table.down.sql
-│  │  │  │  ├─ 000002_create_followers_table.up.sql
-│  │  │  │  ├─ 000003_create_posts_table.down.sql
-│  │  │  │  ├─ 000003_create_posts_table.up.sql
-│  │  │  │  ├─ 000004_create_post_visibility_table.down.sql
-│  │  │  │  ├─ 000004_create_post_visibility_table.up.sql
-│  │  │  │  ├─ 000005_create_comments_table.down.sql
-│  │  │  │  ├─ 000005_create_comments_table.up.sql
-│  │  │  │  ├─ 000006_create_sessions_table.down.sql
-│  │  │  │  ├─ 000006_create_sessions_table.up.sql
-│  │  │  │  ├─ 000007_create_chats_table.down.sql
-│  │  │  │  ├─ 000007_create_chats_table.up.sql
-│  │  │  │  ├─ 000008_create_groups_tables.down.sql
-│  │  │  │  ├─ 000008_create_groups_tables.up.sql
-│  │  │  │  ├─ 000009_recreate_responses_table.down.sql
-│  │  │  │  ├─ 000009_recreate_responses_table.up.sql
-│  │  │  │  ├─ 000010_create_group_invitations_table.down.sql
-│  │  │  │  ├─ 000010_create_group_invitations_table.up.sql
-│  │  │  │  ├─ 000011_add_column_users_table.down.sql
-│  │  │  │  ├─ 000011_add_column_users_table.up.sql
-│  │  │  │  ├─ 000012_create_notifications_table.down.sql
-│  │  │  │  ├─ 000012_create_notifications_table.up.sql
-│  │  │  │  ├─ 000013_create_likes_table.down.sql
-│  │  │  │  ├─ 000013_create_likes_table.up.sql
-│  │  │  │  ├─ 000014_add_column_chats_table.down.sql
-│  │  │  │  ├─ 000014_add_column_chats_table.up.sql
-│  │  │  │  ├─ 000015_recreate_invitations_table.down.sql
-│  │  │  │  ├─ 000015_recreate_invitations_table.up.sql
-│  │  │  │  ├─ 000016_recreate_responses_table2.down.sql
-│  │  │  │  └─ 000016_recreate_responses_table2.up.sql
-│  │  │  └─ sqlite
-│  │  │     └─ sqlite.go
-│  │  ├─ handlers
-│  │  │  ├─ auth.go
-│  │  │  ├─ auth_handler.go
-│  │  │  ├─ chat.go
-│  │  │  ├─ comment_handler.go
-│  │  │  ├─ events.go
-│  │  │  ├─ fetchPosts_handler.go
-│  │  │  ├─ follow_requests.go
-│  │  │  ├─ groups.go
-│  │  │  ├─ middleware.go
-│  │  │  ├─ notifications.go
-│  │  │  ├─ post_handler.go
-│  │  │  ├─ profile.go
-│  │  │  ├─ session.go
-│  │  │  ├─ user_handler.go
-│  │  │  ├─ users.go
-│  │  │  └─ websockets.go
-│  │  ├─ models
-│  │  │  ├─ chat.go
-│  │  │  ├─ group.go
-│  │  │  ├─ notification.go
-│  │  │  ├─ post.go
-│  │  │  ├─ profiles.go
-│  │  │  └─ user.go
-│  │  └─ services
-│  │     ├─ chat.go
-│  │     ├─ group.go
-│  │     ├─ post.go
-│  │     └─ user.go
-│  ├─ server.go
-│  └─ uploads
-│     ├─ avatars
-│     │  ├─ 1752764657009235900.jpg
-│     │  ├─ 1752770819460389300.png
-│     │  ├─ 1752772565997644800.jpg
-│     │  ├─ 1752852862449910900.png
-│     │  ├─ 1752856415470732100.png
-│     │  ├─ 1752856440043046700.png
-│     │  ├─ 1752856472694937100.png
-│     │  ├─ 1752931968894640400.png
-│     │  ├─ avatar_14_1753027553.jpg
-│     │  ├─ avatar_1_1752771013.png
-│     │  ├─ avatar_1_1752771669.jpg
-│     │  ├─ avatar_20_1752765903.jpg
-│     │  └─ avatar_6_1752866564.jpg
-│     └─ covers
-│        ├─ cover_14_1753026698.jpg
-│        ├─ cover_14_1753026717.jpg
-│        ├─ cover_14_1753027403.jpg
-│        ├─ cover_14_1753028362.jpg
-│        ├─ cover_14_1753029216.jpg
-│        ├─ cover_1_1752771026.jpg
-│        ├─ cover_20_1752676922.jpg
-│        ├─ cover_20_1752742092.png
-│        ├─ cover_20_1752762787.png
-│        ├─ cover_21_1752765416.jpg
-│        ├─ cover_2_1752772598.jpg
-│        ├─ cover_2_1752772656.jpg
-│        ├─ cover_4_1752856530.jpg
-│        ├─ cover_6_1752866578.jpg
-│        └─ cover_7_1752932038.jpg
-├─ bun.lock
-├─ components.json
-├─ delete.txt
-├─ eslint.config.mjs
-├─ go.mod
-├─ go.sum
-├─ next.config.ts
-├─ notes.txt
-├─ package-lock.json
-├─ package.json
-├─ postcss.config.mjs
-├─ public
-│  ├─ file.svg
-│  ├─ globe.svg
-│  ├─ next.svg
-│  ├─ vercel.svg
-│  └─ window.svg
-├─ src
-│  ├─ app
-│  │  ├─ api
-│  │  │  ├─ auth
-│  │  │  │  └─ login
-│  │  │  │     └─ page.tsx
-│  │  │  ├─ groups
-│  │  │  │  └─ [groupId]
-│  │  │  │     └─ posts
-│  │  │  │        ├─ likes
-│  │  │  │        │  └─ route.ts
-│  │  │  │        └─ route.ts
-│  │  │  ├─ posts
-│  │  │  │  ├─ [postId]
-│  │  │  │  │  └─ comments
-│  │  │  │  │     └─ route.ts
-│  │  │  │  ├─ likes
-│  │  │  │  │  └─ route.ts
-│  │  │  │  └─ route.ts
-│  │  │  └─ user
-│  │  │     └─ [userId]
-│  │  │        ├─ OwnPostFetch
-│  │  │        │  └─ route.ts
-│  │  │        ├─ followers
-│  │  │        │  └─ route.ts
-│  │  │        └─ postFetch
-│  │  │           └─ route.ts
-│  │  ├─ cookies.txt
-│  │  ├─ dashboard
-│  │  │  └─ page.tsx
-│  │  ├─ favicon.ico
-│  │  ├─ globals.css
-│  │  ├─ groups
-│  │  │  ├─ [id]
-│  │  │  │  └─ page.tsx
-│  │  │  └─ page.tsx
-│  │  ├─ layout.tsx
-│  │  ├─ messages
-│  │  │  └─ page.tsx
-│  │  ├─ notifications
-│  │  │  └─ page.tsx
-│  │  ├─ page.tsx
-│  │  ├─ profile
-│  │  │  └─ page.tsx
-│  │  ├─ ui
-│  │  │  ├─ dashboard
-│  │  │  │  ├─ nav-links.tsx
-│  │  │  │  ├─ sidenav.tsx
-│  │  │  │  └─ skeleton.tsx
-│  │  │  ├─ fonts.ts
-│  │  │  ├─ global.css
-│  │  │  └─ user-logo.tsx
-│  │  └─ users
-│  │     ├─ [userid]
-│  │     │  └─ page.tsx
-│  │     └─ page.tsx
-│  ├─ components
-│  │  ├─ EditProfilePopup.tsx
-│  │  ├─ FollowList.tsx
-│  │  ├─ HydrationSafe.tsx
-│  │  ├─ LoginPromptModal.tsx
-│  │  ├─ Modal.tsx
-│  │  ├─ NotificationContext.tsx
-│  │  ├─ Notifications.tsx
-│  │  ├─ ProfileComponent.tsx
-│  │  ├─ ScrollButton.tsx
-│  │  ├─ UserAvatar.tsx
-│  │  ├─ app-sidebar.tsx
-│  │  ├─ chatbox.tsx
-│  │  ├─ login-form.tsx
-│  │  ├─ nav-main.tsx
-│  │  ├─ nav-projects.tsx
-│  │  ├─ nav-secondary.tsx
-│  │  ├─ nav-user.tsx
-│  │  ├─ post.tsx
-│  │  ├─ postForm.tsx
-│  │  ├─ postList.tsx
-│  │  ├─ profilesList.tsx
-│  │  ├─ registration-form.tsx
-│  │  ├─ sidebar-left.tsx
-│  │  ├─ sidebar-right.tsx
-│  │  ├─ social-sidebar.tsx
-│  │  ├─ ui
-│  │  │  ├─ TypingIndicator.tsx
-│  │  │  ├─ avatar.tsx
-│  │  │  ├─ breadcrumb.tsx
-│  │  │  ├─ button.tsx
-│  │  │  ├─ collapsible.tsx
-│  │  │  ├─ dropdown-menu.tsx
-│  │  │  ├─ input.tsx
-│  │  │  ├─ popover.tsx
-│  │  │  ├─ separator.tsx
-│  │  │  ├─ sheet.tsx
-│  │  │  ├─ sidebar.tsx
-│  │  │  ├─ skeleton.tsx
-│  │  │  └─ tooltip.tsx
-│  │  ├─ user-logo.tsx
-│  │  └─ usersList.tsx
-│  ├─ hooks
-│  │  ├─ use-mobile.ts
-│  │  ├─ useAuth.ts
-│  │  └─ useNotifications.ts
-│  ├─ lib
-│  │  ├─ api.ts
-│  │  ├─ utils.ts
-│  │  ├─ websocket.ts
-│  │  └─ websocketContext.tsx
-│  ├─ middleware.ts
-│  └─ types
-│     └─ next-auth.d.ts
-└─ tsconfig.json
-
+social-network/
+├── 📁 src/                    # Frontend source code
+│   ├── 📁 app/               # Next.js app directory
+│   ├── 📁 components/        # React components
+│   ├── 📁 hooks/            # Custom React hooks
+│   ├── 📁 lib/              # Utility functions
+│   └── 📁 types/            # TypeScript type definitions
+├── 📁 backend/               # Backend source code
+│   ├── 📁 pkg/              # Go packages
+│   │   ├── 📁 handlers/     # HTTP request handlers
+│   │   ├── 📁 models/       # Data models
+│   │   ├── 📁 services/     # Business logic
+│   │   └── 📁 db/           # Database utilities
+│   └── 📄 server.go         # Main server file
+├── 📁 public/               # Static assets
+├── 📄 docker-compose.yml    # Docker configuration
+├── 📄 Dockerfile           # Frontend Docker image
+└── 📄 README.md            # This file
 ```
+
+## 🔧 Configuration
+
+### Environment Variables
+
+Create a `.env.local` file in the root directory:
+
+```env
+NEXTAUTH_SECRET=your-secret-key
+NEXTAUTH_URL=http://localhost:3000
+```
+
+### Database
+
+The SQLite database is automatically created and migrated when you start the backend server for the first time.
+
+## 📡 API Endpoints
+
+### Authentication
+- `POST /api/register` - User registration
+- `POST /api/login` - User login
+- `POST /api/logout` - User logout
+
+### Posts
+- `GET /api/posts/{userId}/postFetch` - Fetch user posts
+- `POST /api/posts` - Create new post
+- `POST /api/posts/{postId}/{userId}/like` - Like/unlike post
+
+### Groups
+- `GET /api/groups` - Get all groups
+- `POST /api/groups` - Create new group
+- `GET /api/groups/{id}` - Get group details
+- `POST /api/groups/{id}/invite` - Invite user to group
+
+### Real-time
+- `WS /ws` - WebSocket connection for real-time features
+
+## 👥 Team
+
+- **[aelmouja](https://learn.reboot01.com/git/aelmouja)** - Ayoub El moujahid
+- **[yyahya](https://learn.reboot01.com/git/yyahya)** - Yousif Yahya
+- **[babdulja](https://learn.reboot01.com/git/babdulja)** - Bayan Alhashimi
+- **[zasaeed](https://learn.reboot01.com/git/zasaeed)** - Zainab Saeed
+- **[bsalman](https://learn.reboot01.com/git/bsalman)** - Basma Salman
+
+## 🙏 Acknowledgments
+
+- Built as part of the [Reboot01](https://reboot01.com/) software development program
+- Special thanks to the instructors and mentors
+- Inspired by modern social media platforms
+
+---
+
+<div align="center">
+  <p>Made with ❤️ by the Social Network Team</p>
+  <p><em>Fuck Social-Network :)</em></p>
+</div>
