@@ -35,7 +35,6 @@ export async function POST(
       "Form data received src/app/api/groups/[groupId]/posts/route.ts:",
       Object.fromEntries(formData.entries()),
     );
-    // formData.append('groupId', groupId);
 
     const response = await axios.post(
       `http://localhost:8080/api/groups/${groupId}/posts`,

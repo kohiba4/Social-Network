@@ -12,13 +12,9 @@ export async function GET(
   console.log("Fetching posts for userId in the route.ts:", userId);
 
   try {
-    // Make sure we're calling the correct backend endpoint
     const response = await axios.get(
       `http://localhost:8080/api/posts/${userId}/OwnPostFetch`,
     );
-
-    console.log("Backend response status:", response.status);
-    console.log("Backend response data length:", response.data?.length || 0);
 
     return NextResponse.json(response.data);
   } catch (error) {
