@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Check, X, HelpCircle, ChevronLeft, Users, CalendarDays } from "lucide-react" // Only Lucide icons are new imports
 import type { GroupEvent } from "@/types/groups"
+import Particles from "@/components/ui/Particles"
 
 interface Group {
   id: number
@@ -274,9 +275,23 @@ export default function GroupPage() {
   if (!group) return <p className="p-6 text-red-600 text-center">Group not found</p>
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900 relative">
+      {/* Background Particles Effect */}
+      <div className="absolute inset-0 z-0">
+        <Particles
+          particleColors={['#3B82F6', '#2563EB']}
+          particleCount={200}
+          particleSpread={10}
+          speed={0.1}
+          particleBaseSize={100}
+          moveParticlesOnHover={false}
+          alphaParticles={false}
+          disableRotation={false}
+        />
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white dark:bg-gray-900 px-4 shadow-sm">
+      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 shadow-sm">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
@@ -297,7 +312,7 @@ export default function GroupPage() {
         </Breadcrumb>
       </header>
 
-      <main className="flex-1 overflow-auto p-4 sm:p-6 md:p-8">
+      <main className="flex-1 overflow-auto p-4 sm:p-6 md:p-8 relative z-10">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Group Info and Action Buttons */}
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 animate-in fade-in slide-in-from-top-4 duration-500">
@@ -594,17 +609,17 @@ export default function GroupPage() {
                     value={eventTitle}
                     onChange={(e) => setEventTitle(e.target.value)}
                     className={`w-full p-2 border rounded-md focus:outline-none focus:ring-2 dark:bg-gray-700 dark:text-white ${isTitleOverLimit
-                        ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
-                        : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
+                      ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
+                      : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
                       }`}
                   />
                   {/* Title Character Count */}
                   <div className="flex justify-between items-center mt-1 text-xs">
                     <div className={`font-medium ${isTitleOverLimit
-                        ? 'text-red-500'
-                        : titleCharsRemaining <= 5
-                          ? 'text-yellow-500'
-                          : 'text-gray-500 dark:text-gray-400'
+                      ? 'text-red-500'
+                      : titleCharsRemaining <= 5
+                        ? 'text-yellow-500'
+                        : 'text-gray-500 dark:text-gray-400'
                       }`}>
                       {titleCharCount > 0 && (
                         <>
@@ -623,10 +638,10 @@ export default function GroupPage() {
                         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1">
                           <div
                             className={`h-1 rounded-full transition-all duration-200 ${isTitleOverLimit
-                                ? 'bg-red-500'
-                                : titleCharsRemaining <= 5
-                                  ? 'bg-yellow-500'
-                                  : 'bg-blue-500'
+                              ? 'bg-red-500'
+                              : titleCharsRemaining <= 5
+                                ? 'bg-yellow-500'
+                                : 'bg-blue-500'
                               }`}
                             style={{
                               width: `${Math.min((titleCharCount / TITLE_LIMIT) * 100, 100)}%`
@@ -644,18 +659,18 @@ export default function GroupPage() {
                     value={eventDescription}
                     onChange={(e) => setEventDescription(e.target.value)}
                     className={`w-full p-2 border rounded-md focus:outline-none focus:ring-2 resize-none dark:bg-gray-700 dark:text-white ${isDescriptionOverLimit
-                        ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
-                        : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
+                      ? 'border-red-500 dark:border-red-500 focus:ring-red-400'
+                      : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
                       }`}
                     rows={3}
                   />
                   {/* Description Character Count */}
                   <div className="flex justify-between items-center mt-1 text-xs">
                     <div className={`font-medium ${isDescriptionOverLimit
-                        ? 'text-red-500'
-                        : descriptionCharsRemaining <= 50
-                          ? 'text-yellow-500'
-                          : 'text-gray-500 dark:text-gray-400'
+                      ? 'text-red-500'
+                      : descriptionCharsRemaining <= 50
+                        ? 'text-yellow-500'
+                        : 'text-gray-500 dark:text-gray-400'
                       }`}>
                       {descriptionCharCount > 0 && (
                         <>
@@ -674,10 +689,10 @@ export default function GroupPage() {
                         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1">
                           <div
                             className={`h-1 rounded-full transition-all duration-200 ${isDescriptionOverLimit
-                                ? 'bg-red-500'
-                                : descriptionCharsRemaining <= 50
-                                  ? 'bg-yellow-500'
-                                  : 'bg-blue-500'
+                              ? 'bg-red-500'
+                              : descriptionCharsRemaining <= 50
+                                ? 'bg-yellow-500'
+                                : 'bg-blue-500'
                               }`}
                             style={{
                               width: `${Math.min((descriptionCharCount / DESCRIPTION_LIMIT) * 100, 100)}%`
@@ -707,8 +722,8 @@ export default function GroupPage() {
                     onClick={handleCreateEvent}
                     disabled={isTitleOverLimit || isDescriptionOverLimit}
                     className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 ${isTitleOverLimit || isDescriptionOverLimit
-                        ? 'bg-gray-400 cursor-not-allowed text-gray-200'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                      ? 'bg-gray-400 cursor-not-allowed text-gray-200'
+                      : 'bg-blue-600 text-white hover:bg-blue-700'
                       }`}
                   >
                     Create
