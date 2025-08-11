@@ -21,12 +21,12 @@ export default function RootLayout({ children, session }: Props) {
 
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body suppressHydrationWarning={true} className="bg-background overflow-hidden">
+      <body suppressHydrationWarning={true} className={`bg-background ${isLoginPage ? 'overflow-auto' : 'overflow-hidden'}`}>
         <SessionProvider session={session}>
           <NotificationProvider>
             <WebSocketProvider>
               {isLoginPage ? (
-                <main className="flex-1 overflow-auto">{children}</main>
+                <main className="flex-1">{children}</main>
               ) : (
                 <SidebarProvider>
                   <SocialSidebar />
