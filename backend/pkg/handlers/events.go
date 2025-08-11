@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	db "social-network/backend/pkg/db/sqlite"
+	db "social-network/pkg/db/sqlite"
 
 	"github.com/gorilla/mux"
 )

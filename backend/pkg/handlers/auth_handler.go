@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"social-network/backend/pkg/db/sqlite"
+	"social-network/pkg/db/sqlite"
 )
 
 type UserResponse struct {

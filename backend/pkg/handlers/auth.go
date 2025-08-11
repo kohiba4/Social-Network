@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"os"
 	"path"
-	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
-	"social-network/backend/pkg/services"
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
+	"social-network/pkg/services"
 	"strings"
 	"time"
 

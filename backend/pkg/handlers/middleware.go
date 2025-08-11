@@ -1,12 +1,10 @@
 package handlers
 
-import (
-	// "context"
-	// "net/http"
-	// "social-network/backend/pkg/db/sqlite"
-	// "social-network/backend/pkg/models"
-	// "strconv"
-)
+// "context"
+// "net/http"
+// "social-network/pkg/db/sqlite"
+// "social-network/pkg/models"
+// "strconv"
 
 type contextKey string
 const (

@@ -3,12 +3,12 @@ package handlers
 import (
 	"fmt"
 	"time"
+
 	// "net/http"
 	// "context"
 	// "rand"
-	
-	"social-network/backend/pkg/db/sqlite"
-	
+
+	"social-network/pkg/db/sqlite"
 
 	"github.com/google/uuid"
 )
@@ -16,15 +16,15 @@ import (
 // CreateSession creates a new session for the user
 // func CreateSession(userID int) (string, error) {
 // 	sessionID := generateSessionID()
-	
+
 // 	query := `INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)`
 // 	expiresAt := time.Now().Add(24 * time.Hour) // 24 hours from now
-	
+
 // 	_, err := sqlite.DB.Exec(query, sessionID, userID, expiresAt)
 // 	if err != nil {
 // 		return "", err
 // 	}
-	
+
 // 	return sessionID, nil
 // }
 

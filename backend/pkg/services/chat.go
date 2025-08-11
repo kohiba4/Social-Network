@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"social-network/backend/pkg/models"
+	"social-network/pkg/models"
 )
 
 func CreateChat(db *sql.DB, chat models.Chat) error {

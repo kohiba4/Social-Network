@@ -4,8 +4,8 @@ import (
 	"log"
 	"net/http"
 
-	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/handlers"
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/handlers"
 
 	"github.com/gorilla/mux"
 )

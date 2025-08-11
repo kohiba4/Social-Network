@@ -5,7 +5,7 @@ import (
 	"log"
 	"net/http"
 
-	"social-network/backend/pkg/services"
+	"social-network/pkg/services"
 
 	"github.com/gorilla/mux"
 )

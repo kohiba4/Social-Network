@@ -3,8 +3,8 @@ package services
 import (
 	"database/sql"
 	"log"
-	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
 
 	"strings"
 	"time"

@@ -3,7 +3,7 @@ package services
 import (
 	"database/sql"
 	"fmt"
-	"social-network/backend/pkg/models"
+	"social-network/pkg/models"
 )
 
 func GetUserByEmail(db *sql.DB, email string) (*models.User, error) {

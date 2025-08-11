@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"time"
 
-	"social-network/backend/pkg/db/sqlite"
-	db "social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
-	"social-network/backend/pkg/services"
+	"social-network/pkg/db/sqlite"
+	db "social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
+	"social-network/pkg/services"
 
 	"github.com/gorilla/mux"
 )

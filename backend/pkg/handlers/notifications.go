@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"sync"
 
-	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
 	// "github.com/gorilla/mux"
 )
 

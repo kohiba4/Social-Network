@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"social-network/backend/pkg/db/sqlite"
+	"social-network/pkg/db/sqlite"
 )
 
 type Group struct {

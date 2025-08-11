@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"social-network/backend/pkg/db/sqlite"
-	"social-network/backend/pkg/models"
-	"social-network/backend/pkg/services"
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
+	"social-network/pkg/services"
 	"time"
 
 	"github.com/gorilla/mux"

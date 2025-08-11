@@ -1,12 +1,12 @@
 package services
 
 import (
-    "database/sql"
-    "errors"
-    "log"
-    "time"
+	"database/sql"
+	"errors"
+	"log"
+	"time"
 
-    "social-network/backend/pkg/models"
+	"social-network/pkg/models"
 )
 
 func CreateGroupPost(db *sql.DB, post models.GroupPostResponse) error {
