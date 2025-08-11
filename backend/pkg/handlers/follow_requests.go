@@ -58,7 +58,7 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 
 	// to get the username of follower and privacy status
 	// getProfile, err := GetProfileByID(sqlite.DB, followerID)
-	getProfile, err := GetProfileByID(sqlite.DB, targetID)
+	getProfile, err := GetProfileByID(sqlite.DB, followerID)
 
 	if err != nil {
 		log.Printf("Error getting username for user %d: %v", followerID, err)
