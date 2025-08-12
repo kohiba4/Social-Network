@@ -42,7 +42,7 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
     if (currentCount === 0) return null
 
     return (
-      <div className="flex justify-between items-center mt-1 text-xs">
+      <div className="flex justify-between items-center mt-1 text-xs sm:text-sm">
         <div
           className={`font-medium ${isOverLimit ? "text-red-500" : charsRemaining <= 10 ? "text-yellow-500" : "text-gray-500"
             }`}
@@ -102,7 +102,29 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
         // Use window.location.href for a hard redirect to ensure proper page load
         window.location.href = "/dashboard"
       } else {
-        setError(res?.error || "Invalid credentials. Please check your email and password.")
+        // Handle different error types with user-friendly messages
+        let errorMessage = "Invalid credentials. Please check your email and password."
+        
+        if (res?.error) {
+          switch (res.error) {
+            case "CredentialsSignin":
+              errorMessage = "Invalid email or password. Please check your credentials and try again."
+              break
+            case "AccessDenied":
+              errorMessage = "Access denied. Please contact support if this persists."
+              break
+            case "Configuration":
+              errorMessage = "Authentication configuration error. Please try again later."
+              break
+            case "Verification":
+              errorMessage = "Email verification required. Please check your email."
+              break
+            default:
+              errorMessage = "Login failed. Please check your credentials and try again."
+          }
+        }
+        
+        setError(errorMessage)
       }
     } catch (err) {
       console.error("Login error:", err)
@@ -113,17 +135,17 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
   }
 
   return (
-    <div className="w-full max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl 2xl:max-w-2xl mx-auto px-2 sm:px-4 lg:px-6">
-      <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 md:p-8 lg:p-10">
-        <div className="text-center mb-4 sm:mb-6 lg:mb-8">
-          <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Welcome Back</h2>
-          <p className="text-xs sm:text-sm md:text-base text-gray-600">Sign in to your account</p>
+    <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 lg:px-6">
+      <div className="bg-white rounded-2xl shadow-xl p-3 sm:p-4 md:p-6">
+        <div className="text-center mb-3 sm:mb-4">
+          <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 mb-1">Welcome Back</h2>
+          <p className="text-xs sm:text-sm text-gray-600">Sign in to your account</p>
         </div>
-        <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5 lg:space-y-6 text-black">
+        <form onSubmit={handleLogin} className="space-y-3 sm:space-y-4 text-black">
           <div>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <EnvelopeIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400" />
+              <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                <EnvelopeIcon className="h-4 w-4 text-gray-400" />
               </div>
               <input
                 type="email"
@@ -131,19 +153,20 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 maxLength={50}
-                className={`block w-full pl-10 sm:pl-11 lg:pl-12 pr-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm sm:text-base lg:text-lg transition-colors ${isEmailOverLimit
+                className={`block w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${isEmailOverLimit
                     ? "border-red-500 focus:ring-red-400 focus:border-red-500"
                     : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                   }`}
                 required
               />
             </div>
+            {renderCharacterIndicator(emailCharCount, EMAIL_LIMIT, isEmailOverLimit, emailCharsRemaining, false)}
           </div>
 
           <div>
             <div className="relative text-black">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <LockClosedIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400" />
+              <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                <LockClosedIcon className="h-4 w-4 text-gray-400" />
               </div>
               <input
                 type={showPassword ? "text" : "password"}
@@ -151,7 +174,7 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 maxLength={128}
-                className={`block w-full pl-10 sm:pl-11 lg:pl-12 pr-12 sm:pr-13 lg:pr-14 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm sm:text-base lg:text-lg transition-colors ${isPasswordOverLimit
+                className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${isPasswordOverLimit
                     ? "border-red-500 focus:ring-red-400 focus:border-red-500"
                     : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                   }`}
@@ -163,31 +186,32 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? (
-                  <EyeSlashIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400 hover:text-gray-600 transition-colors" />
+                  <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
                 ) : (
-                  <EyeIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400 hover:text-gray-600 transition-colors" />
+                  <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
                 )}
               </button>
             </div>
+            {renderCharacterIndicator(passwordCharCount, PASSWORD_LIMIT, isPasswordOverLimit, passwordCharsRemaining, false)}
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
-              <p className="text-sm sm:text-base text-red-600">{error}</p>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-3">
+              <p className="text-xs sm:text-sm text-red-600">{error}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={isLoading || isEmailOverLimit || isPasswordOverLimit}
-            className={`w-full py-3 sm:py-3.5 lg:py-4 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm sm:text-base lg:text-lg ${isLoading || isEmailOverLimit || isPasswordOverLimit
+            className={`w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm ${isLoading || isEmailOverLimit || isPasswordOverLimit
                 ? "bg-gray-400 cursor-not-allowed text-gray-200"
                 : "bg-blue-600 text-white hover:bg-blue-700 transform hover:scale-[1.02]"
               }`}
           >
             {isLoading ? (
               <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white mr-2"></div>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                 Signing in...
               </div>
             ) : (
@@ -196,7 +220,7 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
           </button>
 
           {/* Divider */}
-          <div className="relative my-6">
+          <div className="relative my-3">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-gray-300" />
             </div>
@@ -206,12 +230,12 @@ export default function LoginForm({ setError, setIsLoading, isLoading, error, on
           </div>
 
           {/* Switch to Register Button */}
-          <div className="text-center space-y-3">
-            <p className="text-xs sm:text-sm md:text-base text-gray-600">Don&apos;t have an account?</p>
+          <div className="text-center space-y-2">
+            <p className="text-xs text-gray-600">Don&apos;t have an account?</p>
             <button
               type="button"
               onClick={onSwitchToRegister}
-              className="w-full py-3 sm:py-3.5 lg:py-4 px-4 border-2 border-blue-600 text-blue-600 rounded-lg font-medium hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 text-sm sm:text-base lg:text-lg transform hover:scale-[1.02]"
+              className="w-full py-2.5 sm:py-3 px-4 border-2 border-blue-600 text-blue-600 rounded-lg font-medium hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 text-sm transform hover:scale-[1.02]"
             >
               Create New Account
             </button>

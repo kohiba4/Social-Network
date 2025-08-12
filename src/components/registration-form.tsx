@@ -289,16 +289,17 @@ export default function RegistrationForm({
   const days = Array.from({ length: 31 }, (_, i) => i + 1)
 
   return (
-    <div className="w-full max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl 2xl:max-w-2xl mx-auto px-2 sm:px-4 lg:px-6">
-      <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 md:p-8 lg:p-10">
-        <div className="text-center mb-4 sm:mb-6 lg:mb-8">
-          <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Create Account</h2>
-          <p className="text-xs sm:text-sm md:text-base text-gray-600">Join our community today</p>
+    <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 lg:px-6">
+      <div className="bg-white rounded-2xl shadow-xl p-3 sm:p-4 md:p-6">
+        <div className="text-center mb-3 sm:mb-4">
+          <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 mb-1">Create Account</h2>
+          <p className="text-xs sm:text-sm text-gray-600">Join our community today</p>
         </div>
-        <form onSubmit={handleRegister} className="space-y-4 sm:space-y-5 lg:space-y-6">
-          <div className="flex justify-center mb-4 sm:mb-6">
+        <form onSubmit={handleRegister} className="space-y-3 sm:space-y-4">
+          {/* Profile Image - Smaller and to the side */}
+          <div className="flex justify-center mb-2 sm:mb-3">
             <div className="relative">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 bg-gray-500 rounded-full flex items-center justify-center overflow-hidden border-2 sm:border-3 lg:border-4 border-blue-100">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-500 rounded-full flex items-center justify-center overflow-hidden border-2 border-blue-100">
                 {profilePreview ? (
                   <Image
                     src={profilePreview || "/placeholder.svg"}
@@ -307,273 +308,284 @@ export default function RegistrationForm({
                     className="object-cover rounded-full"
                   />
                 ) : (
-                  <CameraIcon className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 text-gray-100" />
+                  <CameraIcon className="w-6 h-6 sm:w-8 sm:h-8 text-gray-100" />
                 )}
               </div>
-              <label className="absolute bottom-0 right-0 bg-blue-600 rounded-full p-1.5 sm:p-2 lg:p-2.5 cursor-pointer hover:bg-blue-700 transition-colors">
-                <CameraIcon className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-white" />
+              <label className="absolute bottom-0 right-0 bg-blue-600 rounded-full p-1 sm:p-1.5 cursor-pointer hover:bg-blue-700 transition-colors">
+                <CameraIcon className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
                 <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
               </label>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-5 text-black">
-            <div>
-              <input
-                type="text"
-                placeholder="First Name"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                maxLength={30}
-                className={`block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors ${isFirstNameOverLimit || (firstName && isFirstNameEmpty) || hasFirstNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
-                  }`}
-                required
-              />
-              {renderCharacterIndicator(
-                firstNameCharCount,
-                FIRST_NAME_LIMIT,
-                isFirstNameOverLimit,
-                firstNameCharsRemaining,
-              )}
-              {firstName && isFirstNameEmpty && (
-                <p className="text-red-500 text-xs mt-1">First name cannot be empty or contain only spaces</p>
-              )}
-              {hasFirstNameNumbers && (
-                <p className="text-red-500 text-xs mt-1">First name cannot contain numbers</p>
-              )}
-            </div>
-            <div>
-              <input
-                type="text"
-                placeholder="Last Name"
-                value={lastName}
-                maxLength={30}
-                onChange={(e) => setLastName(e.target.value)}
-                className={`block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors ${isLastNameOverLimit || (lastName && isLastNameEmpty) || hasLastNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
-                  }`}
-                required
-              />
-              {renderCharacterIndicator(
-                lastNameCharCount,
-                LAST_NAME_LIMIT,
-                isLastNameOverLimit,
-                lastNameCharsRemaining,
-              )}
-              {lastName && isLastNameEmpty && (
-                <p className="text-red-500 text-xs mt-1">Last name cannot be empty or contain only spaces</p>
-              )}
-              {hasLastNameNumbers && (
-                <p className="text-red-500 text-xs mt-1">Last name cannot contain numbers</p>
-              )}
-            </div>
-          </div>
-
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <EnvelopeIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400" />
-            </div>
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={emailReg}
-              onChange={(e) => setEmailReg(e.target.value)}
-              maxLength={50}
-              className="text-black block w-full pl-10 sm:pl-11 lg:pl-12 pr-12 sm:pr-13 lg:pr-14 py-3 sm:py-3.5 lg:py-4 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors"
-              required
-            />
-            {emailReg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReg) && (
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                <CheckIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-green-500" />
+          {/* Two-column layout for better space usage */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+            {/* Left Column */}
+            <div className="space-y-3">
+              {/* Name Fields */}
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 text-black">
+                <div>
+                  <input
+                    type="text"
+                    placeholder="First Name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    maxLength={30}
+                    className={`block w-full px-2 py-2 sm:px-3 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${isFirstNameOverLimit || (firstName && isFirstNameEmpty) || hasFirstNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
+                      }`}
+                    required
+                  />
+                  {renderCharacterIndicator(
+                    firstNameCharCount,
+                    FIRST_NAME_LIMIT,
+                    isFirstNameOverLimit,
+                    firstNameCharsRemaining,
+                    false
+                  )}
+                  {firstName && isFirstNameEmpty && (
+                    <p className="text-red-500 text-xs mt-0.5">Cannot be empty or spaces only</p>
+                  )}
+                  {hasFirstNameNumbers && (
+                    <p className="text-red-500 text-xs mt-0.5">Cannot contain numbers</p>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Last Name"
+                    value={lastName}
+                    maxLength={30}
+                    onChange={(e) => setLastName(e.target.value)}
+                    className={`block w-full px-2 py-2 sm:px-3 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${isLastNameOverLimit || (lastName && isLastNameEmpty) || hasLastNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
+                      }`}
+                    required
+                  />
+                  {renderCharacterIndicator(
+                    lastNameCharCount,
+                    LAST_NAME_LIMIT,
+                    isLastNameOverLimit,
+                    lastNameCharsRemaining,
+                    false
+                  )}
+                  {lastName && isLastNameEmpty && (
+                    <p className="text-red-500 text-xs mt-0.5">Cannot be empty or spaces only</p>
+                  )}
+                  {hasLastNameNumbers && (
+                    <p className="text-red-500 text-xs mt-0.5">Cannot contain numbers</p>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
 
-          <div className="relative text-black">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <LockClosedIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400" />
-            </div>
-            <input
-              type={showRegPassword ? "text" : "password"}
-              placeholder="Create a password"
-              value={passwordReg}
-              maxLength={128}
-              onChange={(e) => setPasswordReg(e.target.value)}
-              className={`block w-full pl-10 sm:pl-11 lg:pl-12 pr-12 sm:pr-13 lg:pr-14 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm sm:text-base lg:text-lg transition-colors ${isPasswordOverLimit
-                  ? "border-red-500 focus:ring-red-400 focus:border-red-500"
-                  : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-                }`}
-              required
-            />
-            <button
-              type="button"
-              className="absolute inset-y-0 right-0 pr-3 flex items-center"
-              onClick={() => setShowRegPassword(!showRegPassword)}
-            >
-              {showRegPassword ? (
-                <EyeSlashIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400 hover:text-gray-600 transition-colors" />
-              ) : (
-                <EyeIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400 hover:text-gray-600 transition-colors" />
-              )}
-            </button>
-            {renderCharacterIndicator(
-              passwordCharCount,
-              PASSWORD_LIMIT,
-              isPasswordOverLimit,
-              passwordCharsRemaining,
-              false,
-            )}
-          </div>
+              {/* Email */}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                  <EnvelopeIcon className="h-4 w-4 text-gray-400" />
+                </div>
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={emailReg}
+                  onChange={(e) => setEmailReg(e.target.value)}
+                  maxLength={50}
+                  className="text-black block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-colors"
+                  required
+                />
+                {emailReg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReg) && (
+                  <div className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center">
+                    <CheckIcon className="h-4 w-4 text-green-500" />
+                  </div>
+                )}
+              </div>
 
-          <div className="relative text-black">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <LockClosedIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400" />
-            </div>
-            <input
-              type={showConfirmPassword ? "text" : "password"}
-              placeholder="Confirm Password"
-              value={confirmPassword}
-              maxLength={128}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="block w-full pl-10 sm:pl-11 lg:pl-12 pr-12 sm:pr-13 lg:pr-14 py-3 sm:py-3.5 lg:py-4 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors"
-              required
-            />
-            <button
-              type="button"
-              className="absolute inset-y-0 right-0 pr-3 flex items-center"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              {showConfirmPassword ? (
-                <EyeSlashIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400 hover:text-gray-600 transition-colors" />
-              ) : (
-                <EyeIcon className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-gray-400 hover:text-gray-600 transition-colors" />
-              )}
-            </button>
-          </div>
-
-          {passwordReg && (
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs sm:text-sm lg:text-base">
-                <span className="text-gray-600">Password strength:</span>
-                <span
-                  className={`font-medium ${passwordStrength >= 75
-                      ? "text-green-600"
-                      : passwordStrength >= 50
-                        ? "text-blue-600"
-                        : passwordStrength >= 25
-                          ? "text-yellow-600"
-                          : "text-red-600"
+              {/* Password */}
+              <div className="relative text-black">
+                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                  <LockClosedIcon className="h-4 w-4 text-gray-400" />
+                </div>
+                <input
+                  type={showRegPassword ? "text" : "password"}
+                  placeholder="Create a password"
+                  value={passwordReg}
+                  maxLength={128}
+                  onChange={(e) => setPasswordReg(e.target.value)}
+                  className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${isPasswordOverLimit
+                      ? "border-red-500 focus:ring-red-400 focus:border-red-500"
+                      : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     }`}
+                  required
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center"
+                  onClick={() => setShowRegPassword(!showRegPassword)}
                 >
-                  {getPasswordStrengthText(passwordStrength)}
-                </span>
+                  {showRegPassword ? (
+                    <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                  ) : (
+                    <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                  )}
+                </button>
+                {renderCharacterIndicator(
+                  passwordCharCount,
+                  PASSWORD_LIMIT,
+                  isPasswordOverLimit,
+                  passwordCharsRemaining,
+                  false,
+                )}
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
-                <div
-                  className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 ${getPasswordStrengthColor(
-                    passwordStrength,
-                  )}`}
-                  style={{ width: `${passwordStrength}%` }}
-                ></div>
+
+              {/* Confirm Password */}
+              <div className="relative text-black">
+                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
+                  <LockClosedIcon className="h-4 w-4 text-gray-400" />
+                </div>
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Confirm Password"
+                  value={confirmPassword}
+                  maxLength={128}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-colors"
+                  required
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? (
+                    <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                  ) : (
+                    <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                  )}
+                </button>
               </div>
             </div>
-          )}
 
-          <div className="space-y-2 text-black">
-            <label className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700">Date of Birth</label>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
-              <select
-                value={dobMonth}
-                onChange={(e) => setDobMonth(e.target.value)}
-                className="block w-full px-2 sm:px-3 py-3 sm:py-3.5 lg:py-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors"
-                required
-              >
-                <option value="">Month</option>
-                {months.map((month) => (
-                  <option key={month.value} value={month.value}>
-                    {month.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={dobDay}
-                onChange={(e) => setDobDay(e.target.value)}
-                className="block w-full px-2 sm:px-3 py-3 sm:py-3.5 lg:py-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors"
-                required
-              >
-                <option value="">Day</option>
-                {days.map((day) => (
-                  <option key={day} value={day}>
-                    {day}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={dobYear}
-                onChange={(e) => setDobYear(e.target.value)}
-                className="block w-full px-2 sm:px-3 py-3 sm:py-3.5 lg:py-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors"
-                required
-              >
-                <option value="">Year</option>
-                {years.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
+            {/* Right Column */}
+            <div className="space-y-3">
+              {/* Password Strength */}
+              {passwordReg && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-gray-600">Password strength:</span>
+                    <span
+                      className={`font-medium ${passwordStrength >= 75
+                          ? "text-green-600"
+                          : passwordStrength >= 50
+                            ? "text-blue-600"
+                            : passwordStrength >= 25
+                              ? "text-yellow-600"
+                              : "text-red-600"
+                        }`}
+                    >
+                      {getPasswordStrengthText(passwordStrength)}
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-1">
+                    <div
+                      className={`h-1 rounded-full transition-all duration-300 ${getPasswordStrengthColor(
+                        passwordStrength,
+                      )}`}
+                      style={{ width: `${passwordStrength}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
+
+              {/* Date of Birth */}
+              <div className="space-y-1 text-black">
+                <label className="block text-xs font-medium text-gray-700">Date of Birth</label>
+                <div className="grid grid-cols-3 gap-1 sm:gap-2">
+                  <select
+                    value={dobMonth}
+                    onChange={(e) => setDobMonth(e.target.value)}
+                    className="block w-full px-1 sm:px-2 py-2 sm:py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm transition-colors"
+                    required
+                  >
+                    <option value="">Month</option>
+                    {months.map((month) => (
+                      <option key={month.value} value={month.value}>
+                        {month.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={dobDay}
+                    onChange={(e) => setDobDay(e.target.value)}
+                    className="block w-full px-1 sm:px-2 py-2 sm:py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm transition-colors"
+                    required
+                  >
+                    <option value="">Day</option>
+                    {days.map((day) => (
+                      <option key={day} value={day}>
+                        {day}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={dobYear}
+                    onChange={(e) => setDobYear(e.target.value)}
+                    className="block w-full px-1 sm:px-2 py-2 sm:py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm transition-colors"
+                    required
+                  >
+                    <option value="">Year</option>
+                    {years.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Username */}
+              <div>
+                <input
+                  type="text"
+                  placeholder="Choose a nickname (optional)"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  maxLength={30}
+                  className={`text-black block w-full px-2 sm:px-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${isUsernameOverLimit
+                      ? "border-red-500 focus:ring-red-400 focus:border-red-500"
+                      : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
+                    }`}
+                />
+                {renderCharacterIndicator(usernameCharCount, USERNAME_LIMIT, isUsernameOverLimit, usernameCharsRemaining, false)}
+              </div>
+
+              {/* About - Smaller */}
+              <div>
+                <textarea
+                  rows={2}
+                  placeholder="Tell us about yourself (optional)"
+                  value={about}
+                  onChange={(e) => setAbout(e.target.value)}
+                  maxLength={500}
+                  className={`text-black block w-full px-2 sm:px-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 resize-none text-sm transition-colors ${isAboutOverLimit
+                      ? "border-red-500 focus:ring-red-400 focus:border-red-500"
+                      : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
+                    }`}
+                />
+                {renderCharacterIndicator(aboutCharCount, ABOUT_LIMIT, isAboutOverLimit, aboutCharsRemaining, false)}
+              </div>
             </div>
           </div>
 
-          <div>
-            <input
-              type="text"
-              placeholder="Choose a nickname (optional)"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              maxLength={30}
-              className={`text-black block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm sm:text-base lg:text-lg transition-colors ${isUsernameOverLimit
-                  ? "border-red-500 focus:ring-red-400 focus:border-red-500"
-                  : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-                }`}
-            />
-            {renderCharacterIndicator(usernameCharCount, USERNAME_LIMIT, isUsernameOverLimit, usernameCharsRemaining)}
-          </div>
-
-          <div>
-            <textarea
-              rows={3}
-              placeholder="Tell us about yourself (optional)"
-              value={about}
-              onChange={(e) => setAbout(e.target.value)}
-              maxLength={500}
-              className={`text-black block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 resize-none text-sm sm:text-base lg:text-lg transition-colors ${isAboutOverLimit
-                  ? "border-red-500 focus:ring-red-400 focus:border-red-500"
-                  : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-                }`}
-            />
-            {renderCharacterIndicator(aboutCharCount, ABOUT_LIMIT, isAboutOverLimit, aboutCharsRemaining)}
-          </div>
-
+          {/* Error Message */}
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
-              <p className="text-sm sm:text-base text-red-600">{error}</p>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-3">
+              <p className="text-xs sm:text-sm text-red-600">{error}</p>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={
-              isLoading ||
-              isFirstNameEmpty ||
-              isLastNameEmpty ||
-              hasFirstNameNumbers ||
-              hasLastNameNumbers ||
-              isFirstNameOverLimit ||
-              isLastNameOverLimit ||
-              isUsernameOverLimit ||
-              isAboutOverLimit ||
-              isPasswordOverLimit
-            }
-            className={`w-full py-3 sm:py-3.5 lg:py-4 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm sm:text-base lg:text-lg ${isLoading ||
+          {/* Buttons - More compact */}
+          <div className="space-y-2">
+            <button
+              type="submit"
+              disabled={
+                isLoading ||
                 isFirstNameEmpty ||
                 isLastNameEmpty ||
                 hasFirstNameNumbers ||
@@ -583,40 +595,52 @@ export default function RegistrationForm({
                 isUsernameOverLimit ||
                 isAboutOverLimit ||
                 isPasswordOverLimit
-                ? "bg-gray-400 cursor-not-allowed text-gray-200"
-                : "bg-blue-600 text-white hover:bg-blue-700 transform hover:scale-[1.02]"
-              }`}
-          >
-            {isLoading ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white mr-2"></div>
-                Creating Account...
-              </div>
-            ) : (
-              "Create Account"
-            )}
-          </button>
-
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300" />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white text-gray-500">or</span>
-            </div>
-          </div>
-
-          {/* Switch to Login Button */}
-          <div className="text-center space-y-3">
-            <p className="text-xs sm:text-sm md:text-base text-gray-600">Already have an account?</p>
-            <button
-              type="button"
-              onClick={onSwitchToLogin}
-              className="w-full py-3 sm:py-3.5 lg:py-4 px-4 border-2 border-blue-600 text-blue-600 rounded-lg font-medium hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 text-sm sm:text-base lg:text-lg transform hover:scale-[1.02]"
+              }
+              className={`w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm ${isLoading ||
+                  isFirstNameEmpty ||
+                  isLastNameEmpty ||
+                  hasFirstNameNumbers ||
+                  hasLastNameNumbers ||
+                  isFirstNameOverLimit ||
+                  isLastNameOverLimit ||
+                  isUsernameOverLimit ||
+                  isAboutOverLimit ||
+                  isPasswordOverLimit
+                  ? "bg-gray-400 cursor-not-allowed text-gray-200"
+                  : "bg-blue-600 text-white hover:bg-blue-700 transform hover:scale-[1.02]"
+                }`}
             >
-              Sign In to Existing Account
+              {isLoading ? (
+                <div className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Creating Account...
+                </div>
+              ) : (
+                "Create Account"
+              )}
             </button>
+
+            {/* Divider */}
+            <div className="relative my-3">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">or</span>
+              </div>
+            </div>
+
+            {/* Switch to Login Button */}
+            <div className="text-center">
+              <p className="text-xs text-gray-600 mb-2">Already have an account?</p>
+              <button
+                type="button"
+                onClick={onSwitchToLogin}
+                className="w-full py-2.5 sm:py-3 px-4 border-2 border-blue-600 text-blue-600 rounded-lg font-medium hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 text-sm transform hover:scale-[1.02]"
+              >
+                Sign In to Existing Account
+              </button>
+            </div>
           </div>
         </form>
       </div>
