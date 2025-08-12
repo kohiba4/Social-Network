@@ -202,7 +202,7 @@ export default function Post({
         <div className="h-10 w-10 rounded-full overflow-hidden mr-3 transition-transform duration-200 hover:scale-105">
           {user.profileImage ? (
             <Image
-              src={"http://localhost:8080" + user.profileImage}
+              src={"http://localhost:8080/" + user.profileImage}
               alt={`${user.username}'s profile`}
               width={40}
               height={40}
@@ -236,7 +236,7 @@ export default function Post({
       </div>
 
       {/* Post content */}
-      <p className="text-gray-800 dark:text-gray-200 mb-4 whitespace-pre-wrap">
+      <p className="text-gray-800 dark:text-gray-200 mb-4 whitespace-pre-wrap break-words overflow-wrap-anywhere">
         {content}
       </p>
 
@@ -336,6 +336,7 @@ export default function Post({
                     type="text"
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
+                    maxLength={500}
                     placeholder="Write a comment..."
                     className="border p-2 rounded-lg w-full transition-all duration-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:scale-[1.02] mx-1 my-2"
                   />
@@ -384,7 +385,7 @@ export default function Post({
                           {comment.user?.profileImage ? (
                             <Image
                               src={
-                                "http://localhost:8080" +
+                                "http://localhost:8080/" +
                                 comment.user.profileImage
                               }
                               alt={`${comment.user.username}'s profile`}
@@ -404,19 +405,19 @@ export default function Post({
                         </div>
 
                         {/* Comment Content */}
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 overflow-hidden">
                           <div className="flex items-center space-x-2 mb-1">
-                            <span className="font-medium text-gray-900 dark:text-white text-sm">
+                            <span className="font-medium text-gray-900 dark:text-white text-sm break-words">
                               {comment.user?.username || "Unknown User"}
                             </span>
-                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                            <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                               {formatDistanceToNow(
                                 new Date(comment.createdAt),
                                 { addSuffix: true },
                               )}
                             </span>
                           </div>
-                          <p className="text-gray-800 dark:text-gray-200 text-sm whitespace-pre-wrap">
+                          <p className="text-gray-800 dark:text-gray-200 text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere hyphens-auto">
                             {comment.content}
                           </p>
 

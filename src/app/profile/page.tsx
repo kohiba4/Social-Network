@@ -54,7 +54,8 @@ export default function Page() {
         if (response.ok) {
           const data = await response.json()
           setProfileData(data)
-          setIsPrivate(data.is_private)
+          // Handle both snake_case and camelCase formats
+          setIsPrivate(data.is_private || data.isPrivate || false)
           setEditFormData({
             firstName: data.firstName || "",
             lastName: data.lastName || "",
@@ -203,7 +204,17 @@ export default function Page() {
 
       if (response.ok) {
         const updatedData = await response.json()
-        setProfileData(updatedData)
+        // Preserve all existing data and merge with updates
+        setProfileData(prevData => ({
+          ...prevData,
+          ...updatedData,
+          // Ensure privacy state is preserved
+          isPrivate: updatedData.isPrivate !== undefined ? updatedData.isPrivate : isPrivate,
+          // Preserve counts that might not be in the update response
+          followers: updatedData.followers ?? prevData?.followers ?? 0,
+          following: updatedData.following ?? prevData?.following ?? 0,
+          posts: updatedData.posts ?? prevData?.posts ?? 0,
+        }))
         setShowEditPopup(false)
         alert("Profile updated successfully!")
       } else {
@@ -238,7 +249,16 @@ export default function Page() {
 
       if (response.ok) {
         const updated = await response.json()
-        setProfileData(updated)
+        // Preserve existing data that might not be returned from the edit endpoint
+        setProfileData(prevData => ({
+          ...prevData,
+          ...updated,
+          // Ensure these fields are preserved if they exist in the previous data
+          followers: updated.followers ?? prevData?.followers ?? 0,
+          following: updated.following ?? prevData?.following ?? 0,
+          posts: updated.posts ?? prevData?.posts ?? 0,
+          isPrivate: newPrivacyStatus,
+        }))
         setIsPrivate(newPrivacyStatus)
       } else {
         console.error("Failed to toggle visibility")

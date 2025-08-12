@@ -12,33 +12,6 @@ import (
 
 const serverPort = ":8080"
 
-// Panic recovery middleware
-func recoveryMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if err := recover(); err != nil {
-				log.Printf("🚨 PANIC RECOVERED: %v", err)
-				log.Printf("📍 Request: %s %s", r.Method, r.URL.Path)
-				log.Printf("🔍 User-Agent: %s", r.Header.Get("User-Agent"))
-
-				// Send error response
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusInternalServerError)
-				w.Write([]byte(`{"error": "Internal server error", "message": "Server panic recovered"}`))
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
-}
-
-// Request logging middleware
-// func loggingMiddleware(next http.Handler) http.Handler {
-// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 		log.Printf("📥 %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
-// 		next.ServeHTTP(w, r)
-// 	})
-// }
-
 func main() {
 	if err := sqlite.InitDB(); err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
@@ -47,8 +20,6 @@ func main() {
 
 	router := mux.NewRouter()
 
-	// Middleware in correct order
-	router.Use(recoveryMiddleware) // First - catch all panics
 	// router.Use(loggingMiddleware)  // Second - log requests
 	router.Use(enableCORS) // Third - handle CORS
 
@@ -97,7 +68,6 @@ func main() {
 	router.HandleFunc("/api/groups/invite/reject/{id}", handlers.RejectGroupInviteHandler).Methods("POST", "OPTIONS")
 
 
-	router.Use(enableCORS)
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)

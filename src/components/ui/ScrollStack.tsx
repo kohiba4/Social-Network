@@ -39,7 +39,7 @@ interface ScrollStackProps {
 const ScrollStack: React.FC<ScrollStackProps> = ({
   children,
   className = "",
-  itemDistance = 100,
+  itemDistance = 0,
   itemScale = 0.03,
   itemStackDistance = 30,
   stackPosition = "13%",

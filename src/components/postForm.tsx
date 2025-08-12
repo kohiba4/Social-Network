@@ -372,6 +372,7 @@ export default function PostForm({
               placeholder="What's on your mind?"
               value={postText}
               onChange={(e) => setPostText(e.target.value)}
+              maxLength={CHARACTER_LIMIT}
               rows={3}
               className={`border p-2 sm:p-3 rounded-xl w-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 resize-none text-sm sm:text-base ${
                 isOverLimit 

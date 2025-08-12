@@ -16,7 +16,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import Particles from "@/components/ui/Particles";
 
 export default function Page() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,9 +29,10 @@ export default function Page() {
     null,
   ); // not used?
 
-  console.log("userid in users/[userid]:", userid);
-  console.log("Session in users/[userid]:", session?.user.id);
   useEffect(() => {
+    // Wait for session to finish loading before checking authentication
+    if (status === "loading") return;
+    
     if (!session) {
       router.push("/api/auth/login");
       return;
@@ -73,7 +74,7 @@ export default function Page() {
     };
 
     fetchProfile();
-  }, [session, router]);
+  }, [session, router, status, userid]);
 
   const handleFollowToggle = async () => {
     console.log(
@@ -118,6 +119,14 @@ export default function Page() {
       console.error("Error toggling follow status:", error);
     }
   };
+
+  if (status === "loading") {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
 
   if (!session) {
     return null;
