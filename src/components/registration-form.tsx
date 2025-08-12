@@ -52,6 +52,14 @@ export default function RegistrationForm({
   const aboutCharCount = about.length
   const passwordCharCount = passwordReg.length
 
+  // Check if fields are effectively empty (only whitespace)
+  const isFirstNameEmpty = firstName.trim().length === 0
+  const isLastNameEmpty = lastName.trim().length === 0
+  
+  // Check if names contain numbers
+  const hasFirstNameNumbers = /\d/.test(firstName)
+  const hasLastNameNumbers = /\d/.test(lastName)
+
   const isFirstNameOverLimit = firstNameCharCount > FIRST_NAME_LIMIT
   const isLastNameOverLimit = lastNameCharCount > LAST_NAME_LIMIT
   const isUsernameOverLimit = usernameCharCount > USERNAME_LIMIT
@@ -138,7 +146,36 @@ export default function RegistrationForm({
     setError("")
     setIsLoading(true)
 
-    if (!firstName || !lastName || !dobMonth || !dobDay || !dobYear || !emailReg || !passwordReg || !confirmPassword) {
+    // Trim whitespace and check for empty fields
+    const trimmedFirstName = firstName.trim()
+    const trimmedLastName = lastName.trim()
+
+    if (!trimmedFirstName || !trimmedLastName) {
+      if (!trimmedFirstName && !trimmedLastName) {
+        setError("First name and last name are required")
+      } else if (!trimmedFirstName) {
+        setError("First name is required")
+      } else if (!trimmedLastName) {
+        setError("Last name is required")
+      }
+      setIsLoading(false)
+      return
+    }
+
+    // Check if names contain numbers
+    if (hasFirstNameNumbers || hasLastNameNumbers) {
+      if (hasFirstNameNumbers && hasLastNameNumbers) {
+        setError("First name and last name cannot contain numbers")
+      } else if (hasFirstNameNumbers) {
+        setError("First name cannot contain numbers")
+      } else if (hasLastNameNumbers) {
+        setError("Last name cannot contain numbers")
+      }
+      setIsLoading(false)
+      return
+    }
+
+    if (!dobMonth || !dobDay || !dobYear || !emailReg || !passwordReg || !confirmPassword) {
       setError("All required fields must be filled")
       setIsLoading(false)
       return
@@ -191,9 +228,9 @@ export default function RegistrationForm({
     const dateOfBirth = `${dobYear}-${dobMonth.padStart(2, "0")}-${dobDay.padStart(2, "0")}`
 
     const formData = new FormData()
-    formData.append("username", username || `${firstName.toLowerCase()}${lastName.toLowerCase()}`)
-    formData.append("firstName", firstName)
-    formData.append("lastName", lastName)
+    formData.append("username", username || `${trimmedFirstName.toLowerCase()}${trimmedLastName.toLowerCase()}`)
+    formData.append("firstName", trimmedFirstName)
+    formData.append("lastName", trimmedLastName)
     formData.append("gender", "")
     formData.append("dob", dateOfBirth)
     formData.append("about", about)
@@ -288,7 +325,7 @@ export default function RegistrationForm({
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 maxLength={30}
-                className={`block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors ${isFirstNameOverLimit ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
+                className={`block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors ${isFirstNameOverLimit || (firstName && isFirstNameEmpty) || hasFirstNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
                   }`}
                 required
               />
@@ -298,6 +335,12 @@ export default function RegistrationForm({
                 isFirstNameOverLimit,
                 firstNameCharsRemaining,
               )}
+              {firstName && isFirstNameEmpty && (
+                <p className="text-red-500 text-xs mt-1">First name cannot be empty or contain only spaces</p>
+              )}
+              {hasFirstNameNumbers && (
+                <p className="text-red-500 text-xs mt-1">First name cannot contain numbers</p>
+              )}
             </div>
             <div>
               <input
@@ -306,7 +349,7 @@ export default function RegistrationForm({
                 value={lastName}
                 maxLength={30}
                 onChange={(e) => setLastName(e.target.value)}
-                className={`block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors ${isLastNameOverLimit ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
+                className={`block w-full px-3 py-3 sm:py-3.5 lg:py-4 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm sm:text-base lg:text-lg transition-colors ${isLastNameOverLimit || (lastName && isLastNameEmpty) || hasLastNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
                   }`}
                 required
               />
@@ -315,6 +358,12 @@ export default function RegistrationForm({
                 LAST_NAME_LIMIT,
                 isLastNameOverLimit,
                 lastNameCharsRemaining,
+              )}
+              {lastName && isLastNameEmpty && (
+                <p className="text-red-500 text-xs mt-1">Last name cannot be empty or contain only spaces</p>
+              )}
+              {hasLastNameNumbers && (
+                <p className="text-red-500 text-xs mt-1">Last name cannot contain numbers</p>
               )}
             </div>
           </div>
@@ -514,6 +563,10 @@ export default function RegistrationForm({
             type="submit"
             disabled={
               isLoading ||
+              isFirstNameEmpty ||
+              isLastNameEmpty ||
+              hasFirstNameNumbers ||
+              hasLastNameNumbers ||
               isFirstNameOverLimit ||
               isLastNameOverLimit ||
               isUsernameOverLimit ||
@@ -521,6 +574,10 @@ export default function RegistrationForm({
               isPasswordOverLimit
             }
             className={`w-full py-3 sm:py-3.5 lg:py-4 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm sm:text-base lg:text-lg ${isLoading ||
+                isFirstNameEmpty ||
+                isLastNameEmpty ||
+                hasFirstNameNumbers ||
+                hasLastNameNumbers ||
                 isFirstNameOverLimit ||
                 isLastNameOverLimit ||
                 isUsernameOverLimit ||
