@@ -187,7 +187,7 @@ func IsFollowing(db *sql.DB, followerID int, targetID int) (bool, error) {
 	return exists, nil
 }
 
-func HasRequested(db *sql.DB, followerID int, targetID int) (bool, error) {
+func  (db *sql.DB, followerID int, targetID int) (bool, error) {
 	var exists bool
 	query := `SELECT EXISTS(
   SELECT 1 FROM followers

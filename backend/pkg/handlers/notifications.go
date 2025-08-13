@@ -181,7 +181,7 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
             n.type,
             n.reference_id,
             CASE 
-                WHEN n.type = 'follow_request' THEN u.username
+                WHEN n.type IN ('follow_request', 'new_follower', 'accepted_follow_request') THEN u.username
                 WHEN n.type = 'group_invite' THEN gi.group_id || ''  -- or any other useful group info
                 ELSE NULL
             END AS from_user,
@@ -190,7 +190,8 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
             n.created_at
         FROM notifications n
             LEFT JOIN users u 
-                ON n.type = 'follow_request' AND n.reference_id = u.id
+  ON n.type IN ('follow_request', 'new_follower', 'accepted_follow_request')
+  AND u.id = n.reference_id
             LEFT JOIN group_invitations gi 
                 ON n.type = 'group_invite' AND n.reference_id = gi.id
             WHERE n.user_id = ?
@@ -252,7 +253,9 @@ func MarkNotificationsAsRead(userID int) error {
 
 // handles fetching notifications for a user
 func GetNotificationsHandler(w http.ResponseWriter, r *http.Request) {
+	log.Printf("GetNotificationsHandler called")
 	userIDStr := r.URL.Query().Get("userId")
+	log.Printf("GetNotificationsHandler called for userId: %s", userIDStr)
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
@@ -268,6 +271,7 @@ func GetNotificationsHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(notifications)
+	log.Printf("GetNotificationsHandler: Fetched %d notifications for user %d", len(notifications), userID)
 }
 
 // deletes notification upon unfollow

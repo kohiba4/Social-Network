@@ -15,12 +15,12 @@ export function useNotifications(userId: string | undefined) {
 
     const fetchNotificationHistory = async () => {
       try {
-        const response = await fetch(
-          `http://localhost:8080/api/notifications?userId=${userId}`,
-          {
-            credentials: "include",
-          },
-        );
+        const url = new URL("http://localhost:8080/api/notifications");
+      url.searchParams.append("userId", userId);
+
+      const response = await fetch(url.toString(), {
+        credentials: "include", // keep cookies for NextAuth
+      });
         if (response.ok) {
           const data = await response.json();
           setNotifications(data);
