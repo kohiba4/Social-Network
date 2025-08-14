@@ -69,11 +69,22 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 		) AS unread_count
 		FROM users u
 		WHERE u.id != ?
+		  	AND EXISTS (
+				SELECT 1
+				FROM followers f
+				WHERE 
+					f.status = 'accepted'
+					AND (
+						(f.follower_id = ? AND f.following_id = u.id)
+						OR
+						(f.follower_id = u.id AND f.following_id = ?)
+					)
+			)
 		ORDER BY sent_at DESC
 
 	`
 
-	rows, err := sqlite.DB.Query(query, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID)
+	rows, err := sqlite.DB.Query(query, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID)
 
 	if err != nil {
 		fmt.Println("Error fetching users:", err)
