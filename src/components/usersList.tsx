@@ -37,7 +37,7 @@ export default function UsersListComponent({
 }: UsersListProps) {
   const [searchQuery, setSearchQuery] = useState("")
 
-  const filteredUsers = users.filter(
+  const filteredUsers = users?.filter(
     (user) => !searchQuery || user.username.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
@@ -86,14 +86,14 @@ export default function UsersListComponent({
 
       {/* Users List */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
-        {filteredUsers.length === 0 ? (
+        {filteredUsers?.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 text-gray-500 dark:text-gray-400">
             <div className="text-4xl mb-2"><Search /></div> {/* Simple text icon */}
             <p className="text-sm">No conversations found</p>
           </div>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-            {filteredUsers.map((user) => {
+            {filteredUsers?.map((user) => {
               const isSelected = selectedUser?.id === user.id
               const isOnline = onlineUsers.includes(String(user.id))
 
@@ -177,8 +177,8 @@ export default function UsersListComponent({
       {/* Footer with user count */}
       <div className="p-3 sm:p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
         <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-          {filteredUsers.length} conversation{filteredUsers.length !== 1 ? "s" : ""}
-          {onlineUsers.length > 0 && <span className="ml-2">• {onlineUsers.length} online</span>}
+          {filteredUsers?.length} conversation{filteredUsers?.length !== 1 ? "s" : ""}
+          {onlineUsers?.length > 0 && <span className="ml-2">• {onlineUsers?.length} online</span>}
         </p>
       </div>
     </div>
