@@ -326,7 +326,7 @@ func DeleteFollowNotification(fromUserID int, toUserID int) error {
 		// Send real-time notification removal with username
 		go SendNotificationRemoval(fromUserID, usernameA)
 
-	} else {
+	} 
 		// Delete normal follow notifications
 		query = `
             DELETE FROM notifications 
@@ -342,7 +342,6 @@ func DeleteFollowNotification(fromUserID int, toUserID int) error {
 		// Send real-time notification removal with username
 		go SendNotificationRemoval(toUserID, username)
 
-	}
 
 	return nil
 }

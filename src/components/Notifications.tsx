@@ -160,7 +160,7 @@ export default function NotificationsContainer() {
       >
         <div className="flex flex-col gap-1 flex-grow">
           <div className="flex items-center gap-2">
-            {(notification.type === "follow_request" || notification.type === "new_follower") && (
+            {(notification.type === "follow_request" || notification.type === "new_follower" || notification.type ==="accepted_follow_request") && (
               <span className="font-semibold text-gray-900">
                 {notification.fromUser}
               </span>

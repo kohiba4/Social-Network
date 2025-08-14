@@ -55,6 +55,7 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error checking follow request status", http.StatusInternalServerError)
 		return
 	}
+	log.Printf("✅User %d is following %d: %v, has requested: %v", followerID, targetID, isFollowing, hasRequested)
 
 	// to get the username of follower and privacy status
 	// getProfile, err := GetProfileByID(sqlite.DB, followerID)
@@ -66,19 +67,29 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := getProfile.Username
-	isPrivate := getProfile.IsPrivate
+	isPrivate, err := CheckAccPrivacy(targetID)
+	if err != nil {
+		log.Printf("Error checking privacy for user %d: %v", targetID, err)
+		http.Error(w, "Failed to check privacy", http.StatusInternalServerError)
+		return
+	}
+
+	// to keep track if the request was to unfollow
+	var unfollow bool
 
 	if isFollowing || hasRequested {
-		// Unfollow and remove notification
+		// Unfollow
 		if err := UnfollowUser(sqlite.DB, followerID, targetID); err != nil {
 			log.Printf("Error unfollowing: %v", err)
 			http.Error(w, "Failed to unfollow", http.StatusInternalServerError)
 			return
 		}
+
 		if err := DeleteFollowNotification(followerID, targetID); err != nil {
 			log.Printf("Error deleting notification: %v", err)
 		}
 		log.Printf("User %d unfollowed user %d", followerID, targetID)
+		unfollow = true // set unfollow to true
 	} else {
 		// Follow
 		err = FollowUser(sqlite.DB, followerID, targetID)
@@ -104,12 +115,9 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	var notificationType string
 	var notificationMessage string
 
-	if isFollowing || hasRequested {
-		// Delete the previous follow notification instead of creating an unfollow notification
-		if err := DeleteFollowNotification(followerID, targetID); err != nil {
-			log.Printf("Error deleting follow notification: %v", err)
-		}
-	} else {
+	// If the request was to follow instead
+	if !unfollow {
+
 		if isPrivate {
 			log.Printf("The user %d is private, sending follow request notification", targetID)
 			notificationType = "follow_request"
@@ -133,9 +141,18 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 
 		go SendNotification(targetID, notification)
 		log.Printf("Notification dispatched for user %d", targetID)
+		}
+}
 
+func CheckAccPrivacy(userID int) (bool, error) {
+	var isPrivate bool
+	query := `SELECT is_private FROM users WHERE id = ?`
+	err := sqlite.DB.QueryRow(query, userID).Scan(&isPrivate)
+	if err != nil {
+		log.Printf("Error checking account privacy for user %d: %v", userID, err)
+		return false, err
 	}
-
+	return isPrivate, nil
 }
 
 func GetUserProfile(db *sql.DB, userID int, viewerID int) (*models.FollowRequest, error) {
@@ -187,7 +204,7 @@ func IsFollowing(db *sql.DB, followerID int, targetID int) (bool, error) {
 	return exists, nil
 }
 
-func  (db *sql.DB, followerID int, targetID int) (bool, error) {
+func HasRequested(db *sql.DB, followerID int, targetID int) (bool, error) {
 	var exists bool
 	query := `SELECT EXISTS(
   SELECT 1 FROM followers
