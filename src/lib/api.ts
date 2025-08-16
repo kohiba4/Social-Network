@@ -77,6 +77,12 @@ export type ProfileData = {
   isFollowing?: boolean; // Optional, if not always present
   hasRequestedFollow?: boolean; // Optional, if not always present
   cover: string;
+  // Additional registration fields
+  gender?: string;
+  dob?: string; // Date of birth
+  nickname?: string;
+  lastActive?: string;
+  joinDate?: string;
 };
 
 export type FollowRequest = {

@@ -475,103 +475,147 @@ export default function GroupPage() {
 
           {/* Group Members Modal */}
           {showMembersModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-in fade-in duration-300">
-              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg w-full max-w-md max-h-[90vh] overflow-auto animate-in zoom-in-95 slide-in-from-bottom-2 duration-300">
-                <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Group Members</h2>
-
-                <input
-                  type="text"
-                  placeholder="Search users to invite..."
-                  className="w-full mb-4 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  value={searchTerm}
-                  maxLength={30}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-
-                {searchLoading && <p className="mb-2 text-gray-600 dark:text-gray-400">Searching...</p>}
-                {searchResults?.length > 0 && (
-                  <ul className="mb-4 max-h-40 overflow-y-auto border border-gray-200 rounded-md dark:border-gray-700">
-                    {searchResults.map((user) => (
-                      <li
-                        key={user.id}
-                        className="flex justify-between items-center px-3 py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-700 text-gray-800 dark:text-gray-200"
-                      >
-                        <span>{user.username}</span>
-                        {user.isMember ? (
-                          <span className="text-green-600 text-sm">Member</span>
-                        ) : user.isInvited ? (
-                          <button
-                            disabled
-                            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-transparent hover:bg-gray-100 hover:text-accent-foreground h-9 px-3 py-1 text-orange-500 cursor-not-allowed select-none dark:hover:bg-gray-700"
-                            title="Invite pending"
-                          >
-                            Invited
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleInvite(user.id)}
-                            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-700 h-9 px-3 py-1"
-                            title="Invite user"
-                          >
-                            Invite
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Current Members</h3>
-                <ul className="space-y-2 max-h-60 overflow-y-auto border border-gray-200 rounded-md p-2 dark:border-gray-700">
-                  {members.map((member) => (
-                    <li key={member.id} className="text-gray-800 dark:text-gray-200 flex items-center justify-between">
-                      <span>{member.username}</span>
-                      {member.role === "creator" && (
-                        <span className="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">
-                          Admin
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-
-                {joinRequests.length > 0 && (
-                  <div className="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700">
-                    <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Join Requests</h3>
-                    <ul className="space-y-2">
-                      {joinRequests.map((user) => (
-                        <li
-                          key={user.id}
-                          className="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-700 text-gray-800 dark:text-gray-200"
-                        >
-                          <span>{user.username}</span>
-                          <div className="flex gap-2">
-                            <button
-                              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-green-500 text-white hover:bg-green-600 h-9 px-3 py-1"
-                              onClick={() => handleAccept(user.id)}
-                            >
-                              Accept
-                            </button>
-                            <button
-                              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-red-500 text-white hover:bg-red-600 h-9 px-3 py-1"
-                              onClick={() => handleReject(user.id)}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+            <div className="fixed inset-0 bg-gray bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 border border-gray-200 dark:border-gray-700">
+                {/* Modal Header */}
+                <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-700 dark:to-gray-600 rounded-t-2xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                        <Users className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Group Members</h2>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">Manage members and invite new people</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setShowMembersModal(false)}
+                      className="p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors duration-200 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
                   </div>
-                )}
+                </div>
 
-                <div className="mt-6 flex justify-end">
-                  <button
-                    onClick={() => setShowMembersModal(false)}
-                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-gray-300 text-gray-800 hover:bg-gray-400 h-10 px-4 py-2 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-                  >
-                    Close
-                  </button>
+                {/* Modal Content */}
+                <div className="px-6 py-6 space-y-6">
+                  {/* Search Input */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+                      Invite New Members
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Search users to invite..."
+                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 transition-all duration-200"
+                      value={searchTerm}
+                      maxLength={30}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    {searchLoading && (
+                      <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 text-sm">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                        Searching...
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Search Results */}
+                  {searchResults?.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Search Results</h4>
+                      <div className="max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700/50">
+                        {searchResults.map((user) => (
+                          <div
+                            key={user.id}
+                            className="flex justify-between items-center px-4 py-3 border-b border-gray-200 last:border-b-0 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-700 transition-colors duration-200"
+                          >
+                            <span className="font-medium text-gray-800 dark:text-gray-200">{user.username}</span>
+                            {user.isMember ? (
+                              <span className="px-3 py-1 bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-sm font-medium rounded-full">
+                                Member
+                              </span>
+                            ) : user.isInvited ? (
+                              <span className="px-3 py-1 bg-orange-100 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400 text-sm font-medium rounded-full">
+                                Invited
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => handleInvite(user.id)}
+                                className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+                                title="Invite user"
+                              >
+                                Invite
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Current Members */}
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Current Members ({members.length})</h4>
+                    <div className="max-h-60 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700/50">
+                      {members.map((member) => (
+                        <div key={member.id} className="flex items-center justify-between px-4 py-3 border-b border-gray-200 last:border-b-0 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-700 transition-colors duration-200">
+                          <span className="font-medium text-gray-800 dark:text-gray-200">{member.username}</span>
+                          {member.role === "creator" && (
+                            <span className="px-3 py-1 bg-gradient-to-r from-yellow-400 to-orange-400 text-white text-xs font-bold rounded-full shadow-sm">
+                              Admin
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Join Requests */}
+                  {joinRequests.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                        Join Requests ({joinRequests.length})
+                      </h4>
+                      <div className="space-y-3 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700/50 p-4">
+                        {joinRequests.map((user) => (
+                          <div
+                            key={user.id}
+                            className="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-600"
+                          >
+                            <span className="font-medium text-gray-800 dark:text-gray-200">{user.username}</span>
+                            <div className="flex gap-2">
+                              <button
+                                className="px-4 py-2 bg-green-500 text-white hover:bg-green-600 rounded-lg transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+                                onClick={() => handleAccept(user.id)}
+                              >
+                                Accept
+                              </button>
+                              <button
+                                className="px-4 py-2 bg-red-500 text-white hover:bg-red-600 rounded-lg transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+                                onClick={() => handleReject(user.id)}
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Modal Footer */}
+                <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 rounded-b-2xl">
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => setShowMembersModal(false)}
+                      className="px-6 py-2.5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white font-medium rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                    >
+                      Close
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
