@@ -24,6 +24,8 @@ type User struct {
 type ChatUser struct {
 	UserID       string `json:"id"`
 	Username     string `json:"username"`
+	FirstName    string `json:"firstName"`
+	LastName     string `json:"lastName"`
 	Pfp          string `json:"profile_picture"`
 }
 type UserFollowers struct {

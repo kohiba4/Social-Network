@@ -431,7 +431,7 @@ func checkProfileAccess(currentUserID, profileID int) (canView bool, isFollowing
 
 func isValidImageType(filename string) bool {
 	ext := strings.ToLower(filepath.Ext(filename))
-	validExts := []string{".jpg", ".jpeg", ".png", ".gif"}
+	validExts := []string{".jpg", ".jpeg", ".png", ".gif", ".svg"}
 	for _, validExt := range validExts {
 		if ext == validExt {
 			return true

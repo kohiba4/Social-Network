@@ -67,20 +67,20 @@ export default function ChatBox({
       try {
         const res = selectedUser
           ? // for private chat
-            await fetch("http://localhost:8080/api/chatMessages", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                senderID: Number.parseInt(session.user.id),
-                receiverID: Number.parseInt(selectedUser.id),
-              }),
-            })
+          await fetch("http://localhost:8080/api/chatMessages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              senderID: Number.parseInt(session.user.id),
+              receiverID: Number.parseInt(selectedUser.id),
+            }),
+          })
           : // for group chat
-            await fetch("http://localhost:8080/api/groupChatMessages", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ groupID: selectedGroup }),
-            })
+          await fetch("http://localhost:8080/api/groupChatMessages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ groupID: selectedGroup }),
+          })
 
         if (res.ok) {
           const data = await res.json()
@@ -112,7 +112,7 @@ export default function ChatBox({
 
   // Mark messages as read
   useEffect(() => {
-    ;(messages ?? []).forEach((msg) => {
+    ; (messages ?? []).forEach((msg) => {
       if (msg.sender === String(selectedUser?.id) && msg.receiver === String(session?.user?.id) && !msg.isRead) {
         setMessages((prev) => {
           return prev.map((msg) =>
@@ -147,9 +147,8 @@ export default function ChatBox({
     .map((msg, idx) => (
       <div
         key={msg.msgdate + idx}
-        className={`mb-3 flex ${
-          msg.sender === String(session?.user?.id) ? "justify-end" : "justify-start"
-        } animate-in fade-in slide-in-from-bottom-2 duration-300`}
+        className={`mb-3 flex ${msg.sender === String(session?.user?.id) ? "justify-end" : "justify-start"
+          } animate-in fade-in slide-in-from-bottom-2 duration-300`}
       >
         <div
           className={`max-w-[85%] sm:max-w-[75%] ${msg.sender === String(session?.user?.id) ? "order-2" : "order-1"}`}
@@ -158,10 +157,10 @@ export default function ChatBox({
           {msg.msgtype === "group_text" && msg.sender !== String(session?.user?.id) && (
             <div className="flex items-center gap-2 mb-1 px-2">
               <div className="w-6 h-6 flex-shrink-0">
-                <UserLogo pfp={msg.senderPfp} username={msg.senderUserName} />
+                <UserLogo pfp={msg.senderPfp} username={msg.senderUserName || msg.senderFirstName + " " + msg.senderLastName} />
               </div>
               <span className="text-xs font-medium text-gray-600 dark:text-gray-400 truncate">
-                {msg.senderUserName}
+                {msg.senderUserName || msg.senderFirstName + " " + msg.senderLastName}
               </span>
             </div>
           )}
@@ -170,10 +169,9 @@ export default function ChatBox({
           <div
             className={`inline-block px-3 py-2 rounded-2xl break-words 
               max-w-[75%] sm:max-w-[400px] 
-              ${
-                msg.sender === String(session?.user?.id)
-                  ? "bg-blue-500 text-white rounded-br-md"
-                  : "bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white rounded-bl-md"
+              ${msg.sender === String(session?.user?.id)
+                ? "bg-blue-500 text-white rounded-br-md"
+                : "bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white rounded-bl-md"
               } shadow-sm`}
           >
             {/* Message content */}
@@ -188,9 +186,8 @@ export default function ChatBox({
 
             {/* Message metadata */}
             <div
-              className={`flex items-center justify-end gap-1 mt-1 text-xs ${
-                msg.sender === String(session?.user?.id) ? "text-blue-100" : "text-gray-500 dark:text-gray-400"
-              }`}
+              className={`flex items-center justify-end gap-1 mt-1 text-xs ${msg.sender === String(session?.user?.id) ? "text-blue-100" : "text-gray-500 dark:text-gray-400"
+                }`}
             >
               <span>
                 {new Date(msg.msgdate).toLocaleTimeString([], {
@@ -283,6 +280,7 @@ export default function ChatBox({
       return
     }
 
+    // Send message via WebSocket
     socket.send(JSON.stringify(payload))
     if (msgType !== "typing" && msgType !== "isRead" && msgType !== "stop_typing") {
       setChatInput("")
@@ -311,7 +309,9 @@ export default function ChatBox({
     embedded: "flex flex-col h-[500px] sm:h-[900px] max-h-[80vh]",
   }
 
-  const headerTitle = selectedUser?.username || (selectedGroup ? "Group Chat" : "Chat")
+  const headerTitle =
+    selectedUser?.username ||
+    (selectedUser ? `${selectedUser.firstName} ${selectedUser.lastName}` : (selectedGroup ? "Group Chat" : "Chat"));
   const isOnline = selectedUser ? onlineUsers.includes(String(selectedUser.id)) : false
 
   return (
@@ -343,7 +343,7 @@ export default function ChatBox({
           {/* User/Group avatar */}
           {selectedUser && (
             <div className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0">
-              <UserLogo pfp={selectedUser.pfp} username={selectedUser.username} />
+              <UserLogo pfp={selectedUser.pfp} username={selectedUser.username || selectedUser.firstName + " " + selectedUser.lastName} />
             </div>
           )}
 
@@ -431,11 +431,10 @@ export default function ChatBox({
           <button
             onClick={() => sendMessage("text")}
             disabled={!chatInput.trim()}
-            className={`p-2.5 rounded-full transition-all ${
-              chatInput.trim()
+            className={`p-2.5 rounded-full transition-all ${chatInput.trim()
                 ? "bg-blue-500 hover:bg-blue-600 text-white shadow-md hover:shadow-lg"
                 : "bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed"
-            }`}
+              }`}
           >
             <FontAwesomeIcon icon={faPaperPlane} className="w-4 h-4" />
           </button>

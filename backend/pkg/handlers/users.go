@@ -18,6 +18,8 @@ type MyUserId struct {
 type User struct {
 	Id int `json:"id"`
 	Username string `json:"username"`
+	FirstName string `json:"firstName"`
+	LastName string `json:"lastName"`
 	Pfp *string `json:"pfp,omitempty"` // Profile picture URL
 	LastMessage *string `json:"lastMessage,omitempty"` // Optional field for last message
 	LastMessageDate *string `json:"lastMessageDate,omitempty"` // Optional field for last message date
@@ -42,6 +44,8 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 		SELECT 
 		u.id, 
 		u.username,
+		u.firstName,
+		u.lastName,
 		u.profile_picture,
 		(
 			SELECT content
@@ -99,7 +103,7 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 
 	for rows.Next() {
 		var user User
-		if err := rows.Scan(&user.Id, &user.Username, &user.Pfp, &user.LastMessage, &user.LastMessageDate, &user.UnreadCount); err != nil {
+		if err := rows.Scan(&user.Id, &user.Username, &user.FirstName, &user.LastName, &user.Pfp, &user.LastMessage, &user.LastMessageDate, &user.UnreadCount); err != nil {
 			fmt.Println("Error scanning row:", err)
 			http.Error(w, "Failed to scan row", http.StatusInternalServerError)
 			return

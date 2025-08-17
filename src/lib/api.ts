@@ -10,6 +10,8 @@ export type Comment = {
     id: number;
     username: string;
     profileImage?: string;
+    firstName: string;
+    lastName: string;
   };
 };
 
@@ -30,6 +32,8 @@ export interface BasePost {
     id: number;
     username: string;
     profileImage?: string;
+    firstName: string;
+    lastName: string;
   };
 }
 

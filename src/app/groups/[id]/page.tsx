@@ -561,7 +561,7 @@ export default function GroupPage() {
                     <div className="max-h-60 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700/50">
                       {members.map((member) => (
                         <div key={member.id} className="flex items-center justify-between px-4 py-3 border-b border-gray-200 last:border-b-0 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-700 transition-colors duration-200">
-                          <span className="font-medium text-gray-800 dark:text-gray-200">{member.username}</span>
+                          <span className="font-medium text-gray-800 dark:text-gray-200">{member.username || `${member.firstName} ${member.lastName}`}</span>
                           {member.role === "creator" && (
                             <span className="px-3 py-1 bg-gradient-to-r from-yellow-400 to-orange-400 text-white text-xs font-bold rounded-full shadow-sm">
                               Admin
@@ -584,7 +584,7 @@ export default function GroupPage() {
                             key={user.id}
                             className="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-600"
                           >
-                            <span className="font-medium text-gray-800 dark:text-gray-200">{user.username}</span>
+                            <span className="font-medium text-gray-800 dark:text-gray-200">{user.username || `${user.firstName} ${user.lastName}`}</span>
                             <div className="flex gap-2">
                               <button
                                 className="px-4 py-2 bg-green-500 text-white hover:bg-green-600 rounded-lg transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md transform hover:-translate-y-0.5"

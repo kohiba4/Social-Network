@@ -49,6 +49,8 @@ func GetChat(db *sql.DB, sender_id int, receiver_id int) ([]models.ChatToGet, er
 			return nil, fmt.Errorf("failed to scan chat: %v", err)
 		}
 		chat.SenderUserName = ""
+		chat.SenderFirstName = ""
+		chat.SenderLastName = ""
 		chat.SenderPfp = ""
 		chat.MsgType = "text"
 		chats = append(chats, chat)
@@ -118,6 +120,8 @@ func GetGroupChat(db *sql.DB, group_id int) ([]models.ChatToGet, error) {
 			return nil, fmt.Errorf("failed to get sender user: %v", err)
 		}
 		chat.SenderUserName = sender.Username
+		chat.SenderFirstName = sender.FirstName
+		chat.SenderLastName = sender.LastName
 		chat.SenderPfp = sender.Pfp
 		chat.IsRead = false
 		chat.MsgType = "group_text"

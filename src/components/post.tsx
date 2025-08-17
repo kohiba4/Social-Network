@@ -7,7 +7,6 @@ import { formatDistanceToNow } from "date-fns";
 import {
   ChatBubbleLeftEllipsisIcon,
   HandThumbUpIcon,
-  ShareIcon,
 } from "@heroicons/react/24/outline";
 import { useSession } from "next-auth/react";
 
@@ -19,8 +18,6 @@ import {
   likeGroupPost,
   createGroupPostComment,
 } from "@/lib/api";
-import ScrollStack, { ScrollStackItem } from "./ui/ScrollStack";
-
 
 // The props that will be passed to Post component
 interface PostPropsBase {
@@ -31,8 +28,10 @@ interface PostPropsBase {
   created_at: string;
   user: {
     id: number;
-    username: string;
+    username?: string;
     profileImage?: string;
+    firstName: string;
+    lastName: string;
   };
   likes: number;
   isGroupPost?: boolean;
@@ -195,6 +194,16 @@ export default function Post({
     }
   }, [showCommentInput, handleFetchComments]);
 
+  const getDisplayName = (
+    username?: string,
+    firstName?: string,
+    lastName?: string,
+  ) => {
+    if (username) return username;
+    if (firstName || lastName) return `${firstName ?? ""} ${lastName ?? ""}`.trim();
+    return "Unknown User";
+  };
+
   return (
     <div className="border border-gray-200 bg-white dark:bg-gray-800 rounded-xl p-4 shadow-md mb-4 transition-all duration-300 hover:shadow-lg">
       {/* User info section */}
@@ -203,7 +212,7 @@ export default function Post({
           {user.profileImage ? (
             <Image
               src={"http://localhost:8080/" + user.profileImage}
-              alt={`${user.username}'s profile`}
+              alt={`${getDisplayName(user.username, user.firstName, user.lastName)}'s profile`}
               width={40}
               height={40}
               style={{ objectFit: "cover" }}
@@ -212,14 +221,14 @@ export default function Post({
           ) : (
             <div className="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
               <span className="text-lg text-gray-600 dark:text-gray-300">
-                {user.username.charAt(0).toUpperCase()}
+                {getDisplayName(user.username, user.firstName, user.lastName).charAt(0).toUpperCase()}
               </span>
             </div>
           )}
         </div>
         <div>
           <h3 className="font-semibold text-gray-900 dark:text-white">
-            {user.username}
+            {getDisplayName(user.username, user.firstName, user.lastName)}
           </h3>
           <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
             <span>
@@ -294,11 +303,10 @@ export default function Post({
 
           {/* Comments Section */}
           <div
-            className={`transition-all duration-500 ease-in-out ${
-              showCommentInput
+            className={`transition-all duration-500 ease-in-out ${showCommentInput
                 ? "max-h-[2000px] opacity-100 mt-4"
                 : "max-h-0 opacity-0 mt-0"
-            }`}
+              }`}
             style={{ overflow: showCommentInput ? "visible" : "hidden" }}
           >
             <div className="transform transition-transform duration-300 p-2">
@@ -314,11 +322,10 @@ export default function Post({
 
                   {/* Media Input with Animation */}
                   <div
-                    className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                      showMediaInput
+                    className={`overflow-hidden transition-all duration-300 ease-in-out ${showMediaInput
                         ? "max-h-20 opacity-100"
                         : "max-h-0 opacity-0"
-                    }`}
+                      }`}
                   >
                     <input
                       type="file"
@@ -388,7 +395,11 @@ export default function Post({
                                 "http://localhost:8080/" +
                                 comment.user.profileImage
                               }
-                              alt={`${comment.user.username}'s profile`}
+                              alt={`${getDisplayName(
+                                comment.user?.username,
+                                comment.user?.firstName,
+                                comment.user?.lastName,
+                              )}'s profile`}
                               width={32}
                               height={32}
                               className="object-cover"
@@ -396,9 +407,13 @@ export default function Post({
                           ) : (
                             <div className="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
                               <span className="text-sm text-gray-600 dark:text-gray-300">
-                                {comment.user?.username
-                                  ?.charAt(0)
-                                  .toUpperCase() || "U"}
+                                {getDisplayName(
+                                  comment.user?.username,
+                                  comment.user?.firstName,
+                                  comment.user?.lastName,
+                                )
+                                  .charAt(0)
+                                  .toUpperCase()}
                               </span>
                             </div>
                           )}
@@ -408,7 +423,11 @@ export default function Post({
                         <div className="flex-1 min-w-0 overflow-hidden">
                           <div className="flex items-center space-x-2 mb-1">
                             <span className="font-medium text-gray-900 dark:text-white text-sm break-words">
-                              {comment.user?.username || "Unknown User"}
+                              {getDisplayName(
+                                comment.user?.username,
+                                comment.user?.firstName,
+                                comment.user?.lastName,
+                              )}
                             </span>
                             <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                               {formatDistanceToNow(

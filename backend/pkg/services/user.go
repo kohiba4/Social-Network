@@ -38,7 +38,7 @@ func GetUserByEmail(db *sql.DB, email string) (*models.User, error) {
 
 func GetUserByID(db *sql.DB, userID string) (*models.ChatUser, error) {
 	query := `
-        SELECT id, username, profile_picture
+        SELECT id, username, firstName, lastName, profile_picture
         FROM users
         WHERE id = ?`
 
@@ -46,6 +46,8 @@ func GetUserByID(db *sql.DB, userID string) (*models.ChatUser, error) {
 	err := db.QueryRow(query, userID).Scan(
 		&user.UserID,
 		&user.Username,
+		&user.FirstName,
+		&user.LastName,
 		&user.Pfp,
 	)
 	if err == sql.ErrNoRows {

@@ -43,6 +43,8 @@ type PostUser struct {
 	ID           int    `json:"id"`
 	Username     string `json:"username"`
 	ProfileImage string `json:"profileImage"`
+	FirstName    string `json:"firstName"`
+	LastName     string `json:"lastName"`
 }
 
 type PostLike struct {

@@ -8,6 +8,8 @@ import { Search } from "lucide-react"
 export type User = {
   id: string
   username: string
+  firstName: string
+  lastName: string
   pfp?: string
   lastMessage: string
   lastMessageDate: string
@@ -17,6 +19,8 @@ export type User = {
 export type SelectedUser = {
   id: string
   username: string
+  firstName?: string
+  lastName?: string
   pfp?: string
 }
 
@@ -38,7 +42,7 @@ export default function UsersListComponent({
   const [searchQuery, setSearchQuery] = useState("")
 
   const filteredUsers = users?.filter(
-    (user) => !searchQuery || user.username.toLowerCase().includes(searchQuery.toLowerCase()),
+    (user) => !searchQuery || user.username.toLowerCase().includes(searchQuery.toLowerCase()) || user.firstName?.toLowerCase().includes(searchQuery.toLowerCase()) || user.lastName?.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
   const formatTime = (dateString: string) => {
@@ -61,10 +65,6 @@ export default function UsersListComponent({
         day: "numeric",
       })
     }
-  }
-
-  const getUserInitials = (username: string) => {
-    return username.charAt(0).toUpperCase()
   }
 
   return (
@@ -98,8 +98,8 @@ export default function UsersListComponent({
               const isOnline = onlineUsers.includes(String(user.id))
 
               // Log the pfp value for debugging
-              console.log(`User: ${user.username}, PFP: ${user.pfp}`)
-
+              // console.log(`User: ${user.firstName}, PFP: ${user.pfp}`)
+              
               return (
                 <li key={user.id}>
                   <button
@@ -107,6 +107,8 @@ export default function UsersListComponent({
                       setSelectedUser({
                         id: user.id,
                         username: user.username,
+                        firstName: user.firstName,
+                        lastName: user.lastName,
                         pfp: user.pfp,
                       })
                     }
@@ -123,7 +125,7 @@ export default function UsersListComponent({
                   >
                     {/* Avatar with Status/Unread */}
                     <div className="relative w-10 h-10 flex-shrink-0">
-                      <UserLogo pfp={user.pfp} username={user.username} />
+                      <UserLogo pfp={user.pfp} username={user.username || `${user.firstName} ${user.lastName}`} />
                       {typingUsers.includes(String(user.id)) ? (
                         <span className="absolute bottom-0 right-0">
                           <TypingIndicator />
@@ -147,7 +149,7 @@ export default function UsersListComponent({
                             ${isSelected ? "text-blue-900 dark:text-blue-200" : "text-gray-900 dark:text-gray-100"}
                           `}
                         >
-                          {user.username}
+                          {user.username || `${user.firstName} ${user.lastName}`}
                         </h3>
 
                         {/* Timestamp */}
@@ -178,7 +180,7 @@ export default function UsersListComponent({
       <div className="p-3 sm:p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
         <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
           {filteredUsers?.length} conversation{filteredUsers?.length !== 1 ? "s" : ""}
-          {onlineUsers?.length > 0 && <span className="ml-2">• {onlineUsers?.length} online</span>}
+          {onlineUsers?.length > 0 && <span className="ml-2">• {onlineUsers?.length-1} online</span>}
         </p>
       </div>
     </div>

@@ -24,6 +24,8 @@ export interface Member {
   id: number
   username: string
   role: string
+  firstName: string
+  lastName: string
 }
 
 export interface SearchUser {
@@ -36,4 +38,6 @@ export interface SearchUser {
 export interface JoinRequest {
   id: number
   username: string
+  firstName: string
+  lastName: string
 }

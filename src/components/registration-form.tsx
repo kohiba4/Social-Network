@@ -5,7 +5,9 @@ import type React from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
-import { EyeIcon, EyeSlashIcon, EnvelopeIcon, LockClosedIcon, CameraIcon, CheckIcon } from "@heroicons/react/24/outline"
+import { EyeIcon, EyeSlashIcon, EnvelopeIcon, LockClosedIcon, CameraIcon } from "@heroicons/react/24/outline"
+import { RegFormSchemaWithStrongPassword, getPasswordStrength } from "@/lib/rules"
+import { z } from "zod"
 
 interface RegistrationFormProps {
   setError: (message: string) => void
@@ -36,9 +38,10 @@ export default function RegistrationForm({
   const [profilePreview, setProfilePreview] = useState<string | null>(null)
   const [showRegPassword, setShowRegPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const router = useRouter()
 
-  // Character limits
+  // Character limits (matching Zod schema)
   const FIRST_NAME_LIMIT = 30
   const LAST_NAME_LIMIT = 30
   const USERNAME_LIMIT = 30
@@ -50,27 +53,16 @@ export default function RegistrationForm({
   const lastNameCharCount = lastName.length
   const usernameCharCount = username.length
   const aboutCharCount = about.length
-  const passwordCharCount = passwordReg.length
-
-  // Check if fields are effectively empty (only whitespace)
-  const isFirstNameEmpty = firstName.trim().length === 0
-  const isLastNameEmpty = lastName.trim().length === 0
-  
-  // Check if names contain numbers
-  const hasFirstNameNumbers = /\d/.test(firstName)
-  const hasLastNameNumbers = /\d/.test(lastName)
 
   const isFirstNameOverLimit = firstNameCharCount > FIRST_NAME_LIMIT
   const isLastNameOverLimit = lastNameCharCount > LAST_NAME_LIMIT
   const isUsernameOverLimit = usernameCharCount > USERNAME_LIMIT
   const isAboutOverLimit = aboutCharCount > ABOUT_LIMIT
-  const isPasswordOverLimit = passwordCharCount > PASSWORD_LIMIT
 
   const firstNameCharsRemaining = FIRST_NAME_LIMIT - firstNameCharCount
   const lastNameCharsRemaining = LAST_NAME_LIMIT - lastNameCharCount
   const usernameCharsRemaining = USERNAME_LIMIT - usernameCharCount
   const aboutCharsRemaining = ABOUT_LIMIT - aboutCharCount
-  const passwordCharsRemaining = PASSWORD_LIMIT - passwordCharCount
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -79,15 +71,6 @@ export default function RegistrationForm({
       const previewUrl = URL.createObjectURL(file)
       setProfilePreview(previewUrl)
     }
-  }
-
-  const getPasswordStrength = (password: string) => {
-    let strength = 0
-    if (password.length >= 8) strength += 25
-    if (/[A-Z]/.test(password)) strength += 25
-    if (/[0-9]/.test(password)) strength += 25
-    if (/[^A-Za-z0-9]/.test(password)) strength += 25
-    return strength
   }
 
   const getPasswordStrengthText = (strength: number) => {
@@ -105,6 +88,27 @@ export default function RegistrationForm({
   }
 
   const passwordStrength = getPasswordStrength(passwordReg)
+
+  // Helper function to get field-specific error
+  const getFieldError = (fieldName: string) => {
+    return fieldErrors[fieldName] || ""
+  }
+
+  // Helper function to check if field has error
+  const hasFieldError = (fieldName: string) => {
+    return !!fieldErrors[fieldName]
+  }
+
+  // Helper function to clear field-specific error
+  const clearFieldError = (fieldName: string) => {
+    if (fieldErrors[fieldName]) {
+      setFieldErrors((prev) => {
+        const newErrors = { ...prev }
+        delete newErrors[fieldName]
+        return newErrors
+      })
+    }
+  }
 
   const renderCharacterIndicator = (
     currentCount: number,
@@ -144,113 +148,56 @@ export default function RegistrationForm({
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError("")
+    setFieldErrors({})
     setIsLoading(true)
 
-    // Trim whitespace and check for empty fields
-    const trimmedFirstName = firstName.trim()
-    const trimmedLastName = lastName.trim()
-
-    if (!trimmedFirstName || !trimmedLastName) {
-      if (!trimmedFirstName && !trimmedLastName) {
-        setError("First name and last name are required")
-      } else if (!trimmedFirstName) {
-        setError("First name is required")
-      } else if (!trimmedLastName) {
-        setError("Last name is required")
-      }
-      setIsLoading(false)
-      return
-    }
-
-    // Check if names contain numbers
-    if (hasFirstNameNumbers || hasLastNameNumbers) {
-      if (hasFirstNameNumbers && hasLastNameNumbers) {
-        setError("First name and last name cannot contain numbers")
-      } else if (hasFirstNameNumbers) {
-        setError("First name cannot contain numbers")
-      } else if (hasLastNameNumbers) {
-        setError("Last name cannot contain numbers")
-      }
-      setIsLoading(false)
-      return
-    }
-
-    if (!dobMonth || !dobDay || !dobYear || !emailReg || !passwordReg || !confirmPassword) {
-      setError("All required fields must be filled")
-      setIsLoading(false)
-      return
-    }
-
-    // Check for character limit violations
-    if (isFirstNameOverLimit) {
-      setError(`First name exceeds character limit. Please reduce by ${Math.abs(firstNameCharsRemaining)} characters.`)
-      setIsLoading(false)
-      return
-    }
-
-    if (isLastNameOverLimit) {
-      setError(`Last name exceeds character limit. Please reduce by ${Math.abs(lastNameCharsRemaining)} characters.`)
-      setIsLoading(false)
-      return
-    }
-
-    if (isUsernameOverLimit) {
-      setError(`Username exceeds character limit. Please reduce by ${Math.abs(usernameCharsRemaining)} characters.`)
-      setIsLoading(false)
-      return
-    }
-
-    if (isAboutOverLimit) {
-      setError(`About section exceeds character limit. Please reduce by ${Math.abs(aboutCharsRemaining)} characters.`)
-      setIsLoading(false)
-      return
-    }
-
-    if (isPasswordOverLimit) {
-      setError(`Password exceeds character limit. Please reduce by ${Math.abs(passwordCharsRemaining)} characters.`)
-      setIsLoading(false)
-      return
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(emailReg)) {
-      setError("Please enter a valid email address")
-      setIsLoading(false)
-      return
-    }
-
-    if (passwordReg !== confirmPassword) {
-      setError("Passwords do not match")
-      setIsLoading(false)
-      return
-    }
-
-    const dateOfBirth = `${dobYear}-${dobMonth.padStart(2, "0")}-${dobDay.padStart(2, "0")}`
-
-    const formData = new FormData()
-    formData.append("username", username || `${trimmedFirstName.toLowerCase()}${trimmedLastName.toLowerCase()}`)
-    formData.append("firstName", trimmedFirstName)
-    formData.append("lastName", trimmedLastName)
-    formData.append("gender", "")
-    formData.append("dob", dateOfBirth)
-    formData.append("about", about)
-    formData.append("email", emailReg)
-    formData.append("password", passwordReg)
-
-    if (selectedFile) {
-      formData.append("profileImage", selectedFile)
+    // Prepare form data for validation
+    const formData = {
+      firstName,
+      lastName,
+      emailReg,
+      passwordReg,
+      confirmPassword,
+      dobMonth,
+      dobDay,
+      dobYear,
+      username: username || "",
+      about: about || "",
     }
 
     try {
+      // Validate with Zod schema
+      const validatedData = RegFormSchemaWithStrongPassword.parse(formData)
+
+      // If validation passes, proceed with registration
+      const dateOfBirth = `${validatedData.dobYear}-${validatedData.dobMonth.padStart(2, "0")}-${validatedData.dobDay.padStart(2, "0")}`
+
+      const registrationFormData = new FormData()
+      registrationFormData.append(
+        "username",
+        validatedData.username || ""
+      )
+      registrationFormData.append("firstName", validatedData.firstName)
+      registrationFormData.append("lastName", validatedData.lastName)
+      registrationFormData.append("gender", "")
+      registrationFormData.append("dob", dateOfBirth)
+      registrationFormData.append("about", validatedData.about || "")
+      registrationFormData.append("email", validatedData.emailReg)
+      registrationFormData.append("password", validatedData.passwordReg)
+
+      if (selectedFile) {
+        registrationFormData.append("profileImage", selectedFile)
+      }
+
       const res = await fetch("http://localhost:8080/api/register", {
         method: "POST",
-        body: formData,
+        body: registrationFormData,
       })
 
       if (res.ok) {
         const loginRes = await signIn("credentials", {
-          email: emailReg,
-          password: passwordReg,
+          email: validatedData.emailReg,
+          password: validatedData.passwordReg,
           redirect: false,
         })
 
@@ -263,8 +210,25 @@ export default function RegistrationForm({
         const data = await res.json()
         setError(data.message || "Registration failed")
       }
-    } catch {
-      setError("Failed to connect to the server. Please try again.")
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        // Handle validation errors
+        const errors: Record<string, string> = {}
+        error.issues.forEach((issue) => {
+          if (issue.path.length > 0) {
+            errors[issue.path[0] as string] = issue.message
+          }
+        })
+        setFieldErrors(errors)
+
+        // Set the first error as the main error message
+        const firstError = error.issues[0]
+        if (firstError) {
+          setError(firstError.message)
+        }
+      } else {
+        setError("Failed to connect to the server. Please try again.")
+      }
     } finally {
       setIsLoading(false)
     }
@@ -287,6 +251,62 @@ export default function RegistrationForm({
     { value: "12", label: "December" },
   ]
   const days = Array.from({ length: 31 }, (_, i) => i + 1)
+
+  const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    if (value.length <= FIRST_NAME_LIMIT) {
+      setFirstName(value)
+      clearFieldError("firstName")
+    }
+  }
+
+  const handleLastNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    if (value.length <= LAST_NAME_LIMIT) {
+      setLastName(value)
+      clearFieldError("lastName")
+    }
+  }
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    if (value.length <= 50) {
+      setEmailReg(value)
+      clearFieldError("emailReg")
+    }
+  }
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    if (value.length <= PASSWORD_LIMIT) {
+      setPasswordReg(value)
+      clearFieldError("passwordReg")
+    }
+  }
+
+  const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    if (value.length <= PASSWORD_LIMIT) {
+      setConfirmPassword(value)
+      clearFieldError("confirmPassword")
+    }
+  }
+
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    if (value.length <= USERNAME_LIMIT) {
+      setUsername(value)
+      clearFieldError("username")
+    }
+  }
+
+  const handleAboutChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value
+    if (value.length <= ABOUT_LIMIT) {
+      setAbout(value)
+      clearFieldError("about")
+    }
+  }
 
   return (
     <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 lg:px-6">
@@ -329,24 +349,22 @@ export default function RegistrationForm({
                     type="text"
                     placeholder="First Name"
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    maxLength={30}
-                    className={`block w-full px-2 py-2 sm:px-3 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${isFirstNameOverLimit || (firstName && isFirstNameEmpty) || hasFirstNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
+                    onChange={handleFirstNameChange}
+                    className={`block w-full px-2 py-2 sm:px-3 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${hasFieldError("firstName")
+                        ? "border-red-500 focus:ring-red-400"
+                        : "border-gray-300 focus:ring-blue-500"
                       }`}
                     required
                   />
+                  {hasFieldError("firstName") && (
+                    <p className="text-red-500 text-xs mt-1">{getFieldError("firstName")}</p>
+                  )}
                   {renderCharacterIndicator(
                     firstNameCharCount,
                     FIRST_NAME_LIMIT,
                     isFirstNameOverLimit,
                     firstNameCharsRemaining,
-                    false
-                  )}
-                  {firstName && isFirstNameEmpty && (
-                    <p className="text-red-500 text-xs mt-0.5">Cannot be empty or spaces only</p>
-                  )}
-                  {hasFirstNameNumbers && (
-                    <p className="text-red-500 text-xs mt-0.5">Cannot contain numbers</p>
+                    false,
                   )}
                 </div>
                 <div>
@@ -354,61 +372,53 @@ export default function RegistrationForm({
                     type="text"
                     placeholder="Last Name"
                     value={lastName}
-                    maxLength={30}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className={`block w-full px-2 py-2 sm:px-3 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${isLastNameOverLimit || (lastName && isLastNameEmpty) || hasLastNameNumbers ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"
+                    onChange={handleLastNameChange}
+                    className={`block w-full px-2 py-2 sm:px-3 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${hasFieldError("lastName")
+                        ? "border-red-500 focus:ring-red-400"
+                        : "border-gray-300 focus:ring-blue-500"
                       }`}
                     required
                   />
+                  {hasFieldError("lastName") && (
+                    <p className="text-red-500 text-xs mt-1">{getFieldError("lastName")}</p>
+                  )}
                   {renderCharacterIndicator(
                     lastNameCharCount,
                     LAST_NAME_LIMIT,
                     isLastNameOverLimit,
                     lastNameCharsRemaining,
-                    false
-                  )}
-                  {lastName && isLastNameEmpty && (
-                    <p className="text-red-500 text-xs mt-0.5">Cannot be empty or spaces only</p>
-                  )}
-                  {hasLastNameNumbers && (
-                    <p className="text-red-500 text-xs mt-0.5">Cannot contain numbers</p>
+                    false,
                   )}
                 </div>
               </div>
 
               {/* Email */}
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
-                  <EnvelopeIcon className="h-4 w-4 text-gray-400" />
+                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none z-10">
+                  <EnvelopeIcon className="h-4 w-4 text-gray-400 flex-shrink-0" />
                 </div>
                 <input
                   type="email"
                   placeholder="Enter your email"
                   value={emailReg}
-                  onChange={(e) => setEmailReg(e.target.value)}
-                  maxLength={50}
-                  className="text-black block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-colors"
+                  onChange={handleEmailChange}
+                  className={`text-black block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:border-blue-500 text-sm transition-colors ${hasFieldError("emailReg") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500"}`}
                   required
                 />
-                {emailReg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReg) && (
-                  <div className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center">
-                    <CheckIcon className="h-4 w-4 text-green-500" />
-                  </div>
-                )}
+                {hasFieldError("emailReg") && <p className="text-red-500 text-xs mt-1">{getFieldError("emailReg")}</p>}
               </div>
 
               {/* Password */}
               <div className="relative text-black">
-                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
-                  <LockClosedIcon className="h-4 w-4 text-gray-400" />
+                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none z-10">
+                  <LockClosedIcon className="h-4 w-4 text-gray-400 flex-shrink-0" />
                 </div>
                 <input
                   type={showRegPassword ? "text" : "password"}
                   placeholder="Create a password"
                   value={passwordReg}
-                  maxLength={128}
-                  onChange={(e) => setPasswordReg(e.target.value)}
-                  className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${isPasswordOverLimit
+                  onChange={handlePasswordChange}
+                  className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${hasFieldError("passwordReg")
                       ? "border-red-500 focus:ring-red-400 focus:border-red-500"
                       : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     }`}
@@ -416,54 +426,52 @@ export default function RegistrationForm({
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center z-10"
                   onClick={() => setShowRegPassword(!showRegPassword)}
                 >
                   {showRegPassword ? (
-                    <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                    <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0" />
                   ) : (
-                    <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                    <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0" />
                   )}
                 </button>
-                {renderCharacterIndicator(
-                  passwordCharCount,
-                  PASSWORD_LIMIT,
-                  isPasswordOverLimit,
-                  passwordCharsRemaining,
-                  false,
+                {hasFieldError("passwordReg") && (
+                  <p className="text-red-500 text-xs mt-1">{getFieldError("passwordReg")}</p>
                 )}
               </div>
 
               {/* Confirm Password */}
               <div className="relative text-black">
-                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none">
-                  <LockClosedIcon className="h-4 w-4 text-gray-400" />
+                <div className="absolute inset-y-0 left-0 pl-2 sm:pl-3 flex items-center pointer-events-none z-10">
+                  <LockClosedIcon className="h-4 w-4 text-gray-400 flex-shrink-0" />
                 </div>
                 <input
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="Confirm Password"
                   value={confirmPassword}
-                  maxLength={128}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-colors"
+                  onChange={handleConfirmPasswordChange}
+                  className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${hasFieldError("confirmPassword")
+                      ? "border-red-500 focus:ring-red-400"
+                      : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
+                    }`}
                   required
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center z-10"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 >
                   {showConfirmPassword ? (
-                    <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                    <EyeSlashIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0" />
                   ) : (
-                    <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />
+                    <EyeIcon className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0" />
                   )}
                 </button>
-              </div>
-            </div>
+                {hasFieldError("confirmPassword") && (
+                  <p className="text-red-500 text-xs mt-1">{getFieldError("confirmPassword")}</p>
+                )}
 
-            {/* Right Column */}
-            <div className="space-y-3">
+              </div>
               {/* Password Strength */}
               {passwordReg && (
                 <div className="space-y-1">
@@ -492,7 +500,10 @@ export default function RegistrationForm({
                   </div>
                 </div>
               )}
+            </div>
 
+            {/* Right Column */}
+            <div className="space-y-3">
               {/* Date of Birth */}
               <div className="space-y-1 text-black">
                 <label className="block text-xs font-medium text-gray-700">Date of Birth</label>
@@ -500,7 +511,7 @@ export default function RegistrationForm({
                   <select
                     value={dobMonth}
                     onChange={(e) => setDobMonth(e.target.value)}
-                    className="block w-full px-1 sm:px-2 py-2 sm:py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm transition-colors"
+                    className={`block w-full px-1 sm:px-2 py-2 sm:py-2.5 border rounded-lg focus:outline-none focus:ring-2 text-xs sm:text-sm transition-colors ${hasFieldError("dobMonth") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"}`}
                     required
                   >
                     <option value="">Month</option>
@@ -513,7 +524,7 @@ export default function RegistrationForm({
                   <select
                     value={dobDay}
                     onChange={(e) => setDobDay(e.target.value)}
-                    className="block w-full px-1 sm:px-2 py-2 sm:py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm transition-colors"
+                    className={`block w-full px-1 sm:px-2 py-2 sm:py-2.5 border rounded-lg focus:outline-none focus:ring-2 text-xs sm:text-sm transition-colors ${hasFieldError("dobDay") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"}`}
                     required
                   >
                     <option value="">Day</option>
@@ -526,7 +537,7 @@ export default function RegistrationForm({
                   <select
                     value={dobYear}
                     onChange={(e) => setDobYear(e.target.value)}
-                    className="block w-full px-1 sm:px-2 py-2 sm:py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs sm:text-sm transition-colors"
+                    className={`block w-full px-1 sm:px-2 py-2 sm:py-2.5 border rounded-lg focus:outline-none focus:ring-2 text-xs sm:text-sm transition-colors ${hasFieldError("dobYear") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"}`}
                     required
                   >
                     <option value="">Year</option>
@@ -537,6 +548,11 @@ export default function RegistrationForm({
                     ))}
                   </select>
                 </div>
+                {(hasFieldError("dobMonth") || hasFieldError("dobDay") || hasFieldError("dobYear")) && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {getFieldError("dobMonth") || getFieldError("dobDay") || getFieldError("dobYear")}
+                  </p>
+                )}
               </div>
 
               {/* Username */}
@@ -545,14 +561,20 @@ export default function RegistrationForm({
                   type="text"
                   placeholder="Choose a nickname (optional)"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  maxLength={30}
-                  className={`text-black block w-full px-2 sm:px-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${isUsernameOverLimit
+                  onChange={handleUsernameChange}
+                  className={`text-black block w-full px-2 sm:px-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${hasFieldError("username")
                       ? "border-red-500 focus:ring-red-400 focus:border-red-500"
                       : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     }`}
                 />
-                {renderCharacterIndicator(usernameCharCount, USERNAME_LIMIT, isUsernameOverLimit, usernameCharsRemaining, false)}
+                {hasFieldError("username") && <p className="text-red-500 text-xs mt-1">{getFieldError("username")}</p>}
+                {renderCharacterIndicator(
+                  usernameCharCount,
+                  USERNAME_LIMIT,
+                  isUsernameOverLimit,
+                  usernameCharsRemaining,
+                  false,
+                )}
               </div>
 
               {/* About - Smaller */}
@@ -561,13 +583,13 @@ export default function RegistrationForm({
                   rows={2}
                   placeholder="Tell us about yourself (optional)"
                   value={about}
-                  onChange={(e) => setAbout(e.target.value)}
-                  maxLength={500}
-                  className={`text-black block w-full px-2 sm:px-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 resize-none text-sm transition-colors ${isAboutOverLimit
+                  onChange={handleAboutChange}
+                  className={`text-black block w-full px-2 sm:px-3 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 resize-none text-sm transition-colors ${hasFieldError("about")
                       ? "border-red-500 focus:ring-red-400 focus:border-red-500"
                       : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     }`}
                 />
+                {hasFieldError("about") && <p className="text-red-500 text-xs mt-1">{getFieldError("about")}</p>}
                 {renderCharacterIndicator(aboutCharCount, ABOUT_LIMIT, isAboutOverLimit, aboutCharsRemaining, false)}
               </div>
             </div>
@@ -584,28 +606,8 @@ export default function RegistrationForm({
           <div className="space-y-2">
             <button
               type="submit"
-              disabled={
-                isLoading ||
-                isFirstNameEmpty ||
-                isLastNameEmpty ||
-                hasFirstNameNumbers ||
-                hasLastNameNumbers ||
-                isFirstNameOverLimit ||
-                isLastNameOverLimit ||
-                isUsernameOverLimit ||
-                isAboutOverLimit ||
-                isPasswordOverLimit
-              }
-              className={`w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm ${isLoading ||
-                  isFirstNameEmpty ||
-                  isLastNameEmpty ||
-                  hasFirstNameNumbers ||
-                  hasLastNameNumbers ||
-                  isFirstNameOverLimit ||
-                  isLastNameOverLimit ||
-                  isUsernameOverLimit ||
-                  isAboutOverLimit ||
-                  isPasswordOverLimit
+              disabled={isLoading || Object.keys(fieldErrors).length > 0}
+              className={`w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm ${isLoading || Object.keys(fieldErrors).length > 0
                   ? "bg-gray-400 cursor-not-allowed text-gray-200"
                   : "bg-blue-600 text-white hover:bg-blue-700 transform hover:scale-[1.02]"
                 }`}

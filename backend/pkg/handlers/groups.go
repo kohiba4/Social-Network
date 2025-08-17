@@ -205,7 +205,7 @@ func GetGroupMembersHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
 
 	rows, err := db.DB.Query(`
-		SELECT users.id, users.username, group_members.role
+		SELECT users.id, users.username, group_members.role, users.firstName, users.lastName
 		FROM group_members
 		JOIN users ON group_members.user_id = users.id
 		WHERE group_members.group_id = ?
@@ -217,15 +217,17 @@ func GetGroupMembersHandler(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type Member struct {
-		ID       int    `json:"id"`
-		Username string `json:"username"`
-		Role     string `json:"role"`
+		ID        int    `json:"id"`
+		Username  string `json:"username"`
+		Role      string `json:"role"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
 	}
 
 	var members []Member
 	for rows.Next() {
 		var m Member
-		if err := rows.Scan(&m.ID, &m.Username, &m.Role); err != nil {
+		if err := rows.Scan(&m.ID, &m.Username, &m.Role, &m.FirstName, &m.LastName); err != nil {
 			http.Error(w, "Failed to scan member", http.StatusInternalServerError)
 			return
 		}
@@ -500,11 +502,11 @@ func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
 
 	query := `
-		SELECT users.id, users.username
-		FROM group_invitations
-		JOIN users ON group_invitations.user_id = users.id
-		WHERE group_invitations.group_id = ? AND group_invitations.status = 'requested'
-	`
+    SELECT u.id, u.username, u.firstName, u.lastName
+    FROM group_invitations gi
+    JOIN users u ON gi.user_id = u.id
+    WHERE gi.group_id = ? AND gi.status = 'requested'
+`
 
 	rows, err := db.DB.Query(query, groupID)
 	if err != nil {
@@ -514,14 +516,16 @@ func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type RequestUser struct {
-		ID       int    `json:"id"`
-		Username string `json:"username"`
+		ID        int    `json:"id"`
+		Username  string `json:"username"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
 	}
 
 	var requests []RequestUser
 	for rows.Next() {
 		var user RequestUser
-		if err := rows.Scan(&user.ID, &user.Username); err != nil {
+		if err := rows.Scan(&user.ID, &user.Username, &user.FirstName, &user.LastName); err != nil {
 			http.Error(w, "Failed to scan request user", http.StatusInternalServerError)
 			return
 		}

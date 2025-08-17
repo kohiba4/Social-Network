@@ -90,7 +90,7 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 	SELECT p.id, p.user_id, p.content, p.privacy, p.image, p.gif,
 		   (SELECT COUNT(*) FROM likes_dislikes WHERE post_id = p.id AND is_like = 1) as likes,
 		   p.created_at,
-		   u.id, u.username, u.profile_picture
+		   u.id, u.username, u.profile_picture, u.firstName, u.lastName
 	FROM posts p
 	INNER JOIN users u ON p.user_id = u.id
 	WHERE 
@@ -130,7 +130,7 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 		var user models.PostUser
 
 		if err := rows.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
-			&user.ID, &user.Username, &user.ProfileImage); err != nil {
+			&user.ID, &user.Username, &user.ProfileImage, &user.FirstName, &user.LastName); err != nil {
 			log.Printf("Error scanning post: %v", err)
 			return nil, err
 		}
@@ -205,7 +205,7 @@ func FetchUserOwnPosts(userId string) ([]models.Post, error) {
 func FetchComments(db *sql.DB, postId string) ([]models.PostComment, error) {
 	query := `
 		SELECT c.id, c.post_id, c.user_id, c.content, c.image, c.created_at,
-			u.username, u.profile_picture
+			u.username, u.profile_picture, u.firstName, u.lastName
 		FROM comments c
 		JOIN users u ON c.user_id = u.id
 		WHERE c.post_id = ?
@@ -222,7 +222,7 @@ func FetchComments(db *sql.DB, postId string) ([]models.PostComment, error) {
 	var user models.PostUser
 	for rows.Next() {
 		var comment models.PostComment
-		if err := rows.Scan(&comment.ID, &comment.PostID, &comment.UserID, &comment.Content, &comment.Media, &comment.CreatedAt, &user.Username, &user.ProfileImage); err != nil {
+		if err := rows.Scan(&comment.ID, &comment.PostID, &comment.UserID, &comment.Content, &comment.Media, &comment.CreatedAt, &user.Username, &user.ProfileImage, &user.FirstName, &user.LastName); err != nil {
 			log.Printf("Error scanning comment: %v", err)
 			return nil, err
 		}

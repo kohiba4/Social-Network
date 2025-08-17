@@ -29,7 +29,7 @@ func saveFile(file io.Reader, filename string) (string, error) {
 
 	// Generate unique filename
 	ext := strings.ToLower(path.Ext(filename))
-	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" {
+	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" && ext != ".svg" {
 		return "", fmt.Errorf("unsupported file type: %s", ext)
 	}
 
