@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { Camera, Edit, BarChart, X } from "lucide-react";
+import { Camera, Edit, X } from "lucide-react";
+import { z } from "zod";
 
 interface ProfileData {
   firstName: string;
@@ -26,6 +27,41 @@ interface EditProfilePopupProps {
   setIsPrivate?: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
+// Zod schema for profile editing
+const EditProfileSchema = z.object({
+  firstName: z
+    .string()
+    .min(1, "First name is required")
+    .max(30, "First name must be 30 characters or less")
+    .trim()
+    .refine((val) => val.length > 0, "First name cannot be empty or spaces only")
+    .refine((val) => !/\d/.test(val), "First name cannot contain numbers"),
+
+  lastName: z
+    .string()
+    .min(1, "Last name is required")
+    .max(30, "Last name must be 30 characters or less")
+    .trim()
+    .refine((val) => val.length > 0, "Last name cannot be empty or spaces only")
+    .refine((val) => !/\d/.test(val), "Last name cannot contain numbers"),
+
+  username: z
+    .string()
+    .max(30, "Username must be 30 characters or less")
+    .refine((val) => !val.includes(" "), "Username cannot contain spaces")
+    .refine((val) => val === "" || val.length >= 3, "Username must be at least 3 characters if provided")
+    .optional()
+    .or(z.literal("")),
+
+  about: z
+    .string()
+    .max(500, "Bio must be 500 characters or less")
+    .optional()
+    .or(z.literal("")),
+});
+
+type EditProfileData = z.infer<typeof EditProfileSchema>;
+
 export default function EditProfilePopup({
   profileData,
   onClose,
@@ -48,7 +84,152 @@ export default function EditProfilePopup({
     username: profileData.username || "",
   });
 
-  // const [isPrivate, setIsPrivate] = useState(profileData.isPrivate || false);
+  // Validation errors state
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Character counts
+  const firstNameCharCount = editFormData.firstName.length;
+  const lastNameCharCount = editFormData.lastName.length;
+  const usernameCharCount = editFormData.username.length;
+  const aboutCharCount = editFormData.about.length;
+
+  // Character limits
+  const FIRST_NAME_LIMIT = 30;
+  const LAST_NAME_LIMIT = 30;
+  const USERNAME_LIMIT = 30;
+  const ABOUT_LIMIT = 500;
+
+  // Helper functions for validation
+  const getFieldError = (fieldName: string) => fieldErrors[fieldName] || "";
+  const hasFieldError = (fieldName: string) => !!fieldErrors[fieldName];
+
+  const clearFieldError = (fieldName: string) => {
+    if (fieldErrors[fieldName]) {
+      setFieldErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[fieldName];
+        return newErrors;
+      });
+    }
+  };
+
+  // Real-time validation function
+  const validateField = (fieldName: string, value: any) => {
+    try {
+      const dataToValidate = {
+        ...editFormData,
+        [fieldName]: value,
+      };
+
+      EditProfileSchema.parse(dataToValidate);
+      clearFieldError(fieldName);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const fieldError = error.issues.find(issue => 
+          issue.path.includes(fieldName)
+        );
+        
+        if (fieldError) {
+          setFieldErrors(prev => ({
+            ...prev,
+            [fieldName]: fieldError.message
+          }));
+        } else {
+          clearFieldError(fieldName);
+        }
+      }
+    }
+  };
+
+  // Character indicator component
+  const renderCharacterIndicator = (
+    currentCount: number,
+    limit: number,
+    fieldName: string
+  ) => {
+    if (currentCount === 0) return null;
+
+    const isOverLimit = currentCount > limit;
+    const charsRemaining = limit - currentCount;
+
+    return (
+      <div className="flex justify-between items-center mt-1 text-xs">
+        <div className={`font-medium ${
+          isOverLimit 
+            ? "text-red-500" 
+            : charsRemaining <= 10 
+              ? "text-yellow-500" 
+              : "text-gray-500"
+        }`}>
+          {currentCount} / {limit} characters
+          {charsRemaining < 0 && (
+            <span className="ml-1 font-semibold">
+              ({Math.abs(charsRemaining)} over limit)
+            </span>
+          )}
+        </div>
+        <div className="flex-1 max-w-16 ml-2">
+          <div className="w-full bg-gray-200 rounded-full h-1">
+            <div
+              className={`h-1 rounded-full transition-all duration-200 ${
+                isOverLimit 
+                  ? "bg-red-500" 
+                  : charsRemaining <= 10 
+                    ? "bg-yellow-500" 
+                    : "bg-blue-500"
+              }`}
+              style={{
+                width: `${Math.min((currentCount / limit) * 100, 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Input change handlers with validation
+  const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value.length <= FIRST_NAME_LIMIT) {
+      setEditFormData({ ...editFormData, firstName: value });
+      validateField("firstName", value);
+    }
+  };
+
+  const handleLastNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value.length <= LAST_NAME_LIMIT) {
+      setEditFormData({ ...editFormData, lastName: value });
+      validateField("lastName", value);
+    }
+  };
+
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\s/g, ""); // Remove spaces automatically
+    if (value.length <= USERNAME_LIMIT) {
+      setEditFormData({ ...editFormData, username: value });
+      validateField("username", value);
+    }
+  };
+
+  const handleAboutChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    if (value.length <= ABOUT_LIMIT) {
+      setEditFormData({ ...editFormData, about: value });
+      validateField("about", value);
+    }
+  };
+
+  // Check if form is valid for submission
+  const isFormValid = () => {
+    try {
+      EditProfileSchema.parse(editFormData);
+      return Object.keys(fieldErrors).length === 0;
+    } catch {
+      return false;
+    }
+  };
 
   // To sync props changes if profileData changes (optional)
   useEffect(() => {
@@ -59,7 +240,8 @@ export default function EditProfilePopup({
       username: profileData.username || "",
     });
     setIsPrivate?.(profileData.isPrivate || false);
-  }, [profileData]);
+    setFieldErrors({}); // Clear errors when data changes
+  }, [profileData, setIsPrivate]);
 
   const userName = `${editFormData.firstName} ${editFormData.lastName}`;
 
@@ -69,8 +251,6 @@ export default function EditProfilePopup({
       .map((n) => n.charAt(0).toUpperCase())
       .join("")
       .slice(0, 2);
-
-  // You can add sanitizeUsername here if needed for username input
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-opacity-10 backdrop-blur-sm">
@@ -95,28 +275,14 @@ export default function EditProfilePopup({
             <nav className="p-4 space-y-2">
               <button
                 onClick={() => setEditActiveTab("edit")}
-                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
-                  editActiveTab === "edit"
+                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${editActiveTab === "edit"
                     ? "bg-blue-500 text-white"
                     : "text-gray-700 hover:bg-gray-200"
-                }`}
+                  }`}
               >
                 <div className="flex items-center space-x-3">
                   <Edit className="w-5 h-5" />
                   <span>Edit Profile</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setEditActiveTab("insights")}
-                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
-                  editActiveTab === "insights"
-                    ? "bg-blue-500 text-white"
-                    : "text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                <div className="flex items-center space-x-3 text-black">
-                  <BarChart className="w-5 h-5" />
-                  <span>Insights</span>
                 </div>
               </button>
             </nav>
@@ -222,14 +388,23 @@ export default function EditProfilePopup({
                           <input
                             type="text"
                             value={editFormData.firstName}
-                            onChange={(e) =>
-                              setEditFormData({
-                                ...editFormData,
-                                firstName: e.target.value,
-                              })
-                            }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            onChange={handleFirstNameChange}
+                            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                              hasFieldError("firstName")
+                                ? "border-red-500 focus:ring-red-400"
+                                : "border-gray-300 focus:ring-blue-500"
+                            }`}
                           />
+                          {hasFieldError("firstName") && (
+                            <p className="text-red-500 text-xs mt-1">
+                              {getFieldError("firstName")}
+                            </p>
+                          )}
+                          {renderCharacterIndicator(
+                            firstNameCharCount,
+                            FIRST_NAME_LIMIT,
+                            "firstName"
+                          )}
                         </div>
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -238,14 +413,23 @@ export default function EditProfilePopup({
                           <input
                             type="text"
                             value={editFormData.lastName}
-                            onChange={(e) =>
-                              setEditFormData({
-                                ...editFormData,
-                                lastName: e.target.value,
-                              })
-                            }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            onChange={handleLastNameChange}
+                            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                              hasFieldError("lastName")
+                                ? "border-red-500 focus:ring-red-400"
+                                : "border-gray-300 focus:ring-blue-500"
+                            }`}
                           />
+                          {hasFieldError("lastName") && (
+                            <p className="text-red-500 text-xs mt-1">
+                              {getFieldError("lastName")}
+                            </p>
+                          )}
+                          {renderCharacterIndicator(
+                            lastNameCharCount,
+                            LAST_NAME_LIMIT,
+                            "lastName"
+                          )}
                         </div>
                       </div>
                       <div>
@@ -255,30 +439,29 @@ export default function EditProfilePopup({
                         <input
                           type="text"
                           value={editFormData.username}
-                          onChange={(e) => {
-                            // Example sanitizeUsername function, implement as needed
-                            const sanitizedUsername = e.target.value.replace(
-                              /\s/g,
-                              "",
-                            );
-                            setEditFormData({
-                              ...editFormData,
-                              username: sanitizedUsername,
-                            });
-                          }}
-                          onBlur={(e) => {
-                            const value = e.target.value;
-                            if (value.includes(" ")) {
-                              alert("Username cannot contain spaces");
-                              e.target.focus();
-                            }
-                          }}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          onChange={handleUsernameChange}
+                          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                            hasFieldError("username")
+                              ? "border-red-500 focus:ring-red-400"
+                              : "border-gray-300 focus:ring-blue-500"
+                          }`}
                           placeholder="Enter username (no spaces)"
                         />
-                        <p className="text-xs text-gray-500 mt-1">
-                          Username cannot contain spaces
-                        </p>
+                        {hasFieldError("username") && (
+                          <p className="text-red-500 text-xs mt-1">
+                            {getFieldError("username")}
+                          </p>
+                        )}
+                        {!hasFieldError("username") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Username cannot contain spaces and must be at least 3 characters
+                          </p>
+                        )}
+                        {renderCharacterIndicator(
+                          usernameCharCount,
+                          USERNAME_LIMIT,
+                          "username"
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -286,16 +469,25 @@ export default function EditProfilePopup({
                         </label>
                         <textarea
                           value={editFormData.about}
-                          onChange={(e) =>
-                            setEditFormData({
-                              ...editFormData,
-                              about: e.target.value,
-                            })
-                          }
+                          onChange={handleAboutChange}
                           rows={4}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 resize-none transition-colors ${
+                            hasFieldError("about")
+                              ? "border-red-500 focus:ring-red-400"
+                              : "border-gray-300 focus:ring-blue-500"
+                          }`}
                           placeholder="Tell us about yourself..."
                         />
+                        {hasFieldError("about") && (
+                          <p className="text-red-500 text-xs mt-1">
+                            {getFieldError("about")}
+                          </p>
+                        )}
+                        {renderCharacterIndicator(
+                          aboutCharCount,
+                          ABOUT_LIMIT,
+                          "about"
+                        )}
                       </div>
                     </div>
                   </div>
@@ -308,14 +500,12 @@ export default function EditProfilePopup({
                       <button
                         type="button"
                         onClick={() => setIsPrivate!(!isPrivate)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          isPrivate ? "bg-red-600" : "bg-green-600"
-                        }`}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPrivate ? "bg-red-600" : "bg-green-600"
+                          }`}
                       >
                         <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            isPrivate ? "translate-x-6" : "translate-x-1"
-                          }`}
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? "translate-x-6" : "translate-x-1"
+                            }`}
                         />
                       </button>
                     </label>
@@ -336,7 +526,12 @@ export default function EditProfilePopup({
                     </button>
                     <button
                       onClick={handleProfileUpdate}
-                      className="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors"
+                      disabled={!isFormValid()}
+                      className={`px-6 py-2 rounded-lg transition-colors ${
+                        isFormValid()
+                          ? "bg-blue-500 hover:bg-blue-600 text-white"
+                          : "bg-gray-400 cursor-not-allowed text-gray-200"
+                      }`}
                     >
                       Save Changes
                     </button>
