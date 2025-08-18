@@ -9,11 +9,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"social-network/pkg/db/sqlite"
-	"social-network/pkg/models"
 	"strconv"
 	"strings"
 	"time"
+
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
 
 	"github.com/gorilla/mux"
 )
@@ -127,7 +128,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error getting posts count: %v", err)
 		postsCount = 0
 	}
-	//get posts
+	// get posts
 	var posts []models.Post
 	posts, err = getPosts(profileID, currentUserID)
 	if err != nil {
@@ -270,7 +271,7 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		uploadDir := "uploads/avatars"
-		if err := os.MkdirAll(uploadDir, 0755); err != nil {
+		if err := os.MkdirAll(uploadDir, 0o755); err != nil {
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -304,7 +305,7 @@ func EditProfileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		uploadDir := "uploads/covers"
-		if err := os.MkdirAll(uploadDir, 0755); err != nil {
+		if err := os.MkdirAll(uploadDir, 0o755); err != nil {
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -374,7 +375,6 @@ func getUserProfile(userID int) (*models.User, error) {
 		&user.Dob, &pfp, &cover, &username, &about,
 		&user.IsPrivate, &createdAt,
 	)
-
 	if err != nil {
 		log.Printf("❌ Database error: %v", err)
 		return nil, err
@@ -518,6 +518,7 @@ func getFollowingList(userID int) ([]map[string]interface{}, error) {
 
 	return following, nil
 }
+
 func getFollowersList(userID int) ([]map[string]interface{}, error) {
 	db := sqlite.DB
 
@@ -822,6 +823,44 @@ func GetUsernameByID(db *sql.DB, userID int) (string, error) {
 		return "", err
 	}
 	return username, nil
+}
+
+// GetDisplayNameByID returns username if available, otherwise firstName + lastName
+func GetDisplayNameByID(db *sql.DB, userID int) (string, error) {
+	var username, firstName, lastName sql.NullString
+	query := `SELECT username, firstName, lastName FROM users WHERE id = ?`
+	err := db.QueryRow(query, userID).Scan(&username, &firstName, &lastName)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", fmt.Errorf("user not found")
+		}
+		return "", err
+	}
+
+	// If username exists and is not empty, use it
+	if username.Valid && username.String != "" {
+		return username.String, nil
+	}
+
+	// Otherwise, use firstName + lastName as fallback
+	var displayName string
+	if firstName.Valid && firstName.String != "" {
+		displayName = firstName.String
+	}
+	if lastName.Valid && lastName.String != "" {
+		if displayName != "" {
+			displayName += " " + lastName.String
+		} else {
+			displayName = lastName.String
+		}
+	}
+
+	// If we still don't have a display name, return "Unknown User"
+	if displayName == "" {
+		displayName = "Unknown User"
+	}
+
+	return displayName, nil
 }
 
 func GetIDByUsername(username string) (int, error) {

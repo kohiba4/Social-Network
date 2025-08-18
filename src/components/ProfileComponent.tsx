@@ -284,18 +284,18 @@ export default function Profile({
               </div>
 
               {/* Profile Info */}
-              <div className="mt-4 sm:mt-0 flex-1 min-w-0">
+                <div className="mt-4 sm:mt-0 flex-1 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white truncate">
-                      {userName}
-                    </h1>
-                    <p className="text-lg text-gray-600 dark:text-gray-400 mt-1">@{profile.username}</p>
-                    {canViewContent && profile.about && (
-                      <p className="mt-2 text-gray-700 dark:text-gray-300 text-base leading-relaxed max-w-2xl">
-                        {profile.about}
-                      </p>
-                    )}
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white truncate">
+                    {userName}
+                  </h1>
+                  <p className="text-lg text-gray-600 dark:text-gray-400 mt-1">@{profile.username}</p>
+                  {canViewContent && profile.about && (
+                    <p className="mt-2 text-gray-700 dark:text-gray-300 text-base leading-relaxed max-w-2xl break-words">
+                    {profile.about}
+                    </p>
+                  )}
                   </div>
 
                   {/* Action Buttons */}

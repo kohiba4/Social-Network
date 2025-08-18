@@ -60,13 +60,22 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	// to get the username of follower and privacy status
 	// getProfile, err := GetProfileByID(sqlite.DB, followerID)
 	getProfile, err := GetProfileByID(sqlite.DB, followerID)
-
 	if err != nil {
 		log.Printf("Error getting username for user %d: %v", followerID, err)
 		http.Error(w, "Failed to get username", http.StatusInternalServerError)
 		return
 	}
 	username := getProfile.Username
+	// Use display name as fallback if username is empty
+	if username == "" {
+		displayName, err := GetDisplayNameByID(sqlite.DB, followerID)
+		if err != nil {
+			log.Printf("Error getting display name for user %d: %v", followerID, err)
+			username = "Someone" // final fallback
+		} else {
+			username = displayName
+		}
+	}
 	isPrivate, err := CheckAccPrivacy(targetID)
 	if err != nil {
 		log.Printf("Error checking privacy for user %d: %v", targetID, err)
@@ -141,7 +150,7 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 
 		go SendNotification(targetID, notification)
 		log.Printf("Notification dispatched for user %d", targetID)
-		}
+	}
 }
 
 func CheckAccPrivacy(userID int) (bool, error) {
@@ -295,7 +304,7 @@ func AcceptFollowRequestHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		username = "Someone" // fallback name
 	}
-	followerUsername, err := GetUsernameByID(sqlite.DB, referenceID)
+	followerUsername, err := GetDisplayNameByID(sqlite.DB, referenceID)
 	if err != nil {
 		followerUsername = "Someone"
 	}

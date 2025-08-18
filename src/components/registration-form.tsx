@@ -48,7 +48,7 @@ export default function RegistrationForm({
   const ABOUT_LIMIT = 500
   const PASSWORD_LIMIT = 128
 
-  // Character counts and validation
+  // Character counts
   const firstNameCharCount = firstName.length
   const lastNameCharCount = lastName.length
   const usernameCharCount = username.length
@@ -99,7 +99,7 @@ export default function RegistrationForm({
     return !!fieldErrors[fieldName]
   }
 
-  // Helper function to clear field-specific error
+  // Helper function to clear field-specific error when user starts typing
   const clearFieldError = (fieldName: string) => {
     if (fieldErrors[fieldName]) {
       setFieldErrors((prev) => {
@@ -107,6 +107,50 @@ export default function RegistrationForm({
         delete newErrors[fieldName]
         return newErrors
       })
+    }
+  }
+
+  // Real-time validation function
+  const validateField = (fieldName: string, value: any, allData?: any) => {
+    try {
+      // Create a partial validation object
+      const dataToValidate = {
+        firstName,
+        lastName,
+        emailReg,
+        passwordReg,
+        confirmPassword,
+        dobMonth,
+        dobDay,
+        dobYear,
+        username: username || "",
+        about: about || "",
+        ...allData,
+        [fieldName]: value,
+      }
+
+      // Validate the entire form to catch cross-field validations
+      RegFormSchemaWithStrongPassword.parse(dataToValidate)
+      
+      // If validation passes, clear the error for this field
+      clearFieldError(fieldName)
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        // Find error for this specific field
+        const fieldError = error.issues.find(issue => 
+          issue.path.includes(fieldName)
+        )
+        
+        if (fieldError) {
+          setFieldErrors(prev => ({
+            ...prev,
+            [fieldName]: fieldError.message
+          }))
+        } else {
+          // If no error for this field, clear it
+          clearFieldError(fieldName)
+        }
+      }
     }
   }
 
@@ -252,11 +296,12 @@ export default function RegistrationForm({
   ]
   const days = Array.from({ length: 31 }, (_, i) => i + 1)
 
+  // Simplified input handlers that only prevent overLimit and do real-time validation
   const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     if (value.length <= FIRST_NAME_LIMIT) {
       setFirstName(value)
-      clearFieldError("firstName")
+      validateField("firstName", value)
     }
   }
 
@@ -264,7 +309,7 @@ export default function RegistrationForm({
     const value = e.target.value
     if (value.length <= LAST_NAME_LIMIT) {
       setLastName(value)
-      clearFieldError("lastName")
+      validateField("lastName", value)
     }
   }
 
@@ -272,7 +317,7 @@ export default function RegistrationForm({
     const value = e.target.value
     if (value.length <= 50) {
       setEmailReg(value)
-      clearFieldError("emailReg")
+      validateField("emailReg", value)
     }
   }
 
@@ -280,7 +325,11 @@ export default function RegistrationForm({
     const value = e.target.value
     if (value.length <= PASSWORD_LIMIT) {
       setPasswordReg(value)
-      clearFieldError("passwordReg")
+      // Validate both password and confirm password since they're related
+      validateField("passwordReg", value, { confirmPassword })
+      if (confirmPassword) {
+        validateField("confirmPassword", confirmPassword, { passwordReg: value })
+      }
     }
   }
 
@@ -288,15 +337,21 @@ export default function RegistrationForm({
     const value = e.target.value
     if (value.length <= PASSWORD_LIMIT) {
       setConfirmPassword(value)
-      clearFieldError("confirmPassword")
+      validateField("confirmPassword", value, { passwordReg })
     }
   }
+
+  // Check if passwords match
+  const passwordsMatch = passwordReg === confirmPassword && passwordReg.length > 0 && confirmPassword.length > 0
+  
+  // Check if form is valid for submission
+  const isFormValid = Object.keys(fieldErrors).length === 0 && passwordsMatch
 
   const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     if (value.length <= USERNAME_LIMIT) {
       setUsername(value)
-      clearFieldError("username")
+      validateField("username", value)
     }
   }
 
@@ -304,7 +359,20 @@ export default function RegistrationForm({
     const value = e.target.value
     if (value.length <= ABOUT_LIMIT) {
       setAbout(value)
-      clearFieldError("about")
+      validateField("about", value)
+    }
+  }
+
+  const handleDobChange = (field: string, value: string) => {
+    if (field === "dobMonth") {
+      setDobMonth(value)
+      validateField("dobMonth", value, { dobDay, dobYear })
+    } else if (field === "dobDay") {
+      setDobDay(value)
+      validateField("dobDay", value, { dobMonth, dobYear })
+    } else if (field === "dobYear") {
+      setDobYear(value)
+      validateField("dobYear", value, { dobMonth, dobDay })
     }
   }
 
@@ -450,7 +518,7 @@ export default function RegistrationForm({
                   placeholder="Confirm Password"
                   value={confirmPassword}
                   onChange={handleConfirmPasswordChange}
-                  className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${hasFieldError("confirmPassword")
+                  className={`block w-full pl-8 sm:pl-10 pr-10 py-2 sm:py-2.5 border rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 text-sm transition-colors ${hasFieldError("confirmPassword") || (confirmPassword.length > 0 && passwordReg.length > 0 && !passwordsMatch)
                       ? "border-red-500 focus:ring-red-400"
                       : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     }`}
@@ -470,8 +538,12 @@ export default function RegistrationForm({
                 {hasFieldError("confirmPassword") && (
                   <p className="text-red-500 text-xs mt-1">{getFieldError("confirmPassword")}</p>
                 )}
-
+                {/* Show password mismatch warning */}
+                {confirmPassword.length > 0 && passwordReg.length > 0 && !passwordsMatch && !hasFieldError("confirmPassword") && (
+                  <p className="text-red-500 text-xs mt-1">Passwords do not match</p>
+                )}
               </div>
+
               {/* Password Strength */}
               {passwordReg && (
                 <div className="space-y-1">
@@ -510,7 +582,7 @@ export default function RegistrationForm({
                 <div className="grid grid-cols-3 gap-1 sm:gap-2">
                   <select
                     value={dobMonth}
-                    onChange={(e) => setDobMonth(e.target.value)}
+                    onChange={(e) => handleDobChange("dobMonth", e.target.value)}
                     className={`block w-full px-1 sm:px-2 py-2 sm:py-2.5 border rounded-lg focus:outline-none focus:ring-2 text-xs sm:text-sm transition-colors ${hasFieldError("dobMonth") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"}`}
                     required
                   >
@@ -523,7 +595,7 @@ export default function RegistrationForm({
                   </select>
                   <select
                     value={dobDay}
-                    onChange={(e) => setDobDay(e.target.value)}
+                    onChange={(e) => handleDobChange("dobDay", e.target.value)}
                     className={`block w-full px-1 sm:px-2 py-2 sm:py-2.5 border rounded-lg focus:outline-none focus:ring-2 text-xs sm:text-sm transition-colors ${hasFieldError("dobDay") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"}`}
                     required
                   >
@@ -536,7 +608,7 @@ export default function RegistrationForm({
                   </select>
                   <select
                     value={dobYear}
-                    onChange={(e) => setDobYear(e.target.value)}
+                    onChange={(e) => handleDobChange("dobYear", e.target.value)}
                     className={`block w-full px-1 sm:px-2 py-2 sm:py-2.5 border rounded-lg focus:outline-none focus:ring-2 text-xs sm:text-sm transition-colors ${hasFieldError("dobYear") ? "border-red-500 focus:ring-red-400" : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"}`}
                     required
                   >
@@ -606,8 +678,8 @@ export default function RegistrationForm({
           <div className="space-y-2">
             <button
               type="submit"
-              disabled={isLoading || Object.keys(fieldErrors).length > 0}
-              className={`w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm ${isLoading || Object.keys(fieldErrors).length > 0
+              disabled={isLoading || !isFormValid}
+              className={`w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 text-sm ${isLoading || !isFormValid
                   ? "bg-gray-400 cursor-not-allowed text-gray-200"
                   : "bg-blue-600 text-white hover:bg-blue-700 transform hover:scale-[1.02]"
                 }`}
