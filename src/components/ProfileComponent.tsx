@@ -228,11 +228,22 @@ export default function Profile({
             {/* Posts */}
             {postsToShow && postsToShow.length > 0 && (
               <div className="space-y-4">
-                {postsToShow.map((post) => (
-                  <div key={post.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <Post {...post} privacy={post.privacy} isGroupPost={false} />
-                  </div>
-                ))}
+                {postsToShow.map((post) => {
+                  // Enrich post data with firstName and lastName from profile
+                  const enrichedPost = {
+                    ...post,
+                    user: {
+                      ...post.user,
+                      firstName: post.user.firstName || profile.firstName || "",
+                      lastName: post.user.lastName || profile.lastName || "",
+                    }
+                  }
+                  return (
+                    <div key={post.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                      <Post {...enrichedPost} privacy={post.privacy} isGroupPost={false} />
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>

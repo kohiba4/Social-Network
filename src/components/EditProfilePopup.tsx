@@ -22,7 +22,7 @@ interface EditProfilePopupProps {
     e: React.ChangeEvent<HTMLInputElement>,
     type: "avatar" | "cover",
   ) => void;
-  handleProfileUpdate: () => void;
+  handleProfileUpdate: (formData: EditProfileData) => void;
   isPrivate: boolean;
   setIsPrivate?: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -114,7 +114,7 @@ export default function EditProfilePopup({
   };
 
   // Real-time validation function
-  const validateField = (fieldName: string, value: any) => {
+  const validateField = (fieldName: string, value: string) => {
     try {
       const dataToValidate = {
         ...editFormData,
@@ -144,8 +144,7 @@ export default function EditProfilePopup({
   // Character indicator component
   const renderCharacterIndicator = (
     currentCount: number,
-    limit: number,
-    fieldName: string
+    limit: number
   ) => {
     if (currentCount === 0) return null;
 
@@ -402,8 +401,7 @@ export default function EditProfilePopup({
                           )}
                           {renderCharacterIndicator(
                             firstNameCharCount,
-                            FIRST_NAME_LIMIT,
-                            "firstName"
+                            FIRST_NAME_LIMIT
                           )}
                         </div>
                         <div>
@@ -427,8 +425,7 @@ export default function EditProfilePopup({
                           )}
                           {renderCharacterIndicator(
                             lastNameCharCount,
-                            LAST_NAME_LIMIT,
-                            "lastName"
+                            LAST_NAME_LIMIT
                           )}
                         </div>
                       </div>
@@ -459,8 +456,7 @@ export default function EditProfilePopup({
                         )}
                         {renderCharacterIndicator(
                           usernameCharCount,
-                          USERNAME_LIMIT,
-                          "username"
+                          USERNAME_LIMIT
                         )}
                       </div>
                       <div>
@@ -485,8 +481,7 @@ export default function EditProfilePopup({
                         )}
                         {renderCharacterIndicator(
                           aboutCharCount,
-                          ABOUT_LIMIT,
-                          "about"
+                          ABOUT_LIMIT
                         )}
                       </div>
                     </div>
@@ -525,7 +520,7 @@ export default function EditProfilePopup({
                       Cancel
                     </button>
                     <button
-                      onClick={handleProfileUpdate}
+                      onClick={() => handleProfileUpdate(editFormData)}
                       disabled={!isFormValid()}
                       className={`px-6 py-2 rounded-lg transition-colors ${
                         isFormValid()

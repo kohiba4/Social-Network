@@ -367,7 +367,19 @@ export default function GroupPage() {
                   <PostForm showPrivacy={false} groupId={groupId} onPostCreated={() => fetchGroupData(groupId)} />
                 </div>
                 <PostList
-                  posts={posts}
+                  posts={posts.map((post) => {
+                    // Find the member data for this post's user
+                    const member = members.find(m => m.id === post.user.id)
+                    // Enrich post data with complete user information from members
+                    return {
+                      ...post,
+                      user: {
+                        ...post.user,
+                        firstName: post.user.firstName || member?.firstName || "",
+                        lastName: post.user.lastName || member?.lastName || "",
+                      }
+                    }
+                  })}
                   isLoading={loading}
                   isGroupPost={true}
                   groupId={groupId ? groupId.toString() : undefined}

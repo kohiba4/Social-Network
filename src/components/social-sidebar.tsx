@@ -96,7 +96,7 @@ export function SocialSidebar({
           <div className="flex flex-col flex-1 items-center text-sm leading-tight">
             <span className="truncate font-semibold">Social Network</span>
             <div className="flex justify-center w-full">
-              <div className="min-w-[100px] min-h-[32px] flex items-center justify-center rounded-lg bg-blue-500 text-black px-3 py-1">
+              <div className="min-w-[100px] min-h-[32px] flex items-center justify-center rounded-lg bg-blue-500 text-white px-3 py-1">
                 <RotatingText
                   texts={['Connect', 'Share', 'Chat', 'Socialize']}
                   mainClassName="text-center font-semibold"

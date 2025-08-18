@@ -13,6 +13,13 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import Particles from "@/components/ui/Particles"
 
+type EditFormData = {
+  firstName: string;
+  lastName: string;
+  username?: string;
+  about?: string;
+};
+
 export default function Page() {
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -26,12 +33,6 @@ export default function Page() {
   const [isLoading, setIsLoading] = useState(true)
 
   const [showEditPopup, setShowEditPopup] = useState(false)
-  const [editFormData, setEditFormData] = useState({
-    firstName: "",
-    lastName: "",
-    about: "",
-    username: "",
-  })
 
   useEffect(() => {
     if (status === "loading") return // Wait for session to load
@@ -56,12 +57,6 @@ export default function Page() {
           setProfileData(data)
           // Handle both snake_case and camelCase formats
           setIsPrivate(data.is_private || data.isPrivate || false)
-          setEditFormData({
-            firstName: data.firstName || "",
-            lastName: data.lastName || "",
-            about: data.about || "",
-            username: data.username || "",
-          })
         } else {
           console.error("Failed to fetch profile data:", await response.text())
         }
@@ -182,20 +177,20 @@ export default function Page() {
     }
   }
 
-  const handleProfileUpdate = async () => {
+  const handleProfileUpdate = async (formData: EditFormData) => {
     if (!session) return
 
-    const formData = new FormData()
-    formData.append("firstName", editFormData.firstName)
-    formData.append("lastName", editFormData.lastName)
-    formData.append("about", editFormData.about)
-    formData.append("username", editFormData.username)
-    formData.append("isPrivate", isPrivate ? "true" : "false")
+    const submitData = new FormData()
+    submitData.append("firstName", formData.firstName)
+    submitData.append("lastName", formData.lastName)
+    submitData.append("about", formData.about || "")
+    submitData.append("username", formData.username || "")
+    submitData.append("isPrivate", isPrivate ? "true" : "false")
 
     try {
       const response = await fetch(`http://localhost:8080/api/profile/edit?userId=${session.user.id}`, {
         method: "PUT",
-        body: formData,
+        body: submitData,
         credentials: "include",
         headers: {
           "X-User-ID": session.user.id ?? "",
