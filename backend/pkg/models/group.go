@@ -59,6 +59,25 @@ type GroupPostLike struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+type GroupPostComment struct {
+	ID        int          `json:"id"`
+	UserID    string       `json:"userId"`
+	PostID    string       `json:"postId"`
+	GroupID   string       `json:"groupId"`
+	Content   string       `json:"content"`
+	Image     string       `json:"image"`
+	CreatedAt time.Time    `json:"createdAt"`
+	User      *CommentUser `json:"user,omitempty"`
+}
+
+type CommentUser struct {
+	ID           int    `json:"id"`
+	Username     string `json:"username"`
+	FirstName    string `json:"firstName"`
+	LastName     string `json:"lastName"`
+	ProfileImage string `json:"profileImage"`
+}
+
 func GetAllGroupsWithMembership(db *sql.DB, userID string) ([]GroupWithMembership, error) {
 	rows, err := db.Query(`
 		SELECT 

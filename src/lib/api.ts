@@ -222,36 +222,36 @@ export async function createGroupPost(formData: FormData): Promise<void> {
   }
 }
 
-export async function createGroupPostComment(
-  formData: FormData,
-  postId: number,
-): Promise<void> {
-  console.log(
-    "Creating group post comment with data:",
-    Object.fromEntries(formData.entries()),
-  );
-  try {
-    const response = await axios.post(
-      `/api/groups/posts/${postId}/comments`,
-      formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      },
-    );
-    if (response.status !== 200) {
-      throw new Error(
-        `Error creating group post comment: ${response.statusText}`,
-      );
-    }
-  } catch (error) {
-    console.error("Error creating group post comment:", error);
-    throw new Error(
-      "Failed to create group post comment. Please try again later.",
-    );
+export async function createGroupPostComment(formData: FormData, postId: number): Promise<void> {
+  const groupId = formData.get("groupId")
+  if (!groupId) {
+    throw new Error("Group ID is required")
+  }
+
+  formData.append("groupId", groupId.toString()) // Updated createGroupPostComment to include groupId in formData
+
+  const response = await fetch(`/api/groups/posts/${postId}/comments`, {
+    method: "POST",
+    body: formData,
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.error || "Failed to create group post comment")
   }
 }
+
+export async function fetchGroupPostComments(postId: number, groupId: string | number): Promise<Comment[]> {
+  const response = await fetch(`/api/groups/posts/${postId}/comments?groupId=${groupId}`)
+
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.error || "Failed to fetch group post comments")
+  }
+
+  return response.json()
+}
+
 
 export async function likeGroupPost(
   postId: number,

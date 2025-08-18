@@ -101,6 +101,10 @@ func main() {
 	router.HandleFunc("/api/groups/{id}/requests/accept", handlers.AcceptJoinRequestHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups/{id}/requests/reject", handlers.RejectJoinRequestHandler).Methods("POST", "OPTIONS")
 
+	// Group Post Comments
+	router.HandleFunc("/api/groups/{groupId}/posts/{postId}/comments", handlers.CreateGroupPostCommentHandler).Methods("POST", "OPTIONS")
+	router.HandleFunc("/api/groups/{groupId}/posts/{postId}/comments", handlers.FetchGroupPostCommentsHandler).Methods("GET", "OPTIONS")
+
 	router.HandleFunc("/api/usersList", handlers.UsersListHandler)
 	router.HandleFunc("/api/chatMessages", handlers.ChatBoxHandler)
 	router.HandleFunc("/api/groupChatMessages", handlers.GroupChatBoxHandler)

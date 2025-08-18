@@ -204,12 +204,7 @@ func CreateGroupHandler(w http.ResponseWriter, r *http.Request) {
 func GetGroupMembersHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
 
-	rows, err := db.DB.Query(`
-		SELECT users.id, users.username, group_members.role, users.firstName, users.lastName
-		FROM group_members
-		JOIN users ON group_members.user_id = users.id
-		WHERE group_members.group_id = ?
-	`, groupID)
+	rows, err := db.DB.Query(`SELECT users.id, users.username, group_members.role, users.firstName, users.lastName FROM group_members JOIN users ON group_members.user_id = users.id WHERE group_members.group_id = ?`, groupID)
 	if err != nil {
 		http.Error(w, "Failed to query group members", http.StatusInternalServerError)
 		return
@@ -252,17 +247,7 @@ func SearchUsersForGroupHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := `
-		SELECT id, username FROM users
-		WHERE username LIKE '%' || ? || '%'
-		AND id != ?
-		AND id NOT IN (
-			SELECT user_id FROM group_members WHERE group_id = ?
-			UNION
-			SELECT user_id FROM group_invitations WHERE group_id = ? AND status = 'pending'
-		)
-		LIMIT 5
-	`
+	query := `SELECT id, username FROM users WHERE username LIKE '%' || ? || '%' AND id != ? AND id NOT IN (SELECT user_id FROM group_members WHERE group_id = ? UNION SELECT user_id FROM group_invitations WHERE group_id = ? AND status = 'pending') LIMIT 5`
 
 	rows, err := db.DB.Query(query, req.SearchTerm, req.UserID, groupID, groupID)
 	if err != nil {
@@ -301,9 +286,7 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Check if user is already a member
 	var count int
-	err = sqlite.DB.QueryRow(`
-		SELECT COUNT(*) FROM group_members WHERE user_id = ? AND group_id = ?
-	`, req.UserID, groupID).Scan(&count)
+	err = sqlite.DB.QueryRow(`SELECT COUNT(*) FROM group_members WHERE user_id = ? AND group_id = ?`, req.UserID, groupID).Scan(&count)
 	if err != nil {
 		http.Error(w, "Failed to check membership", http.StatusInternalServerError)
 		return
@@ -314,10 +297,7 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Check if already invited
-	err = sqlite.DB.QueryRow(`
-		SELECT COUNT(*) FROM group_invitations
-		WHERE user_id = ? AND group_id = ? AND status = 'pending'
-	`, req.UserID, groupID).Scan(&count)
+	err = sqlite.DB.QueryRow(`SELECT COUNT(*) FROM group_invitations WHERE user_id = ? AND group_id = ? AND status = 'pending'`, req.UserID, groupID).Scan(&count)
 	if err != nil {
 		http.Error(w, "Failed to check existing invitation", http.StatusInternalServerError)
 		return
@@ -328,10 +308,7 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Insert invitation
-	res, err := db.DB.Exec(`
-		INSERT INTO group_invitations (user_id, group_id, status)
-		VALUES (?, ?, 'pending')
-	`, req.UserID, groupID)
+	res, err := db.DB.Exec(`INSERT INTO group_invitations (user_id, group_id, status) VALUES (?, ?, 'pending')`, req.UserID, groupID)
 	if err != nil {
 		http.Error(w, "Failed to insert invitation", http.StatusInternalServerError)
 		return
@@ -350,10 +327,7 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 		message := fmt.Sprintf("You have been invited to join '%s'.", groupName)
 
 		// insert notification using message
-		_, err = db.DB.Exec(`
-			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
-			VALUES (?, 'group_invite', ?, ?, ?, ?)
-		`, req.UserID, invitationID, message, false, time.Now().Format(time.RFC3339))
+		_, err = db.DB.Exec(`INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at) VALUES (?, 'group_invite', ?, ?, ?, ?)`, req.UserID, invitationID, message, false, time.Now().Format(time.RFC3339))
 		if err != nil {
 			http.Error(w, "Failed to insert notification", http.StatusInternalServerError)
 			return
@@ -454,9 +428,7 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback() // will rollback unless committed
 
-	rows, err := tx.Query(`
-		SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?
-	`, groupID, userID)
+	rows, err := tx.Query(`SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?`, groupID, userID)
 	if err != nil {
 		http.Error(w, "Failed to get group members", http.StatusInternalServerError)
 		return
@@ -470,15 +442,7 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 		var memberID int
 		if err := rows.Scan(&memberID); err == nil {
 			log.Println("👤 Found group member ID:", memberID)
-			_, err := tx.Exec(`
-				INSERT INTO notifications (user_id, type, message, reference_id, is_read, created_at) 
-				VALUES (?, 'group_event_created', ?, ?, ?, ?)`,
-				memberID,
-				message,
-				groupID,
-				false,
-				time.Now().Format("2006-01-02 15:04:05"),
-			)
+			_, err := tx.Exec(`INSERT INTO notifications (user_id, type, message, reference_id, is_read, created_at) VALUES (?, 'group_event_created', ?, ?, ?, ?)`, memberID, message, groupID, false, time.Now().Format("2006-01-02 15:04:05"))
 			if err != nil {
 				log.Println("Failed to insert notification for user", memberID, ":", err)
 			} else {
@@ -501,12 +465,7 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
 
-	query := `
-    SELECT u.id, u.username, u.firstName, u.lastName
-    FROM group_invitations gi
-    JOIN users u ON gi.user_id = u.id
-    WHERE gi.group_id = ? AND gi.status = 'requested'
-`
+	query := `SELECT u.id, u.username, u.firstName, u.lastName FROM group_invitations gi JOIN users u ON gi.user_id = u.id WHERE gi.group_id = ? AND gi.status = 'requested'`
 
 	rows, err := db.DB.Query(query, groupID)
 	if err != nil {
@@ -554,10 +513,7 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Add user to group_members
-	_, err = tx.Exec(`
-	INSERT INTO group_members (group_id, user_id, role, created_at)
-	VALUES (?, ?, ?, ?)
-`, groupID, req.UserID, "member", time.Now())
+	_, err = tx.Exec(`INSERT INTO group_members (group_id, user_id, role, created_at) VALUES (?, ?, ?, ?)`, groupID, req.UserID, "member", time.Now())
 	if err != nil {
 		tx.Rollback()
 		http.Error(w, "Failed to add user to group", http.StatusInternalServerError)
@@ -565,11 +521,7 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Update invitation status to 'accepted'
-	_, err = tx.Exec(`
-		UPDATE group_invitations
-		SET status = 'accepted'
-		WHERE group_id = ? AND user_id = ? AND status = 'requested'
-	`, groupID, req.UserID)
+	_, err = tx.Exec(`UPDATE group_invitations SET status = 'accepted' WHERE group_id = ? AND user_id = ? AND status = 'requested'`, groupID, req.UserID)
 	if err != nil {
 		tx.Rollback()
 		http.Error(w, "Failed to update request status", http.StatusInternalServerError)
@@ -596,11 +548,7 @@ func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Update invitation status to 'declined'
-	_, err := db.DB.Exec(`
-		UPDATE group_invitations
-		SET status = 'declined'
-		WHERE group_id = ? AND user_id = ? AND status = 'requested'
-	`, groupID, req.UserID)
+	_, err := db.DB.Exec(`UPDATE group_invitations SET status = 'declined' WHERE group_id = ? AND user_id = ? AND status = 'requested'`, groupID, req.UserID)
 	if err != nil {
 		http.Error(w, "Failed to reject join request", http.StatusInternalServerError)
 		return
@@ -615,9 +563,7 @@ func AcceptGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Get group_invitation info from notification
 	var inviteID, groupID string
-	err := db.DB.QueryRow(`
-		SELECT reference_id FROM notifications WHERE id = ? AND user_id = ?
-	`, notificationID, userID).Scan(&inviteID)
+	err := db.DB.QueryRow(`SELECT reference_id FROM notifications WHERE id = ? AND user_id = ?`, notificationID, userID).Scan(&inviteID)
 	if err != nil {
 		http.Error(w, "Invite not found", http.StatusNotFound)
 		return
@@ -639,19 +585,14 @@ func AcceptGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Insert into group_members
-	_, err = tx.Exec(`
-		INSERT INTO group_members (group_id, user_id, role, created_at)
-		VALUES (?, ?, 'member', CURRENT_TIMESTAMP)
-	`, groupID, userID)
+	_, err = tx.Exec(`INSERT INTO group_members (group_id, user_id, role, created_at) VALUES (?, ?, 'member', CURRENT_TIMESTAMP)`, groupID, userID)
 	if err != nil {
 		http.Error(w, "Failed to add user to group", http.StatusInternalServerError)
 		return
 	}
 
 	// Delete the invite
-	_, err = tx.Exec(`UPDATE group_invitations
-		SET status = 'accepted'
-		WHERE id = ?`, inviteID)
+	_, err = tx.Exec(`UPDATE group_invitations SET status = 'accepted' WHERE id = ?`, inviteID)
 	if err != nil {
 		http.Error(w, "Failed to update invite", http.StatusInternalServerError)
 		return
@@ -678,9 +619,7 @@ func RejectGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Get group_invitation info from notification
 	var inviteID, groupID string
-	err := db.DB.QueryRow(`
-		SELECT reference_id FROM notifications WHERE id = ? AND user_id = ?
-	`, notificationID, userID).Scan(&inviteID)
+	err := db.DB.QueryRow(`SELECT reference_id FROM notifications WHERE id = ? AND user_id = ?`, notificationID, userID).Scan(&inviteID)
 	if err != nil {
 		http.Error(w, "Invite not found", http.StatusNotFound)
 		return
@@ -702,9 +641,7 @@ func RejectGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Delete the invite
-	_, err = tx.Exec(`UPDATE group_invitations
-		SET status = 'declined'
-		WHERE id = ?`, inviteID)
+	_, err = tx.Exec(`UPDATE group_invitations SET status = 'declined' WHERE id = ?`, inviteID)
 	if err != nil {
 		http.Error(w, "Failed to update invite", http.StatusInternalServerError)
 		return
@@ -723,4 +660,92 @@ func RejectGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+// Group Post Comments
+func CreateGroupPostCommentHandler(w http.ResponseWriter, r *http.Request) {
+	log.Println("CreateGroupPostCommentHandler called")
+	if err := r.ParseMultipartForm(10 << 20); err != nil { // 10MB limit
+		http.Error(w, "Failed to parse multipart form data", http.StatusBadRequest)
+		log.Printf("Multipart form parsing error: %v", err)
+		return
+	}
+
+	vars := mux.Vars(r)
+	postID := vars["postId"]
+	groupID := vars["groupId"]
+
+	if postID == "" || groupID == "" {
+		http.Error(w, "Post ID and Group ID are required", http.StatusBadRequest)
+		return
+	}
+
+	commentReq := &models.GroupPostComment{
+		UserID:    r.FormValue("userId"),
+		PostID:    postID,
+		GroupID:   groupID,
+		Content:   r.FormValue("text"),
+		CreatedAt: time.Now(),
+	}
+
+	file, header, err := r.FormFile("media")
+	if err != nil && err != http.ErrMissingFile {
+		http.Error(w, "Error processing file upload", http.StatusBadRequest)
+		log.Printf("File upload error: %v", err)
+		return
+	}
+
+	if file != nil {
+		filepath, err := saveFile(file, header.Filename)
+		if err != nil {
+			http.Error(w, "Error saving file", http.StatusInternalServerError)
+			log.Printf("File save error: %v", err)
+			return
+		}
+		commentReq.Image = filepath
+		defer file.Close()
+	}
+
+	if err := services.CreateGroupPostComment(sqlite.DB, *commentReq); err != nil {
+		http.Error(w, "Failed to create group post comment: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Group post comment creation error: %v", err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	response := map[string]string{"message": "Group post comment created successfully"}
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		http.Error(w, "Failed to encode response: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Response encoding error: %v", err)
+		return
+	}
+}
+
+func FetchGroupPostCommentsHandler(w http.ResponseWriter, r *http.Request) {
+	log.Println("FetchGroupPostCommentsHandler called")
+	vars := mux.Vars(r)
+	postID := vars["postId"]
+	groupID := vars["groupId"]
+
+	if postID == "" || groupID == "" {
+		http.Error(w, "Post ID and Group ID are required", http.StatusBadRequest)
+		log.Println("FetchGroupPostCommentsHandler called with empty postID or groupID")
+		return
+	}
+
+	comments, err := services.FetchGroupPostComments(sqlite.DB, postID, groupID)
+	if err != nil {
+		http.Error(w, "Failed to fetch group post comments: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Error fetching comments for group post %s in group %s: %v", postID, groupID, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(comments); err != nil {
+		http.Error(w, "Failed to encode response: "+err.Error(), http.StatusInternalServerError)
+		log.Printf("Response encoding error: %v", err)
+		return
+	}
+	log.Printf("Fetched %d comments for group post %s in group %s", len(comments), postID, groupID)
 }
