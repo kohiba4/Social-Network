@@ -104,7 +104,7 @@ export default function FollowList({ id, type, onClose }: FollowListProps) {
             className="text-gray-500 hover:text-gray-700 text-xl"
             aria-label="Close"
           >
-            ×
+            x
           </button>
         </div>
 

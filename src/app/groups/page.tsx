@@ -208,37 +208,41 @@ export default function GroupPage() {
   };
 
   return (
-    <div className="flex flex-col h-full relative">
-      {/* Background Particles Effect */}
-      <div className="absolute inset-0 z-0">
-        <Particles
-          particleColors={['#3B82F6', '#2563EB']}
-          particleCount={200}
-          particleSpread={10}
-          speed={0.1}
-          particleBaseSize={100}
-          moveParticlesOnHover={false}
-          alphaParticles={false}
-          disableRotation={false}
-        />
-      </div>
+  <div className="flex flex-col h-screen relative">
+    {/* Background Particles Effect */}
+    <div className="absolute inset-0 z-0">
+      <Particles
+        particleColors={['#3B82F6', '#2563EB']}
+        particleCount={200}
+        particleSpread={10}
+        speed={0.1}
+        particleBaseSize={100}
+        moveParticlesOnHover={false}
+        alphaParticles={false}
+        disableRotation={false}
+      />
+    </div>
 
-      {/* Header */}
-      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 rounded-b-xl shadow">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-2 h-4" />
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbPage>Groups</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </header>
-      <div className="max-w-4xl mx-auto relative z-10">
+    {/* Header */}
+    <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 rounded-b-xl shadow">
+      <SidebarTrigger className="-ml-1" />
+      <Separator orientation="vertical" className="mr-2 h-4" />
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbPage>Groups</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </header>
+
+    {/* Main Content - Scrollable */}
+    <main className="flex-1 overflow-y-auto relative z-10">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
         <Header title="Groups" />
+        
         {/* Header Section */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row justify-center items-start sm:items-center mb-8 gap-4">
           <div>
             <p className="text-gray-600 dark:text-gray-400">
               Discover and join communities that match your interests
@@ -255,7 +259,7 @@ export default function GroupPage() {
 
         {/* Create Group Form */}
         {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border border-gray-200 dark:border-gray-700 transition-all duration-300 animate-in slide-in-from-top">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8 border border-gray-200 dark:border-gray-700 transition-all duration-300 animate-in slide-in-from-top max-w-4xl mx-auto">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
               Create New Group
             </h2>
@@ -308,7 +312,7 @@ export default function GroupPage() {
         )}
 
         {/* Search and Filter Section */}
-        <div className="mb-8 space-y-6">
+        <div className="mb-8 space-y-6 max-w-4xl mx-auto">
           {/* Search Bar */}
           <div className="relative max-w-md">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -373,7 +377,7 @@ export default function GroupPage() {
                     onClick={() => setSelectedCategory("All")}
                     className="ml-1 hover:text-blue-600 dark:hover:text-blue-500"
                   >
-                    ×
+                    x
                   </button>
                 </span>
               )}
@@ -384,7 +388,7 @@ export default function GroupPage() {
                     onClick={() => setSearchQuery("")}
                     className="ml-1 hover:text-green-600 dark:hover:text-green-500"
                   >
-                    ×
+                    x
                   </button>
                 </span>
               )}
@@ -411,11 +415,11 @@ export default function GroupPage() {
           </div>
         )}
 
-        {/* Groups Grid */}
+        {/* Groups Grid - Full Width with Proper Wrapping */}
         {!loading && (
-          <>
+          <div className="w-full">
             {getFilteredGroups().length === 0 ? (
-              <div className="text-center py-12">
+              <div className="text-center py-12 max-w-2xl mx-auto">
                 <UsersIcon className="h-16 w-16 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-gray-700 dark:text-white mb-2">
                   {searchQuery.trim() || selectedCategory !== "All"
@@ -437,23 +441,23 @@ export default function GroupPage() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 sm:gap-6 auto-rows-fr">
                 {getFilteredGroups().map((group, index) => (
                   <div
                     key={group.id}
-                    className="bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-gray-200 dark:border-gray-700 overflow-hidden group"
+                    className="bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-gray-200 dark:border-gray-700 overflow-hidden group flex flex-col h-full"
                     style={{
                       animationName: "fadeInUp",
                       animationDuration: "0.6s",
                       animationTimingFunction: "ease-out",
                       animationFillMode: "forwards",
-                      animationDelay: `${index * 100}ms`,
+                      animationDelay: `${index * 50}ms`,
                     }}
                   >
                     {/* Card Header */}
-                    <div className="p-6 pb-4">
+                    <div className="p-4 sm:p-6 pb-4 flex-1 flex flex-col">
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-2xl">
+                        <span className="text-xl sm:text-2xl">
                           {getCategoryIcon(group.category)}
                         </span>
                         <span
@@ -463,34 +467,34 @@ export default function GroupPage() {
                         </span>
                       </div>
 
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors duration-200">
+                      <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-500 transition-colors duration-200 line-clamp-2">
                         {group.title}
                       </h3>
 
-                      <p className="text-gray-600 dark:text-gray-400 text-sm line-clamp-3 leading-relaxed">
+                      <p className="text-gray-600 dark:text-gray-400 text-sm line-clamp-3 leading-relaxed flex-1">
                         {group.description}
                       </p>
                     </div>
 
                     {/* Card Footer */}
-                    <div className="px-6 pb-6">
+                    <div className="px-4 sm:px-6 pb-4 sm:pb-6 mt-auto">
                       {group.is_member ? (
                         <Link href={`/groups/${group.id}`}>
-                          <button className="w-full bg-green-100 hover:bg-green-200 text-green-700 py-2 px-4 rounded-lg font-medium transition-all duration-200 hover:scale-105">
+                          <button className="w-full bg-green-100 hover:bg-green-200 text-green-700 py-2 px-4 rounded-lg font-medium transition-all duration-200 hover:scale-105 text-sm">
                             View Group
                           </button>
                         </Link>
                       ) : group.has_pending_request ? (
                         <button
                           disabled
-                          className="w-full bg-orange-100 text-orange-700 py-2 px-4 rounded-lg font-medium cursor-not-allowed"
+                          className="w-full bg-orange-100 text-orange-700 py-2 px-4 rounded-lg font-medium cursor-not-allowed text-sm"
                         >
                           Request Pending
                         </button>
                       ) : (
                         <button
                           onClick={() => handleRequestToJoin(group.id)}
-                          className="w-full bg-blue-100 hover:bg-blue-200 text-blue-700 py-2 px-4 rounded-lg font-medium transition-all duration-200 hover:scale-105"
+                          className="w-full bg-blue-100 hover:bg-blue-200 text-blue-700 py-2 px-4 rounded-lg font-medium transition-all duration-200 hover:scale-105 text-sm"
                         >
                           Request to Join
                         </button>
@@ -503,9 +507,13 @@ export default function GroupPage() {
                 ))}
               </div>
             )}
-          </>
+          </div>
         )}
+
+        {/* Bottom padding for scroll space */}
+        <div className="h-8"></div>
       </div>
-    </div>
-  );
+    </main>
+  </div>
+);
 }

@@ -226,31 +226,10 @@ export async function createGroupPostComment(
   formData: FormData,
   postId: number,
 ): Promise<void> {
-  console.log(
-    "Creating group post comment with data:",
-    Object.fromEntries(formData.entries()),
-  );
-  try {
-    const response = await axios.post(
-      `/api/groups/posts/${postId}/comments`,
-      formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      },
-    );
-    if (response.status !== 200) {
-      throw new Error(
-        `Error creating group post comment: ${response.statusText}`,
-      );
-    }
-  } catch (error) {
-    console.error("Error creating group post comment:", error);
-    throw new Error(
-      "Failed to create group post comment. Please try again later.",
-    );
-  }
+  // Group post comments use the same endpoint as regular comments
+  // Just ensure the postId is set in the formData
+  formData.set('postId', postId.toString());
+  return createComment(formData);
 }
 
 export async function likeGroupPost(
@@ -340,6 +319,11 @@ export async function fetchComments(postId: number): Promise<Comment[]> {
       `Failed to fetch comments for post ${postId}. Please try again later.`,
     );
   }
+}
+
+export async function fetchGroupPostComments(postId: number): Promise<Comment[]> {
+  // Group post comments use the same endpoint as regular posts
+  return fetchComments(postId);
 }
 
 export async function likePost(
