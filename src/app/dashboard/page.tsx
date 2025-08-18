@@ -1,54 +1,49 @@
-"use client";
-import { useState, useEffect, useRef } from "react";
-import Post from "@/components/post";
-import PostForm from "@/components/postForm";
-import { fetchUserPosts, type Post as PostType } from "@/lib/api";
-import ScrollToTopButton from "@/components/ScrollButton";
-import { useSession } from "next-auth/react";
-import ScrollStack, { ScrollStackItem } from "@/components/ui/ScrollStack";
-import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@/components/ui/breadcrumb";
-import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import Particles from "@/components/ui/Particles";
+"use client"
+import { useState, useEffect, useRef } from "react"
+import Post from "@/components/post"
+import PostForm from "@/components/postForm"
+import { fetchUserPosts, type Post as PostType } from "@/lib/api"
+import ScrollToTopButton from "@/components/ScrollButton"
+import { useSession } from "next-auth/react"
+import ScrollStack, { ScrollStackItem } from "@/components/ui/ScrollStack"
+import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import Particles from "@/components/ui/Particles"
 
 export default function Page() {
-  const [posts, setPosts] = useState<PostType[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [postError, setPostError] = useState("");
-  const [scrollKey, setScrollKey] = useState(0); // Key to force ScrollStack remount
-  const scrollRef = useRef<HTMLDivElement>(null!);
-  const { data: session, status } = useSession();
-  const userId = session?.user?.id;
+  const [posts, setPosts] = useState<PostType[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [postError, setPostError] = useState("")
+  const [scrollKey, setScrollKey] = useState(0) // Key to force ScrollStack remount
+  const scrollRef = useRef<HTMLDivElement>(null!)
+  const { data: session, status } = useSession()
+  const userId = session?.user?.id
 
   useEffect(() => {
-    if (status === "loading") return;
-    if (!userId) return;
-    loadPosts();
-  }, [userId, status]);
+    if (status === "loading") return
+    if (!userId) return
+    loadPosts()
+  }, [userId, status])
 
   const loadPosts = async () => {
     try {
-      setIsLoading(true);
-      setPostError("");
-      console.log("userId in Page component:", userId);
-      const fetchedPosts = await fetchUserPosts(userId!);
-      console.log("Fetched posts in loadPosts:", fetchedPosts);
-      setPosts(fetchedPosts);
+      setIsLoading(true)
+      setPostError("")
+      console.log("userId in Page component:", userId)
+      const fetchedPosts = await fetchUserPosts(userId!)
+      console.log("Fetched posts in loadPosts:", fetchedPosts)
+      setPosts(fetchedPosts)
       // Force ScrollStack to remount when posts change
-      setScrollKey(prev => prev + 1);
+      setScrollKey((prev) => prev + 1)
     } catch (err: unknown) {
-      setPostError(err instanceof Error ? err.message : "Failed to load posts");
+      setPostError(err instanceof Error ? err.message : "Failed to load posts")
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-    console.log("user session in loadPosts:", session);
-  };
+    console.log("user session in loadPosts:", session)
+  }
 
   const renderSkeletonPost = () => (
     <div className="!pt-8 w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
@@ -87,7 +82,7 @@ export default function Page() {
         </div>
       </div>
     </div>
-  );
+  )
   const renderSkeletonPostForm = () => (
     <div className="pt-4 w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
       <div className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
@@ -108,24 +103,20 @@ export default function Page() {
         </div>
 
         {/* Post button skeleton */}
-        <div className="!h-12 bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
-
-        </div>
+        <div className="!h-12 bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600"></div>
       </div>
     </div>
-  );
-
-
+  )
 
   // Don't render ScrollStack until we have the final state
-  const shouldRenderScrollStack = true;
+  const shouldRenderScrollStack = true
 
   return (
     <div className="flex flex-col h-screen relative">
       {/* Background Particles Effect */}
       <div className="absolute inset-0 z-0">
         <Particles
-          particleColors={['#3B82F6', '#2563EB']}
+          particleColors={["#3B82F6", "#2563EB"]}
           particleCount={200}
           particleSpread={10}
           speed={0.1}
@@ -149,25 +140,16 @@ export default function Page() {
         </Breadcrumb>
       </header>
 
-
       {/* Main Content with ScrollStack */}
       <main className="flex-1 overflow-hidden relative z-10">
         {shouldRenderScrollStack ? (
           <ScrollStack key={scrollKey} className="h-full">
             {/* Post Form as first scroll item */}
 
-            <div ref={scrollRef}>
-              {isLoading
-                ? renderSkeletonPostForm()
-                : <PostForm onPostCreated={loadPosts} />}
-            </div>
+            <div ref={scrollRef}>{isLoading ? renderSkeletonPostForm() : <PostForm onPostCreated={loadPosts} />}</div>
 
             {/* Loading State */}
-            {isLoading && (
-
-              renderSkeletonPost()
-
-            )}
+            {isLoading && renderSkeletonPost()}
 
             {/* Error State */}
             {postError && !isLoading && (
@@ -185,9 +167,7 @@ export default function Page() {
               <ScrollStackItem>
                 <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
                   <div className="text-center p-4 sm:p-6 md:p-8 text-gray-500 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-                    <p className="text-sm sm:text-base">
-                      No posts yet. Be the first to post!
-                    </p>
+                    <p className="text-sm sm:text-base">No posts yet. Be the first to post!</p>
                   </div>
                 </div>
               </ScrollStackItem>
@@ -199,11 +179,7 @@ export default function Page() {
                 {posts.map((post: PostType) => (
                   <ScrollStackItem key={post.id}>
                     <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
-                      <Post
-                        {...post}
-                        privacy={post.privacy}
-                        isGroupPost={false}
-                      />
+                      <Post {...post} privacy={post.privacy} isGroupPost={false} />
                     </div>
                   </ScrollStackItem>
                 ))}
@@ -223,5 +199,5 @@ export default function Page() {
         <ScrollToTopButton targetRef={scrollRef} />
       </main>
     </div>
-  );
+  )
 }
