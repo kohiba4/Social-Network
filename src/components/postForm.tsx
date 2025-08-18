@@ -73,7 +73,7 @@ export default function PostForm({
 
   const privacyOptions = [
     { value: "public", label: "Public" },
-    { value: "almost-private", label: "Followers" },
+    { value: "almost-private", label: "Almost-Private" },
     { value: "private", label: "Private" },
   ];
 
