@@ -13,7 +13,6 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Check, X, HelpCircle, ChevronLeft, Users, CalendarDays } from "lucide-react" // Only Lucide icons are new imports
 import type { GroupEvent } from "@/types/groups"
-import Particles from "@/components/ui/Particles"
 import { Group, Member, SearchUser, JoinRequest } from "@/types/groups"
 
 export default function GroupPage() {
@@ -257,20 +256,6 @@ export default function GroupPage() {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900 relative">
-      {/* Background Particles Effect */}
-      <div className="absolute inset-0 z-0">
-        <Particles
-          particleColors={['#3B82F6', '#2563EB']}
-          particleCount={200}
-          particleSpread={10}
-          speed={0.1}
-          particleBaseSize={100}
-          moveParticlesOnHover={false}
-          alphaParticles={false}
-          disableRotation={false}
-        />
-      </div>
-
       {/* Header */}
       <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 shadow-sm">
         <SidebarTrigger className="-ml-1" />

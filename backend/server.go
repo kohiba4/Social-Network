@@ -70,6 +70,7 @@ func main() {
 
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
+	router.HandleFunc("/api/session/validate", handlers.ValidateSessionHandler)
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 	router.HandleFunc("/api/posts/{userId}/postFetch", handlers.FetchUserPostsHandler).Methods("GET")
 	router.HandleFunc("/api/posts/{userId}/OwnPostFetch", handlers.FetchOwnPostsHandler).Methods("GET")

@@ -9,6 +9,7 @@ declare module "next-auth" {
     firstName: string;
     lastName: string;
     pfp?: string;
+    sessionToken?: string | null;
   }
 
   interface Session {
@@ -17,6 +18,7 @@ declare module "next-auth" {
       name?: string | null;
       email?: string | null;
       pfp?: string | null;
+      sessionToken?: string | null;
     };
   }
 

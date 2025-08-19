@@ -8,18 +8,20 @@ import (
 	"net/http"
 	"os"
 	"path"
-	"social-network/pkg/db/sqlite"
-	"social-network/pkg/models"
-	"social-network/pkg/services"
 	"strings"
 	"time"
 
+	"social-network/pkg/db/sqlite"
+	"social-network/pkg/models"
+	"social-network/pkg/services"
+
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func saveFile(file io.Reader, filename string) (string, error) {
 	// Create the images directory if it doesn't exist
-	imagesDir := "pkg/db/images" //store it here (relative to backend/ directory)
+	imagesDir := "pkg/db/images" // store it here (relative to backend/ directory)
 	if err := os.MkdirAll(imagesDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create images directory: %v", err)
 	}
@@ -57,7 +59,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
-	// log.Printf("email: " + creds.Email )
 	if err := json.NewDecoder(r.Body).Decode(&creds); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		log.Printf("Request body decode error: %v", err)
@@ -77,12 +78,30 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	newUserPfp := strings.TrimPrefix(user.Pfp, "backend/pkg/db")
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(creds.Password)); err != nil {
-		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
-		log.Printf("Password comparison error: %v", err)
+	_, err = sqlite.DB.Exec("DELETE FROM sessions WHERE user_id = ?", user.ID)
+	if err != nil {
+		http.Error(w, "Error clearing old sessions", http.StatusInternalServerError)
+		log.Printf("Error clearing sessions: %v", err)
 		return
 	}
+
+	// ---- NEW: Create a new session ----
+	sessionToken := uuid.New().String()
+	expiresAt := time.Now().Add(3 * time.Hour)
+
+	_, err = sqlite.DB.Exec(`
+        INSERT INTO sessions (user_id, session_token, expires_at) 
+        VALUES (?, ?, ?)`,
+		user.ID, sessionToken, expiresAt,
+	)
+	if err != nil {
+		http.Error(w, "Error creating session", http.StatusInternalServerError)
+		log.Printf("Session insert error: %v", err)
+		return
+	}
+
+	// Clean up PFP path
+	newUserPfp := strings.TrimPrefix(user.Pfp, "backend/pkg/db")
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -95,6 +114,8 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"lastName":  user.LastName,
 			"pfp":       newUserPfp,
 		},
+		"sessionToken": sessionToken,
+		"expiresAt":    expiresAt,
 	})
 }
 
@@ -177,59 +198,29 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("New user created_at: %s", newUser.CreatedAt)
 }
 
-// func LogoutHandler(w http.ResponseWriter, r *http.Request) {
-// 	// Set response headers early
-// 	w.Header().Set("Content-Type", "application/json")
+func ValidateSessionHandler(w http.ResponseWriter, r *http.Request) {
+	var payload struct {
+		UserID       int    `json:"userId"`
+		SessionToken string `json:"sessionToken"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid request", http.StatusBadRequest)
+		return
+	}
 
-// 	// Get session cookie
-// 	cookie, err := r.Cookie("session_id")
-// 	if err != nil || cookie.Value == "" {
-// 		// No active session to logout
-// 		w.WriteHeader(http.StatusOK)
-// 		json.NewEncoder(w).Encode(map[string]string{
-// 			"message": "No active session",
-// 			"status":  "success",
-// 		})
-// 		return
-// 	}
+	var count int
+	err := sqlite.DB.QueryRow(`
+        SELECT COUNT(*) FROM sessions 
+        WHERE user_id = ? AND session_token = ? AND expires_at > datetime('now')`,
+		payload.UserID, payload.SessionToken,
+	).Scan(&count)
+	if err != nil {
+		http.Error(w, "DB error", http.StatusInternalServerError)
+		return
+	}
 
-// 	// Validate session ID format (optional but recommended)
-// 	sessionID := cookie.Value
-// 	if len(sessionID) == 0 {
-// 		http.Error(w, "Invalid session", http.StatusBadRequest)
-// 		return
-// 	}
+	valid := count > 0
 
-// 	// Delete session from database using existing function
-// 	err = DeleteSession(sessionID)
-// 	if err != nil {
-// 		// Log error but don't expose internal details
-// 		log.Printf("Error deleting session %s: %v", sessionID, err)
-// 		http.Error(w, "Internal server error", http.StatusInternalServerError)
-// 		return
-// 	}
-
-// 	// Clear session cookie from client
-// 	http.SetCookie(w, &http.Cookie{
-// 		Name:     "session_id",
-// 		Value:    "",
-// 		MaxAge:   -1,    // Immediately expire
-// 		Path:     "/",   // Clear from all paths
-// 		HttpOnly: true,  // Prevent JavaScript access
-// 		Secure:   false, // Set to true in production with HTTPS
-// 		SameSite: http.SameSiteLaxMode,
-// 	})
-
-// 	// Send success response
-// 	w.WriteHeader(http.StatusOK)
-// 	response := map[string]string{
-// 		"message": "Logged out successfully",
-// 		"status":  "success",
-// 	}
-
-// 	if err := json.NewEncoder(w).Encode(response); err != nil {
-// 		log.Printf("Error encoding logout response: %v", err)
-// 		// Response already started, can't send error status
-// 		return
-// 	}
-// }
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"valid": valid})
+}
