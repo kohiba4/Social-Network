@@ -182,7 +182,7 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
             n.reference_id,
             CASE 
                 WHEN n.type IN ('follow_request', 'new_follower', 'accepted_follow_request') THEN u.username
-                WHEN n.type = 'group_invite' THEN gi.group_id || ''  -- or any other useful group info
+                WHEN n.type = 'group_invite' THEN g.title || ''  -- or any other useful group info
                 ELSE NULL
             END AS from_user,
             n.message,
@@ -194,14 +194,21 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
   AND u.id = n.reference_id
             LEFT JOIN group_invitations gi 
                 ON n.type = 'group_invite' AND n.reference_id = gi.id
-            WHERE n.user_id = ?
-            ORDER BY n.created_at DESC    
-    `
+            LEFT JOIN groups g
+            ON (
+                 (n.type = 'group_invite'       AND g.id = gi.group_id)
+              OR (n.type ='group_event_created' AND g.id = n.reference_id)
+               )
+                    WHERE n.user_id = ?
+                    ORDER BY n.created_at DESC    
+            `
 	rows, err := sqlite.DB.Query(query, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+
+
 
 	var notifications []models.NotificationEvent
 	for rows.Next() {
