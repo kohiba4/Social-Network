@@ -485,6 +485,19 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 				log.Println("Inserted notification for user", memberID)
 				count++
 			}
+
+			// Launch each notification in its own goroutine (to each member of the group)
+			go func(userID int) {
+				notification := models.NotificationEvent{
+					ID:        0,
+					Type:      "group_event_created",
+					Message:   message,
+					From:      userID,
+					ToUser:    memberID,
+					Timestamp: time.Now().Format(time.RFC3339),
+				}
+				SendNotification(userID, notification)
+			}(memberID)
 		}
 	}
 
