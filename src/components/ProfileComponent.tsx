@@ -322,7 +322,7 @@ export default function Profile({
             <div className="flex flex-col sm:flex-row sm:items-start">
               <div className="relative -mt-1 sm:-mt-20 md:-mt-20 mr-4 sm:mr-0"></div>
               {/* Avatar */}
-              <div className="relative -mt-16 sm:-mt-20 md:-mt-20 ">
+              <div className="relative -mt-16 sm:-mt-20 md:-mt-20 p-4">
                 <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 rounded-full overflow-hidden">
                   <UserAvatar
                     userImage={profile.pfp}
