@@ -20,7 +20,7 @@ interface EditProfilePopupProps {
   isUploading: boolean;
   handleImageUpload: (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: "avatar" | "cover",
+    type: "avatar" | "cover"
   ) => void;
   handleProfileUpdate: (formData: EditProfileData) => void;
   isPrivate: boolean;
@@ -34,7 +34,10 @@ const EditProfileSchema = z.object({
     .min(1, "First name is required")
     .max(30, "First name must be 30 characters or less")
     .trim()
-    .refine((val) => val.length > 0, "First name cannot be empty or spaces only")
+    .refine(
+      (val) => val.length > 0,
+      "First name cannot be empty or spaces only"
+    )
     .refine((val) => !/\d/.test(val), "First name cannot contain numbers"),
 
   lastName: z
@@ -49,7 +52,10 @@ const EditProfileSchema = z.object({
     .string()
     .max(30, "Username must be 30 characters or less")
     .refine((val) => !val.includes(" "), "Username cannot contain spaces")
-    .refine((val) => val === "" || val.length >= 3, "Username must be at least 3 characters if provided")
+    .refine(
+      (val) => val === "" || val.length >= 3,
+      "Username must be at least 3 characters if provided"
+    )
     .optional()
     .or(z.literal("")),
 
@@ -73,7 +79,7 @@ export default function EditProfilePopup({
 }: EditProfilePopupProps) {
   // Tabs for edit / insights
   const [editActiveTab, setEditActiveTab] = useState<"edit" | "insights">(
-    "edit",
+    "edit"
   );
 
   // Form state initialized from profileData
@@ -125,14 +131,14 @@ export default function EditProfilePopup({
       clearFieldError(fieldName);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        const fieldError = error.issues.find(issue => 
+        const fieldError = error.issues.find((issue) =>
           issue.path.includes(fieldName)
         );
-        
+
         if (fieldError) {
-          setFieldErrors(prev => ({
+          setFieldErrors((prev) => ({
             ...prev,
-            [fieldName]: fieldError.message
+            [fieldName]: fieldError.message,
           }));
         } else {
           clearFieldError(fieldName);
@@ -142,10 +148,7 @@ export default function EditProfilePopup({
   };
 
   // Character indicator component
-  const renderCharacterIndicator = (
-    currentCount: number,
-    limit: number
-  ) => {
+  const renderCharacterIndicator = (currentCount: number, limit: number) => {
     if (currentCount === 0) return null;
 
     const isOverLimit = currentCount > limit;
@@ -153,13 +156,15 @@ export default function EditProfilePopup({
 
     return (
       <div className="flex justify-between items-center mt-1 text-xs">
-        <div className={`font-medium ${
-          isOverLimit 
-            ? "text-red-500" 
-            : charsRemaining <= 10 
-              ? "text-yellow-500" 
-              : "text-gray-500"
-        }`}>
+        <div
+          className={`font-medium ${
+            isOverLimit
+              ? "text-red-500"
+              : charsRemaining <= 10
+                ? "text-yellow-500"
+                : "text-gray-500"
+          }`}
+        >
           {currentCount} / {limit} characters
           {charsRemaining < 0 && (
             <span className="ml-1 font-semibold">
@@ -171,10 +176,10 @@ export default function EditProfilePopup({
           <div className="w-full bg-gray-200 rounded-full h-1">
             <div
               className={`h-1 rounded-full transition-all duration-200 ${
-                isOverLimit 
-                  ? "bg-red-500" 
-                  : charsRemaining <= 10 
-                    ? "bg-yellow-500" 
+                isOverLimit
+                  ? "bg-red-500"
+                  : charsRemaining <= 10
+                    ? "bg-yellow-500"
                     : "bg-blue-500"
               }`}
               style={{
@@ -252,11 +257,26 @@ export default function EditProfilePopup({
       .slice(0, 2);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-opacity-10 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
-        <div className="flex h-[80vh]">
-          {/* Sidebar */}
-          <div className="w-64 bg-gray-50 border-r border-gray-200">
+    <div className="fixed inset-0 flex items-end md:items-center justify-center z-50 md:p-4 bg-black bg-opacity-50 md:bg-opacity-10 backdrop-blur-sm">
+      {/* Mobile: Slide up from bottom, Desktop: Center modal */}
+      <div className="bg-white w-full h-[90vh] rounded-t-2xl md:rounded-lg md:shadow-xl md:max-w-4xl md:h-auto md:max-h-[90vh] overflow-hidden transform transition-transform duration-300 ease-out translate-y-0">
+        <div className="flex flex-col md:flex-row h-full">
+          <div className="md:hidden p-4 border-b border-gray-200 bg-gray-50">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Edit Profile
+              </h2>
+              <button
+                onClick={onClose}
+                className="text-gray-400 hover:text-gray-600"
+                aria-label="Close edit profile popup"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+          </div>
+          {/* Sidebar - Hidden on mobile, visible on desktop */}
+          <div className="hidden md:block w-64 bg-gray-50 border-r border-gray-200">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-gray-900">
@@ -274,10 +294,11 @@ export default function EditProfilePopup({
             <nav className="p-4 space-y-2">
               <button
                 onClick={() => setEditActiveTab("edit")}
-                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${editActiveTab === "edit"
+                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
+                  editActiveTab === "edit"
                     ? "bg-blue-500 text-white"
                     : "text-gray-700 hover:bg-gray-200"
-                  }`}
+                }`}
               >
                 <div className="flex items-center space-x-3">
                   <Edit className="w-5 h-5" />
@@ -451,7 +472,8 @@ export default function EditProfilePopup({
                         )}
                         {!hasFieldError("username") && (
                           <p className="text-xs text-gray-500 mt-1">
-                            Username cannot contain spaces and must be at least 3 characters
+                            Username cannot contain spaces and must be at least
+                            3 characters
                           </p>
                         )}
                         {renderCharacterIndicator(
@@ -479,10 +501,7 @@ export default function EditProfilePopup({
                             {getFieldError("about")}
                           </p>
                         )}
-                        {renderCharacterIndicator(
-                          aboutCharCount,
-                          ABOUT_LIMIT
-                        )}
+                        {renderCharacterIndicator(aboutCharCount, ABOUT_LIMIT)}
                       </div>
                     </div>
                   </div>
@@ -495,12 +514,14 @@ export default function EditProfilePopup({
                       <button
                         type="button"
                         onClick={() => setIsPrivate!(!isPrivate)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPrivate ? "bg-red-600" : "bg-green-600"
-                          }`}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                          isPrivate ? "bg-red-600" : "bg-green-600"
+                        }`}
                       >
                         <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? "translate-x-6" : "translate-x-1"
-                            }`}
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            isPrivate ? "translate-x-6" : "translate-x-1"
+                          }`}
                         />
                       </button>
                     </label>
