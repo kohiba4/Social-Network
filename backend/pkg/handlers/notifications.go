@@ -182,7 +182,7 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
             n.reference_id,
             CASE 
                 WHEN n.type IN ('follow_request', 'new_follower', 'accepted_follow_request') THEN u.username
-                WHEN n.type = 'group_invite' THEN g.title || ''  -- or any other useful group info
+                WHEN n.type IN ('group_invite', 'group_event_created') THEN g.title || ''  -- or any other useful group info
                 ELSE NULL
             END AS from_user,
             n.message,
