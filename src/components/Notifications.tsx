@@ -135,6 +135,60 @@ export default function NotificationsContainer() {
     }
   }
 
+  const handleAcceptGroupJoinRequest = async (notificationId: number, requesterId: number, groupId: number) => {
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/groups/${groupId}/requests/accept`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session?.user?.id || "",
+          },
+          body: JSON.stringify({ userId: requesterId }),
+        },
+      );
+      if (response.ok) {
+        updateNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId),
+        );
+      } else {
+        const errorText = await response.text();
+        console.error("Failed to accept join request:", errorText);
+      }
+    } catch (error) {
+      console.error("Failed to accept group join request", error);
+    }
+  };
+
+  const handleRejectGroupJoinRequest = async (notificationId: number, requesterId: number, groupId: number) => {
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/groups/${groupId}/requests/reject`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": session?.user?.id || "",
+          },
+          body: JSON.stringify({ userId: requesterId }),
+        },
+      );
+      if (response.ok) {
+        updateNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId),
+        );
+      } else {
+        const errorText = await response.text();
+        console.error("Failed to reject join request:", errorText);
+      }
+    } catch (error) {
+      console.error("Failed to reject group join request", error);
+    }
+  };
+
   return (
   <div className="notifications-container space-y-3">
     {(!notifications || notifications.length === 0) && (
@@ -154,7 +208,8 @@ export default function NotificationsContainer() {
             "bg-white": notification.isRead,
             "flex items-center gap-4":
               notification.type === "follow_request" ||
-              notification.type === "group_invite",
+              notification.type === "group_invite" ||
+              notification.type === "group_join_request",
           },
         )}
       >
@@ -174,7 +229,8 @@ export default function NotificationsContainer() {
         </div>
 
         {(notification.type === "follow_request" ||
-          notification.type === "group_invite") && (
+          notification.type === "group_invite" ||
+          notification.type === "group_join_request") && (
           <div className="flex items-center gap-2 mr-4">
             <button
               onClick={() => {
@@ -183,6 +239,23 @@ export default function NotificationsContainer() {
                   handleAccept(notification.id);
                 } else if (notification.type === "group_invite") {
                   handleAcceptGroupInvite(notification.id);
+                } else if (notification.type === "group_join_request") {
+                            // Add null checks for undefined values
+          const requesterId = notification.requesterId;
+          const groupId = notification.referenceId;
+          
+          if (requesterId === undefined || requesterId === null ||
+            groupId === undefined || groupId === null) {
+            console.error("Missing requester ID or group ID for join request");
+            return;
+          }
+                    // For group join requests, we need the requester ID and group ID
+                    // These should be included in the notification data
+                    handleAcceptGroupJoinRequest(
+                      notification.id,
+                      requesterId, // requester ID
+                      groupId // group ID
+                    );
                 }
               }}
               className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
@@ -198,6 +271,20 @@ export default function NotificationsContainer() {
                   handleRejectGroupInvite(
                     notification.id,
                     session?.user?.id ?? "",
+                  );
+                } else if (notification.type === "group_join_request") {
+                   // Add null checks for undefined values
+          const requesterId = notification.requesterId;
+          const groupId = notification.referenceId;
+          
+          if (requesterId === undefined || groupId === undefined) {
+            console.error("Missing requester ID or group ID for join request");
+            return;
+          }
+                  handleRejectGroupJoinRequest(
+                    notification.id,
+                    requesterId, // requester ID
+                    groupId // group ID
                   );
                 }
               }}

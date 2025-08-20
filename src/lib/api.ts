@@ -103,8 +103,12 @@ export interface NotificationEvent {
     | "follow_request"
     | "new_follower"
     | "accepted_follow_request"
-    | "group_invite";
+    | "group_invite"
+    | "group_join_request"
+  referenceId?: number; // For gorup join requests
+  requesterId? : number; // for group join request
   message: string;
+  from : string;
   fromUser: string;
   toUser: number;
   timestamp: string;

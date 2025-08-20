@@ -232,14 +232,6 @@ func IsInvitationPending(groupID, userID string) (bool, error) {
 	return count > 0, err
 }
 
-func CreateGroupInvitation(groupID, userID string) error {
-	_, err := sqlite.DB.Exec(`
-		INSERT INTO group_invitations (group_id, user_id, status, created_at)
-		VALUES (?, ?, 'requested', datetime('now'))
-	`, groupID, userID)
-	return err
-}
-
 // Events
 
 func CreateGroupEvent(db *sql.DB, groupID, creatorID int, title, description, eventTime string) error {

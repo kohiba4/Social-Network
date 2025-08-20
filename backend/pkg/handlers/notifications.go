@@ -144,33 +144,36 @@ func SendNotificationRemoval(userID int, fromUser string) {
 }
 
 // Inserts notification in db
-func SaveNotification(event models.NotificationEvent) (models.NotificationEvent, error) {
-	query := `
-        INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-    `
-	result, err := sqlite.DB.Exec(query,
-		event.ToUser,
-		event.Type,
-		event.From,
-		event.Message,
-		event.IsRead,
-		event.Timestamp,
-	)
+	func SaveNotification(event models.NotificationEvent) (models.NotificationEvent, error) {
+			if event.Type == "group_event_created" || event.Type == "group_join_request" || event.Type == "group_invite" {
+			return event, nil
+		}
+		query := `
+			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
+			VALUES (?, ?, ?, ?, ?, ?)
+		`
+		result, err := sqlite.DB.Exec(query,
+			event.ToUser,
+			event.Type,
+			event.From,
+			event.Message,
+			event.IsRead,
+			event.Timestamp,
+		)
 
-	if err != nil {
-		return models.NotificationEvent{}, err
+		if err != nil {
+			return models.NotificationEvent{}, err
+		}
+
+		id, err := result.LastInsertId()
+		if err != nil {
+			return models.NotificationEvent{}, err
+		}
+
+		event.ID = int(id) // Set the ID from DB
+
+		return event, err
 	}
-
-	id, err := result.LastInsertId()
-	if err != nil {
-		return models.NotificationEvent{}, err
-	}
-
-	event.ID = int(id) // Set the ID from DB
-
-	return event, err
-}
 
 // Gets notifications for a user from db
 func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
@@ -182,23 +185,36 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
             n.reference_id,
             CASE 
                 WHEN n.type IN ('follow_request', 'new_follower', 'accepted_follow_request') THEN u.username
-                WHEN n.type IN ('group_invite', 'group_event_created') THEN g.title || ''  -- or any other useful group info
+                WHEN n.type IN ('group_invite', 'group_event_created', 'group_join_request') THEN g.title || ''  -- or any other useful group info
                 ELSE NULL
             END AS from_user,
             n.message,
             n.is_read,
-            n.created_at
+            n.created_at,
+			 CASE 
+                WHEN n.type = 'group_join_request' THEN gi.group_id
+                ELSE NULL
+            END AS group_id,
+            CASE 
+                WHEN n.type = 'group_join_request' THEN gi.user_id
+                ELSE NULL
+            END AS requester_id
         FROM notifications n
             LEFT JOIN users u 
   ON n.type IN ('follow_request', 'new_follower', 'accepted_follow_request')
   AND u.id = n.reference_id
             LEFT JOIN group_invitations gi 
-                ON n.type = 'group_invite' AND n.reference_id = gi.id
-            LEFT JOIN groups g
+                ON (
+				(n.type = 'group_invite' AND n.reference_id = gi.id)
+				OR (n.type = 'group_join_request' AND n.reference_id = gi.id)
+			)
+
+           LEFT JOIN groups g
             ON (
                  (n.type = 'group_invite'       AND g.id = gi.group_id)
               OR (n.type ='group_event_created' AND g.id = n.reference_id)
-               )
+			  OR (n.type = 'group_join_request' AND g.id = gi.group_id)
+            )
                     WHERE n.user_id = ?
                     ORDER BY n.created_at DESC    
             `
@@ -222,10 +238,13 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
 			&n.Message,
 			&n.IsRead,
 			&n.Timestamp,
+			&n.ReferenceID,    // New field
+            &n.RequesterId, // New field
 		)
 		if err != nil {
 			return nil, err
 		}
+		
 		notifications = append(notifications, n)
 	}
 	return notifications, nil
