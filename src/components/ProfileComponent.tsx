@@ -1,28 +1,35 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { useState, useEffect } from "react"
-import { Settings, NotebookPen, Calendar, Mail, User, Clock } from "lucide-react"
-import UserAvatar from "@/components/UserAvatar"
-import Post from "@/components/post"
-import { Skeleton } from "@/components/ui/skeleton"
-import type { ProfileData } from "@/lib/api"
-import { fetchUserOwnPosts } from "@/lib/api"
-import FollowList from "@/components/FollowList"
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import {
+  Settings,
+  NotebookPen,
+  Calendar,
+  Mail,
+  User,
+  Clock,
+} from "lucide-react";
+import UserAvatar from "@/components/UserAvatar";
+import Post from "@/components/post";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { ProfileData } from "@/lib/api";
+import { fetchUserOwnPosts } from "@/lib/api";
+import FollowList from "@/components/FollowList";
 
 interface UserProfileProps {
-  profile: ProfileData
-  isOwnProfile: boolean
-  isUploading?: boolean
-  onUploadImage?: (event: React.ChangeEvent<HTMLInputElement>) => void
-  onEditProfile?: () => void
-  onPrivacyToggle?: () => void
-  onFollowToggle?: () => void
-  followStatus?: "Follow" | "Requested" | "Following"
-  isPrivate?: boolean
+  profile: ProfileData;
+  isOwnProfile: boolean;
+  isUploading?: boolean;
+  onUploadImage?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onEditProfile?: () => void;
+  onPrivacyToggle?: () => void;
+  onFollowToggle?: () => void;
+  followStatus?: "Follow" | "Requested" | "Following";
+  isPrivate?: boolean;
 }
 
 export default function Profile({
@@ -34,97 +41,106 @@ export default function Profile({
   followStatus,
   isPrivate,
 }: UserProfileProps) {
-  const router = useRouter()
+  const router = useRouter();
 
-  const userName = `${profile.firstName} ${profile.lastName}`
-  const sanitizedUserCover = profile.cover?.replace(/^backend\/pkg\/db\//, "") || ""
+  const userName = `${profile.firstName} ${profile.lastName}`;
+  const sanitizedUserCover =
+    profile.cover?.replace(/^backend\/pkg\/db\//, "") || "";
   const initials = userName
     .split(" ")
     .map((n) => n[0]?.toUpperCase())
     .join("")
-    .slice(0, 2)
+    .slice(0, 2);
 
   // Privacy check: determine if content should be shown
   // For private profiles, only show content if:
   // 1. It's the user's own profile, OR
-  // 2. The profile is not private (public), OR  
+  // 2. The profile is not private (public), OR
   // 3. The profile is private AND the current user is following (canViewProfile should be true when following)
-  const canViewContent = isOwnProfile || !profile.isPrivate || (profile.isPrivate && profile.isFollowing)
+  const canViewContent =
+    isOwnProfile ||
+    !profile.isPrivate ||
+    (profile.isPrivate && profile.isFollowing);
 
   // Format date utility
   const formatDate = (dateString?: string) => {
-    if (!dateString) return "Not specified"
+    if (!dateString) return "Not specified";
     try {
-      const date = new Date(dateString)
+      const date = new Date(dateString);
       return date.toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
-      })
+      });
     } catch {
-      return "Invalid date"
+      return "Invalid date";
     }
-  }
+  };
 
   // Calculate age from date of birth
   const calculateAge = (dobString?: string) => {
-    if (!dobString) return null
+    if (!dobString) return null;
     try {
-      const dob = new Date(dobString)
-      const today = new Date()
-      let age = today.getFullYear() - dob.getFullYear()
-      const monthDiff = today.getMonth() - dob.getMonth()
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-        age--
+      const dob = new Date(dobString);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const monthDiff = today.getMonth() - dob.getMonth();
+      if (
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < dob.getDate())
+      ) {
+        age--;
       }
-      return age
+      return age;
     } catch {
-      return null
+      return null;
     }
-  }
+  };
 
   const handleEditProfile = () => {
-    if (onEditProfile) onEditProfile()
-    else alert("Edit profile functionality is currently unavailable.")
-  }
+    if (onEditProfile) onEditProfile();
+    else alert("Edit profile functionality is currently unavailable.");
+  };
 
   // State for own posts, loading, and error
-  const [ownPosts, setOwnPosts] = useState(profile.posts)
-  const [loadingOwnPosts, setLoadingOwnPosts] = useState(false)
-  const [ownPostsError, setOwnPostsError] = useState<string | null>(null)
+  const [ownPosts, setOwnPosts] = useState(profile.posts);
+  const [loadingOwnPosts, setLoadingOwnPosts] = useState(false);
+  const [ownPostsError, setOwnPostsError] = useState<string | null>(null);
 
   // Follow/following list popup state
-  const [showFollowList, setShowFollowList] = useState(false)
-  const [followListType, setFollowListType] = useState<"followers" | "following">("followers")
+  const [showFollowList, setShowFollowList] = useState(false);
+  const [followListType, setFollowListType] = useState<
+    "followers" | "following"
+  >("followers");
 
   useEffect(() => {
     if (isOwnProfile) {
-      setLoadingOwnPosts(true)
+      setLoadingOwnPosts(true);
       fetchUserOwnPosts(String(profile.id))
         .then((posts) => {
-          setOwnPosts(posts)
-          setOwnPostsError(null)
+          setOwnPosts(posts);
+          setOwnPostsError(null);
         })
         .catch((err) => {
-          setOwnPostsError(err.message || "Failed to fetch your posts.")
+          setOwnPostsError(err.message || "Failed to fetch your posts.");
         })
-        .finally(() => setLoadingOwnPosts(false))
+        .finally(() => setLoadingOwnPosts(false));
     }
-  }, [isOwnProfile, profile.id, profile.posts])
+  }, [isOwnProfile, profile.id, profile.posts]);
 
   const showFollowers = () => {
-    setFollowListType("followers")
-    setShowFollowList(true)
-  }
+    setFollowListType("followers");
+    setShowFollowList(true);
+  };
 
   const showFollowing = () => {
-    setFollowListType("following")
-    setShowFollowList(true)
-  }
+    setFollowListType("following");
+    setShowFollowList(true);
+  };
 
   const closeFollowList = () => {
-    setShowFollowList(false)
-  }
+    setShowFollowList(false);
+  };
 
   const renderSkeletonPost = () => (
     <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 sm:p-4 shadow-sm">
@@ -165,15 +181,16 @@ export default function Profile({
         </div>
       </div>
     </div>
-  )
+  );
 
   const renderPostsSection = () => {
-    const postsToShow = isOwnProfile ? ownPosts : profile.posts
-    const isLoading = isOwnProfile ? loadingOwnPosts : false
-    const error = isOwnProfile ? ownPostsError : null
+    const postsToShow = isOwnProfile ? ownPosts : profile.posts;
+    const isLoading = isOwnProfile ? loadingOwnPosts : false;
+    const error = isOwnProfile ? ownPostsError : null;
 
     // Don't render ScrollStack until we have the final state
-    const shouldRenderScrollStack = !isLoading || (postsToShow && postsToShow?.length > 0)
+    const shouldRenderScrollStack =
+      !isLoading || (postsToShow && postsToShow?.length > 0);
 
     return (
       <div className="space-y-6">
@@ -183,7 +200,10 @@ export default function Profile({
             {isLoading && (!postsToShow || postsToShow.length === 0) && (
               <>
                 {[1, 2, 3].map((index) => (
-                  <div key={`skeleton-${index}`} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                  <div
+                    key={`skeleton-${index}`}
+                    className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6"
+                  >
                     {renderSkeletonPost()}
                   </div>
                 ))}
@@ -191,39 +211,45 @@ export default function Profile({
             )}
 
             {/* Error State */}
-            {error && !isLoading && (!postsToShow || postsToShow.length === 0) && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-                <div className="text-red-500 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
-                  <p className="text-sm sm:text-base">{error}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Empty State */}
-            {!isLoading && !error && (!postsToShow || postsToShow.length === 0) && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center">
-                <div className="flex justify-center mb-6">
-                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center">
-                    <NotebookPen className="w-8 h-8 text-gray-400" />
+            {error &&
+              !isLoading &&
+              (!postsToShow || postsToShow.length === 0) && (
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
+                  <div className="text-red-500 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
+                    <p className="text-sm sm:text-base">{error}</p>
                   </div>
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No posts yet</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
-                  {isOwnProfile
-                    ? "Share your first post with the world! Your thoughts and experiences matter."
-                    : `${profile.firstName} hasn't shared any posts yet.`}
-                </p>
-                {isOwnProfile && (
-                  <button
-                    onClick={() => router.push("/dashboard")}
-                    className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                  >
-                    <NotebookPen className="w-4 h-4 mr-2" />
-                    Create Your First Post
-                  </button>
-                )}
-              </div>
-            )}
+              )}
+
+            {/* Empty State */}
+            {!isLoading &&
+              !error &&
+              (!postsToShow || postsToShow.length === 0) && (
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center">
+                  <div className="flex justify-center mb-6">
+                    <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center">
+                      <NotebookPen className="w-8 h-8 text-gray-400" />
+                    </div>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    No posts yet
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
+                    {isOwnProfile
+                      ? "Share your first post with the world! Your thoughts and experiences matter."
+                      : `${profile.firstName} hasn't shared any posts yet.`}
+                  </p>
+                  {isOwnProfile && (
+                    <button
+                      onClick={() => router.push("/dashboard")}
+                      className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    >
+                      <NotebookPen className="w-4 h-4 mr-2" />
+                      Create Your First Post
+                    </button>
+                  )}
+                </div>
+              )}
 
             {/* Posts */}
             {postsToShow && postsToShow.length > 0 && (
@@ -236,13 +262,20 @@ export default function Profile({
                       ...post.user,
                       firstName: post.user.firstName || profile.firstName || "",
                       lastName: post.user.lastName || profile.lastName || "",
-                    }
-                  }
+                    },
+                  };
                   return (
-                    <div key={post.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                      <Post {...enrichedPost} privacy={post.privacy} isGroupPost={false} />
+                    <div
+                      key={post.id}
+                      className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden"
+                    >
+                      <Post
+                        {...enrichedPost}
+                        privacy={post.privacy}
+                        isGroupPost={false}
+                      />
                     </div>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -255,15 +288,15 @@ export default function Profile({
           </div>
         )}
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Cover Photo Section */}
       <div className="relative">
         {/* Cover Image */}
-        <div className="relative h-48 sm:h-64 md:h-80 lg:h-96 w-full overflow-hidden">
+        <div className="relative h-48 sm:h-64 md:h-80 lg:h-60 w-full overflow-hidden">
           {sanitizedUserCover ? (
             <Image
               src={`http://localhost:8080/${sanitizedUserCover}`}
@@ -285,32 +318,48 @@ export default function Profile({
         {/* Profile Container */}
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Profile Avatar & Info */}
-          <div className="relative -mt-16 sm:-mt-20 md:-mt-24 pb-6">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:space-x-6">
+          <div className="relative">
+            <div className="flex flex-col sm:flex-row sm:items-start">
+              <div className="relative -mt-1 sm:-mt-20 md:-mt-20 mr-4 sm:mr-0"></div>
               {/* Avatar */}
-              <div className="relative flex-shrink-0">
-                <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 border-4 border-white dark:border-gray-800 rounded-full overflow-hidden bg-white shadow-xl">
-                  <UserAvatar userImage={profile.pfp} userName={userName} size={192} />
+              <div className="relative -mt-16 sm:-mt-20 md:-mt-20 ">
+                <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 rounded-full overflow-hidden">
+                  <UserAvatar
+                    userImage={profile.pfp}
+                    userName={userName}
+                    size={192}
+                  />
                 </div>
               </div>
 
               {/* Profile Info */}
-                <div className="mt-4 sm:mt-0 flex-1 min-w-0">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+              <div className="sm:mt-0 flex-1 min-w-0">
+                <div className="flex sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex-1 min-w-0">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white truncate">
-                    {userName}
-                  </h1>
-                  <p className="text-lg text-gray-600 dark:text-gray-400 mt-1">@{profile.username}</p>
-                  {canViewContent && profile.about && (
-                    <p className="mt-2 text-gray-700 dark:text-gray-300 text-base leading-relaxed max-w-2xl break-words">
-                    {profile.about}
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white truncate">
+                      {userName}
+                    </h1>
+
+                    <p className="text-lg text-gray-600 dark:text-gray-400 ">
+                      @{profile.username}
                     </p>
-                  )}
+
+                    {isOwnProfile && (
+                      <div className="mt-1 flex items-center text-sm text-gray-600 dark:text-gray-400 font-bold">
+                        <Mail className="w-4 h-4 mr-2 flex-shrink-0 " />
+                        <span className="truncate">{profile.email}</span>
+                      </div>
+                    )}
+
+                    {canViewContent && profile.about && (
+                      <p className="mt-2 text-gray-700 dark:text-gray-300 text-base leading-relaxed max-w-2xl break-words">
+                        {profile.about}
+                      </p>
+                    )}
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="mt-4 sm:mt-0 flex-shrink-0">
+                  <div className="sm:mt-0 flex-shrink-0">
                     {isOwnProfile ? (
                       <button
                         onClick={handleEditProfile}
@@ -322,33 +371,70 @@ export default function Profile({
                     ) : (
                       <button
                         onClick={onFollowToggle}
-                        className={`inline-flex items-center px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 ${followStatus === "Follow"
+                        className={`inline-flex items-center px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                          followStatus === "Follow"
                             ? "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500"
                             : followStatus === "Requested"
                               ? "bg-yellow-100 text-yellow-800 cursor-not-allowed focus:ring-yellow-500"
                               : "bg-green-100 text-green-800 hover:bg-green-200 focus:ring-green-500"
-                          }`}
+                        }`}
                         disabled={followStatus === "Requested"}
                       >
-                        {followStatus === "Follow" && <User className="w-4 h-4 mr-2" />}
+                        {followStatus === "Follow" && (
+                          <User className="w-4 h-4 mr-2" />
+                        )}
                         {followStatus}
                       </button>
                     )}
                   </div>
                 </div>
 
+                {/* Profile Details (Expandable on smaller screens) */}
+                {canViewContent && (
+                  <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {/* Birth Date & Age */}
+                    {profile.dob && (
+                      <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                        <Clock className="w-4 h-4 mr-2 flex-shrink-0" />
+                        <span>
+                          Born {formatDate(profile.dob)}
+                          {calculateAge(profile.dob) &&
+                            ` (${calculateAge(profile.dob)} years old)`}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Stats Row */}
                 {canViewContent && (
-                  <div className="mt-6 flex flex-wrap gap-6">
+                  <div className="mt-3 flex flex-wrap gap-6 items-left">
                     {[
-                      { label: "Posts", value: profile.postsCount, clickable: false },
-                      { label: "Followers", value: profile.followers, onClick: showFollowers, clickable: true },
-                      { label: "Following", value: profile.following, onClick: showFollowing, clickable: true },
+                      {
+                        label: "Posts",
+                        value: profile.postsCount,
+                        clickable: false,
+                      },
+                      {
+                        label: "Followers",
+                        value: profile.followers,
+                        onClick: showFollowers,
+                        clickable: true,
+                      },
+                      {
+                        label: "Following",
+                        value: profile.following,
+                        onClick: showFollowing,
+                        clickable: true,
+                      },
                     ].map((stat) => (
                       <div
                         key={stat.label}
-                        className={`text-center ${stat.clickable ? "cursor-pointer hover:scale-105 transition-transform" : ""
-                          }`}
+                        className={`text-center ${
+                          stat.clickable
+                            ? "cursor-pointer hover:scale-105 transition-transform"
+                            : ""
+                        }`}
                         onClick={stat.onClick}
                       >
                         <div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
@@ -359,36 +445,6 @@ export default function Profile({
                         </div>
                       </div>
                     ))}
-                  </div>
-                )}
-
-                {/* Profile Details (Expandable on smaller screens) */}
-                {canViewContent && (
-                  <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Join Date */}
-                    <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                      <Calendar className="w-4 h-4 mr-2 flex-shrink-0" />
-                      <span>Joined {formatDate(profile.createdAt)}</span>
-                    </div>
-
-                    {/* Email (only for own profile) */}
-                    {isOwnProfile && (
-                      <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                        <Mail className="w-4 h-4 mr-2 flex-shrink-0" />
-                        <span className="truncate">{profile.email}</span>
-                      </div>
-                    )}
-
-                    {/* Birth Date & Age */}
-                    {profile.dob && (
-                      <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                        <Clock className="w-4 h-4 mr-2 flex-shrink-0" />
-                        <span>
-                          Born {formatDate(profile.dob)}
-                          {calculateAge(profile.dob) && ` (${calculateAge(profile.dob)} years old)`}
-                        </span>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
@@ -406,19 +462,23 @@ export default function Profile({
                 <Settings className="w-8 h-8 text-gray-400" />
               </div>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">This Account is Private</h3>
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+              This Account is Private
+            </h3>
             <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
-              Follow {profile.firstName} to see their posts, photos, and other activity.
+              Follow {profile.firstName} to see their posts, photos, and other
+              activity.
             </p>
             {!isOwnProfile && (
               <button
                 onClick={onFollowToggle}
-                className={`inline-flex items-center px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 ${followStatus === "Follow"
+                className={`inline-flex items-center px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                  followStatus === "Follow"
                     ? "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500"
                     : followStatus === "Requested"
                       ? "bg-yellow-100 text-yellow-800 cursor-not-allowed focus:ring-yellow-500"
                       : "bg-green-100 text-green-800 hover:bg-green-200 focus:ring-green-500"
-                  }`}
+                }`}
                 disabled={followStatus === "Requested"}
               >
                 {followStatus}
@@ -444,9 +504,7 @@ export default function Profile({
           <div className="py-8">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Main Content - Posts */}
-              <div className="lg:col-span-2">
-                {renderPostsSection()}
-              </div>
+              <div className="lg:col-span-2">{renderPostsSection()}</div>
 
               {/* Sidebar */}
               <div className="space-y-6">
@@ -460,19 +518,25 @@ export default function Profile({
                     <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-medium text-gray-900 dark:text-white">Profile Visibility</h4>
+                          <h4 className="font-medium text-gray-900 dark:text-white">
+                            Profile Visibility
+                          </h4>
                           <p className="text-sm text-gray-600 dark:text-gray-400">
-                            {isPrivate ? "Your profile is private" : "Your profile is public"}
+                            {isPrivate
+                              ? "Your profile is private"
+                              : "Your profile is public"}
                           </p>
                         </div>
                         <button
                           onClick={onPrivacyToggle}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${isPrivate ? "bg-red-600" : "bg-green-600"
-                            }`}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                            isPrivate ? "bg-red-600" : "bg-green-600"
+                          }`}
                         >
                           <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? "translate-x-6" : "translate-x-1"
-                              }`}
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              isPrivate ? "translate-x-6" : "translate-x-1"
+                            }`}
                           />
                         </button>
                       </div>
@@ -493,7 +557,9 @@ export default function Profile({
                         <span className="text-gray-700 dark:text-gray-300">
                           Born {formatDate(profile.dob)}
                           {calculateAge(profile.dob) && (
-                            <span className="text-gray-500 ml-1">({calculateAge(profile.dob)} years old)</span>
+                            <span className="text-gray-500 ml-1">
+                              ({calculateAge(profile.dob)} years old)
+                            </span>
                           )}
                         </span>
                       </div>
@@ -514,8 +580,12 @@ export default function Profile({
 
       {/* Follow List Popup */}
       {showFollowList && canViewContent && (
-        <FollowList id={profile.id} type={followListType} onClose={closeFollowList} />
+        <FollowList
+          id={profile.id}
+          type={followListType}
+          onClose={closeFollowList}
+        />
       )}
     </div>
-  )
+  );
 }
