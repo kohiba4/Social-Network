@@ -190,7 +190,7 @@ export default function NotificationsContainer() {
   };
 
   return (
-  <div className="notifications-container space-y-3">
+  <div className="p-4 space-y-3 max-h-[calc(100vh-80px)] overflow-y-auto">
     {(!notifications || notifications.length === 0) && (
       <div className="text-center text-gray-500 py-4">
         You have no notifications.
