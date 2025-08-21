@@ -440,7 +440,7 @@ export default function Profile({
                         onClick={stat.onClick}
                       >
                         <div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                          {stat.value.toLocaleString()}
+                          {(stat.value || 0).toLocaleString()}
                         </div>
                         <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">
                           {stat.label}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { Camera, Edit, X } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import { z } from "zod";
 
 interface ProfileData {
@@ -18,11 +18,10 @@ interface EditProfilePopupProps {
   profileData: ProfileData;
   onClose: () => void;
   isUploading: boolean;
-  handleImageUpload: (
-    e: React.ChangeEvent<HTMLInputElement>,
-    type: "avatar" | "cover"
+  // handleAvatarSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleProfileUpdate: (
+    formData: EditProfileData & { avatarFile?: File }
   ) => void;
-  handleProfileUpdate: (formData: EditProfileData) => void;
   isPrivate: boolean;
   setIsPrivate?: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -72,15 +71,13 @@ export default function EditProfilePopup({
   profileData,
   onClose,
   isUploading,
-  handleImageUpload,
+  // handleAvatarSelect,
   handleProfileUpdate,
   isPrivate,
   setIsPrivate,
 }: EditProfilePopupProps) {
   // Tabs for edit / insights
-  const [editActiveTab, setEditActiveTab] = useState<"edit" | "insights">(
-    "edit"
-  );
+  const [editActiveTab] = useState<"edit" | "insights">("edit");
 
   // Form state initialized from profileData
   const [editFormData, setEditFormData] = useState({
@@ -89,6 +86,11 @@ export default function EditProfilePopup({
     about: profileData.about || "",
     username: profileData.username || "",
   });
+
+  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [selectedCover, setSelectedCover] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
 
   // Validation errors state
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -118,6 +120,38 @@ export default function EditProfilePopup({
       });
     }
   };
+
+  const handleLocalAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setSelectedAvatar(file);
+    const previewUrl = URL.createObjectURL(file);
+    setAvatarPreview(previewUrl);
+
+    // Clear the input
+    e.target.value = "";
+  };
+
+  // const handleImageUpload = async (
+  //   e: React.ChangeEvent<HTMLInputElement>,
+  //   type: "cover"
+  // ) => {
+  //   const file = e.target.files?.[0];
+  //   if (!file) return;
+
+  //   // For cover uploads, you can either:
+  //   // 1. Store it for later upload on save (recommended)
+  //   setSelectedCover(file);
+  //   const previewUrl = URL.createObjectURL(file);
+  //   setCoverPreview(previewUrl);
+
+  //   // Clear the input
+  //   e.target.value = "";
+
+  //   // 2. Or implement immediate upload if needed
+  //   // But this would cause the same reload issue you had with avatar
+  // };
 
   // Real-time validation function
   const validateField = (fieldName: string, value: string) => {
@@ -247,6 +281,14 @@ export default function EditProfilePopup({
     setFieldErrors({}); // Clear errors when data changes
   }, [profileData, setIsPrivate]);
 
+  // Clean up preview URLs
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+      if (coverPreview) URL.revokeObjectURL(coverPreview);
+    };
+  }, [avatarPreview, coverPreview]);
+
   const userName = `${editFormData.firstName} ${editFormData.lastName}`;
 
   const getInitials = (name: string) =>
@@ -256,10 +298,47 @@ export default function EditProfilePopup({
       .join("")
       .slice(0, 2);
 
+  // const handleSave = async () => {
+  //   if (!isFormValid()) return;
+
+  //   // Upload avatar if selected
+  //   if (selectedAvatar) {
+  //     const avatarEvent = { target: { files: [selectedAvatar] } } as any;
+  //     await handleAvatarSelect(avatarEvent); // Use handleAvatarSelect since that's your prop name
+  //   }
+
+  //   // Then save form data
+  //   handleProfileUpdate(editFormData);
+  // };
+
+  // In EditProfilePopup.tsx - Replace your handleSave function:
+
+  const handleSave = async () => {
+    if (!isFormValid()) return;
+
+    try {
+      // Only include avatarFile if a file is actually selected
+      const formDataToSend = {
+        ...editFormData,
+        ...(selectedAvatar && { avatarFile: selectedAvatar }),
+        ...(selectedCover && { coverFile: selectedCover }),
+      };
+
+      // Call the parent's update function
+      await handleProfileUpdate(formDataToSend);
+
+      // Close the popup on success
+      onClose();
+    } catch (error) {
+      console.error("Error saving profile:", error);
+      // You might want to show an error message to the user here
+    }
+  };
+
   return (
-    <div className="fixed inset-0 flex items-end md:items-center justify-center z-50 md:p-4 bg-black bg-opacity-50 md:bg-opacity-10 backdrop-blur-sm">
+    <div className="fixed inset-0 flex items-end md:items-center justify-center z-[60] md:p-4 bg-black/40 backdrop-blur-md">
       {/* Mobile: Slide up from bottom, Desktop: Center modal */}
-      <div className="bg-white w-full h-[90vh] rounded-t-2xl md:rounded-lg md:shadow-xl md:max-w-4xl md:h-auto md:max-h-[90vh] overflow-hidden transform transition-transform duration-300 ease-out translate-y-0">
+      <div className="bg-white w-full h-[90vh] rounded-t-2xl md:rounded-lg md:shadow-xl md:max-w-4xl md:h-[80vh] md:max-h-[90vh] overflow-hidden transform transition-transform duration-300 ease-out translate-y-0">
         <div className="flex flex-col md:flex-row h-full">
           <div className="md:hidden p-4 border-b border-gray-200 bg-gray-50">
             <div className="flex items-center justify-between">
@@ -276,7 +355,7 @@ export default function EditProfilePopup({
             </div>
           </div>
           {/* Sidebar - Hidden on mobile, visible on desktop */}
-          <div className="hidden md:block w-64 bg-gray-50 border-r border-gray-200">
+          {/* <div className="hidden md:block w-64 bg-gray-50 border-r border-gray-200">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-gray-900">
@@ -306,11 +385,11 @@ export default function EditProfilePopup({
                 </div>
               </button>
             </nav>
-          </div>
+          </div> */}
 
           {/* Main Content */}
           <div className="flex-1 overflow-y-auto">
-            <div className="p-6">
+            <div className="p-6 ">
               {editActiveTab === "edit" && (
                 <div className="space-y-6">
                   {/* Profile Image Upload */}
@@ -320,7 +399,14 @@ export default function EditProfilePopup({
                     </h3>
                     <div className="flex items-center space-x-6">
                       <div className="relative">
-                        {profileData.pfp ? (
+                        {avatarPreview ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={avatarPreview}
+                            alt="Avatar preview"
+                            className="w-20 h-20 rounded-full object-cover"
+                          />
+                        ) : profileData.pfp ? (
                           <Image
                             src={`http://localhost:8080/${profileData.pfp}`}
                             alt="Profile"
@@ -337,20 +423,22 @@ export default function EditProfilePopup({
                       <div>
                         <label className="inline-flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg cursor-pointer transition-colors">
                           <Camera className="w-4 h-4 mr-2" />
-                          Change Photo
+                          {selectedAvatar
+                            ? "Change Selected Photo"
+                            : "Change Photo"}
                           <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => handleImageUpload(e, "avatar")}
+                            onChange={handleLocalAvatarSelect}
                             disabled={isUploading}
                             className="hidden"
                           />
                         </label>
-                        {isUploading && (
-                          <p className="text-sm text-gray-500 mt-2">
-                            Uploading...
+                        {/* {selectedAvatar && (
+                          <p className="text-sm text-green-600 mt-2">
+                            New photo selected: {selectedAvatar.name}
                           </p>
-                        )}
+                        )} */}
                       </div>
                     </div>
                   </div>
@@ -360,7 +448,7 @@ export default function EditProfilePopup({
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">
                       Cover Image
                     </h3>
-                    <div className="space-y-4">
+                    {/* <div className="space-y-4">
                       <div className="h-32 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-lg relative overflow-hidden">
                         {profileData.cover ? (
                           <Image
@@ -386,7 +474,67 @@ export default function EditProfilePopup({
                         <input
                           type="file"
                           accept="image/*"
-                          onChange={(e) => handleImageUpload(e, "cover")}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+
+                            setSelectedCover(file);
+                            const previewUrl = URL.createObjectURL(file);
+                            setCoverPreview(previewUrl);
+                            e.target.value = "";
+                          }}
+                          disabled={isUploading}
+                          className="hidden"
+                        />
+                      </label>
+                    </div> */}
+                    <div className="space-y-4">
+                      <div className="h-32 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-lg relative overflow-hidden">
+                        {coverPreview ? (
+                          <Image
+                            src={coverPreview}
+                            alt="Cover preview"
+                            fill
+                            className="object-cover"
+                            style={{ objectFit: "cover" }}
+                            sizes="100vw"
+                            priority
+                          />
+                        ) : profileData.cover ? (
+                          <Image
+                            src={`http://localhost:8080/${profileData.cover}`}
+                            alt="Current cover"
+                            fill
+                            className="object-cover"
+                          />
+                        ) : (
+                          <>
+                            <div className="absolute inset-0 bg-black opacity-30"></div>
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <span className="text-white font-medium">
+                                No Cover Image
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                      <label className="inline-flex items-center px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg cursor-pointer transition-colors">
+                        <Camera className="w-4 h-4 mr-2" />
+                        {selectedCover
+                          ? "Change Selected Cover"
+                          : "Change Cover"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+
+                            setSelectedCover(file);
+                            const previewUrl = URL.createObjectURL(file);
+                            setCoverPreview(previewUrl);
+                            e.target.value = "";
+                          }}
                           disabled={isUploading}
                           className="hidden"
                         />
@@ -541,15 +689,15 @@ export default function EditProfilePopup({
                       Cancel
                     </button>
                     <button
-                      onClick={() => handleProfileUpdate(editFormData)}
-                      disabled={!isFormValid()}
+                      onClick={handleSave}
+                      disabled={!isFormValid() || isUploading}
                       className={`px-6 py-2 rounded-lg transition-colors ${
-                        isFormValid()
+                        isFormValid() && !isUploading
                           ? "bg-blue-500 hover:bg-blue-600 text-white"
                           : "bg-gray-400 cursor-not-allowed text-gray-200"
                       }`}
                     >
-                      Save Changes
+                      {isUploading ? "Saving..." : "Save Changes"}
                     </button>
                   </div>
                 </div>
