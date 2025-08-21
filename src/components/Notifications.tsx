@@ -1,13 +1,14 @@
 "use client";
 import { useNotificationContext } from "@/components/NotificationContext";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import clsx from "clsx";
 
 export default function NotificationsContainer() {
   const { notifications, unreadCount, updateNotifications } =
     useNotificationContext();
-  const { data: session } = useSession();
+  const [isLoading, setIsLoading] = useState(true);
+  const { data: session, status: sessionStatus } = useSession();
 
   const markAllAsRead = async () => {
     if (!session?.user?.id) return;
@@ -34,9 +35,24 @@ export default function NotificationsContainer() {
     }
   };
 
+  // Handle loading state
   useEffect(() => {
-    markAllAsRead();
-  }, [unreadCount !== 0]);
+    // Set loading to false when we have session data AND notifications have been fetched
+    if (sessionStatus !== "loading") {
+      // Give a small delay to ensure notifications have been fetched
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 500); // Adjust timeout as needed
+
+      return () => clearTimeout(timer);
+    }
+  }, [sessionStatus, notifications]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      markAllAsRead();
+    }
+  }, [unreadCount !== 0, isLoading]);
 
   // Example handlers for accept/reject follow request
   const handleAccept = async (notificationId: number) => {
@@ -53,7 +69,6 @@ export default function NotificationsContainer() {
         },
       );
       if (response.ok) {
-        // Optionally update notification state to remove or mark as handled
         updateNotifications((prev) =>
           prev.filter((n) => n.id !== notificationId),
         );
@@ -189,13 +204,42 @@ export default function NotificationsContainer() {
     }
   };
 
+  if (isLoading || sessionStatus === "loading") {
   return (
-  <div className="p-4 space-y-3 max-h-[calc(100vh-80px)] overflow-y-auto">
-    {(!notifications || notifications.length === 0) && (
-      <div className="text-center text-gray-500 py-4">
-        You have no notifications.
-      </div>
-    )}
+    <div className="flex flex-col items-center justify-center py-12">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
+      <p className="text-gray-500 text-sm">Loading notifications...</p>
+    </div>
+  );
+}
+
+  return (
+    <div className="p-4 space-y-3 max-h-[calc(100vh-80px)] overflow-y-auto">
+      {(!notifications || notifications.length === 0) && (
+        <div className="text-center text-gray-500 py-8">
+          <div className="mb-4">
+           <svg 
+  className="w-16 h-16 mx-auto text-gray-300" 
+  fill="none" 
+  stroke="currentColor" 
+  viewBox="0 0 24 24"
+>
+  <path 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    strokeWidth={1.5} 
+    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11
+       c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.64
+       5.36 6 7.92 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 
+       17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+  />
+</svg>
+
+          </div>
+          <p className="text-lg font-medium text-gray-600">No notifications yet</p>
+          <p className="text-sm text-gray-500">When you get notifications, they'll appear here</p>
+        </div>
+      )}
 
     {(notifications ?? []).map((notification, index) => (
       <div

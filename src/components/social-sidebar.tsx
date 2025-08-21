@@ -72,7 +72,7 @@ export function SocialSidebar({
           : undefined,
     },
     {
-      title: "Users",
+      title: "Discover",
       url: "/users",
       icon: UserPlus,
       isActive: pathname === "/users" || pathname.startsWith("/users/"),
