@@ -10,10 +10,6 @@ const handler = NextAuth({
     maxAge: 3 * 60 * 60,
   },
 
-  jwt: {
-    maxAge: 3 * 60 * 60,
-  },
-
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
@@ -106,8 +102,8 @@ const handler = NextAuth({
               pfp: data.user.pfp,
               user: data.user,
               message: data.message || "Login successful",
-              sessionToken: data.sessionToken,   // NEW
-              expiresAt: data.expiresAt,         // optional
+              sessionToken: data.sessionToken,
+              expiresAt: data.expiresAt,
             };
           } else {
             console.error("Invalid login response:", data);
