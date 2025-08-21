@@ -10,6 +10,9 @@ export default function NotificationsContainer() {
   const [isLoading, setIsLoading] = useState(true);
   const { data: session, status: sessionStatus } = useSession();
 
+const [fadingNotifications, setFadingNotifications] = useState<Set<number>>(new Set());
+const [previousNotifications, setPreviousNotifications] = useState<any[]>([]);
+
   const markAllAsRead = async () => {
     if (!session?.user?.id) return;
     try {
@@ -34,6 +37,35 @@ export default function NotificationsContainer() {
       console.error("Failed to mark notifications as read", error);
     }
   };
+
+  // Track notifications that changed from unread to read (new notifications)
+useEffect(() => {
+  if (notifications && previousNotifications.length > 0) {
+    const newlyReadNotifications = notifications.filter((current) => {
+      const previous = previousNotifications.find(p => p.id === current.id);
+      return previous && !previous.isRead && current.isRead;
+    });
+
+    // Add newly read notifications to fading set
+    newlyReadNotifications.forEach((notification) => {
+      if (notification.id) {
+        setFadingNotifications(prev => new Set(prev).add(notification.id || 0));
+        
+        // Remove from fading set after 2 seconds
+        setTimeout(() => {
+          setFadingNotifications(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(notification.id || 0);
+            return newSet;
+          });
+        }, 2000);
+      }
+    });
+  }
+  
+  // Update previous notifications
+  setPreviousNotifications(notifications || []);
+}, [notifications]);
 
   // Handle loading state
   useEffect(() => {
@@ -241,21 +273,32 @@ export default function NotificationsContainer() {
         </div>
       )}
 
-    {(notifications ?? []).map((notification, index) => (
+    {(notifications ?? []).map((notification, index) => {
+        const isCurrentlyFading = notification.id && fadingNotifications.has(notification.id);
+      return (
       <div
         key={index}
         className={clsx(
           "notification-item p-4 rounded-lg shadow transition-colors",
           "hover:bg-gray-50",
           {
-            "bg-blue-50": !notification.isRead,
-            "bg-white": notification.isRead,
+            
             "flex items-center gap-4":
               notification.type === "follow_request" ||
               notification.type === "group_invite" ||
               notification.type === "group_join_request",
           },
         )}
+        style={{
+        backgroundColor: isCurrentlyFading 
+    ? 'rgb(239 246 255)' // bg-blue-50 color
+    : notification.isRead 
+      ? 'white' 
+      : 'rgb(239 246 255)', // bg-blue-50 color
+  transition: isCurrentlyFading 
+    ? "background-color 3s ease-out" 
+    : "all 0.2s ease-in-out"
+      }}
       >
         <div className="flex flex-col gap-1 flex-grow">
           <div className="flex items-center gap-2">
@@ -363,7 +406,7 @@ export default function NotificationsContainer() {
           </div>
         )}
       </div>
-    ))}
+)})}
   </div>
 );
 
