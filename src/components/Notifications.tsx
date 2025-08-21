@@ -264,7 +264,31 @@ export default function NotificationsContainer() {
                 {notification.fromUser}
               </span>
             )}
-            <span className="text-gray-600">{notification.message}</span>
+            
+            {/* Special formatting for group_event_created notifications */}
+            {notification.type === "group_event_created" ? (
+              <span className="text-gray-600">
+                {(() => {
+                  // Parse the message: "New event {EVENT_NAME} has been added in group {GROUP_NAME}"
+                  const message = notification.message;
+                  const eventMatch = message.match(/New event (.+?) has been added in group (.+)/);
+                  
+                  if (eventMatch) {
+                    const [, eventName, groupName] = eventMatch;
+                    return (
+                      <>
+                        New event <span className="font-bold text-gray-900">{eventName}</span> has been added in group <span className="font-bold text-gray-900">{groupName}</span>
+                      </>
+                    );
+                  }
+                  
+                  // Fallback to original message if parsing fails
+                  return message;
+                })()}
+              </span>
+            ) : (
+              <span className="text-gray-600">{notification.message}</span>
+            )}
           </div>
 
           <time className="text-xs text-gray-500">

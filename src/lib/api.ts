@@ -105,6 +105,7 @@ export interface NotificationEvent {
     | "accepted_follow_request"
     | "group_invite"
     | "group_join_request"
+    | "group_event_created"
   referenceId?: number; // For gorup join requests
   requesterId? : number; // for group join request
   message: string;

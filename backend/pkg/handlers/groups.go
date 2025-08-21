@@ -556,7 +556,13 @@ func CreateGroupEventHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	message := fmt.Sprintf("New event '%s' has been created in your group", payload.Title)
+	var groupName string
+	err = tx.QueryRow(`SELECT title FROM groups WHERE id = ?`, groupID).Scan(&groupName)
+	if err != nil {
+		http.Error(w, "Failed to get group name", http.StatusInternalServerError)
+		return
+	}
+	message := fmt.Sprintf("New event %s has been added in group %s", payload.Title, groupName)
 	count := 0
 
 	for rows.Next() {
