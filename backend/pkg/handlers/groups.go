@@ -348,7 +348,7 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 	var message string
 	err = db.DB.QueryRow("SELECT title FROM groups WHERE id = ?", groupID).Scan(&groupName)
 	if err == nil {
-		message = fmt.Sprintf("You have been invited to join '%s'.", groupName)
+		message = fmt.Sprintf("You have been invited to join %s", groupName)
 
 		// insert notification using message
 		_, err = db.DB.Exec(`
@@ -453,8 +453,7 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to get username", http.StatusInternalServerError)
 		return
 	}
-	if err == nil {
-		message = fmt.Sprintf("%s has requested to join your group", username)
+		message = fmt.Sprintf("%s has requested to join your group %s", username, groupName)
 		// insert notification using message
 		_, err = db.DB.Exec(`
 			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
@@ -464,7 +463,6 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Failed to insert notification", http.StatusInternalServerError)
 			return
 		}
-	}
 
 	// get the notification id
 	var notificationID int
