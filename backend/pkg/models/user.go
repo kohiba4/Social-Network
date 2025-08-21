@@ -3,30 +3,31 @@ package models
 import (
 	"database/sql"
 	"fmt"
+	"time"
 )
 
 type User struct {
-	ID           int    `json:"id"`
-	Username     string `json:"username"`
-	Dob          string `json:"dob"`
-	FirstName    string `json:"firstName"`
-	LastName     string `json:"lastName"`
-	Gender       string `json:"gender"`
-	Email        string `json:"email"`
-	About        string `json:"about"`
-	Pfp          string `json:"pfp"`
-	Cover        string `json:"cover"`
-	PasswordHash string `json:"-"`
-	CreatedAt    string `json:"created_at"`
-	IsPrivate    bool   `json:"is_private"`
+	ID           int       `json:"id"`
+	Username     string    `json:"username"`
+	Dob          string    `json:"dateOfBirth" db:"dob"`
+	FirstName    string    `json:"firstName"`
+	LastName     string    `json:"lastName"`
+	Gender       string    `json:"gender"`
+	Email        string    `json:"email"`
+	About        string    `json:"about"`
+	Pfp          string    `json:"pfp"`
+	Cover        string    `json:"cover"`
+	PasswordHash string    `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	IsPrivate    bool      `json:"is_private"`
 }
 
 type ChatUser struct {
-	UserID       string `json:"id"`
-	Username     string `json:"username"`
-	FirstName    string `json:"firstName"`
-	LastName     string `json:"lastName"`
-	Pfp          string `json:"profile_picture"`
+	UserID    string `json:"id"`
+	Username  string `json:"username"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Pfp       string `json:"profile_picture"`
 }
 type UserFollowers struct {
 	ID          int      `json:"id"`
@@ -53,7 +54,7 @@ func GetUserByID(db *sql.DB, userID int) (*User, error) {
 		&user.Gender,
 		&user.Email,
 		&user.About,
-		&user.Pfp, // This maps profile_picture to Pfp
+		&user.Pfp,
 		&user.CreatedAt,
 		&user.IsPrivate,
 		&user.PasswordHash,

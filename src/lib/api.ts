@@ -83,7 +83,7 @@ export type ProfileData = {
   cover: string;
   // Additional registration fields
   gender?: string;
-  dob?: string; // Date of birth
+  dateOfBirth?: string; // Date of birth
   nickname?: string;
   lastActive?: string;
   joinDate?: string;

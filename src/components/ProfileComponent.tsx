@@ -340,9 +340,11 @@ export default function Profile({
                       {userName}
                     </h1>
 
-                    <p className="text-lg text-gray-600 dark:text-gray-400 ">
+                    {profile.username && (
+                      <p className="text-lg text-gray-600 dark:text-gray-400 ">
                       @{profile.username}
-                    </p>
+                      </p>
+                    )}
 
                     {isOwnProfile && (
                       <div className="mt-1 flex items-center text-sm text-gray-600 dark:text-gray-400 font-bold">
@@ -393,13 +395,13 @@ export default function Profile({
                 {canViewContent && (
                   <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {/* Birth Date & Age */}
-                    {profile.dob && (
+                    {profile.dateOfBirth && (
                       <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                         <Clock className="w-4 h-4 mr-2 flex-shrink-0" />
                         <span>
-                          Born {formatDate(profile.dob)}
-                          {calculateAge(profile.dob) &&
-                            ` (${calculateAge(profile.dob)} years old)`}
+                          Born {formatDate(profile.dateOfBirth)}
+                          {calculateAge(profile.dateOfBirth) &&
+                            ` (${calculateAge(profile.dateOfBirth)} years old)`}
                         </span>
                       </div>
                     )}
@@ -551,14 +553,14 @@ export default function Profile({
                     About
                   </h3>
                   <div className="space-y-3">
-                    {profile.dob && (
+                    {profile.dateOfBirth && (
                       <div className="flex items-center text-sm">
                         <Calendar className="w-4 h-4 mr-3 text-gray-400" />
                         <span className="text-gray-700 dark:text-gray-300">
-                          Born {formatDate(profile.dob)}
-                          {calculateAge(profile.dob) && (
+                          Born {formatDate(profile.dateOfBirth)}
+                          {calculateAge(profile.dateOfBirth) && (
                             <span className="text-gray-500 ml-1">
-                              ({calculateAge(profile.dob)} years old)
+                              ({calculateAge(profile.dateOfBirth)} years old)
                             </span>
                           )}
                         </span>

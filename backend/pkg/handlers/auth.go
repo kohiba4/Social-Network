@@ -22,11 +22,11 @@ import (
 func saveFile(file io.Reader, filename string) (string, error) {
 	// Create the images directory if it doesn't exist
 	imagesDir := "pkg/db/images" // store it here (relative to backend/ directory)
-	if err := os.MkdirAll(imagesDir, 0755); err != nil {
+	if err := os.MkdirAll(imagesDir, 0o755); err != nil {
 		return "", fmt.Errorf("failed to create images directory: %v", err)
 	}
 
-	//path im storing in the db then in the fetch func im trimming the backend/pkg/db
+	// path im storing in the db then in the fetch func im trimming the backend/pkg/db
 	dbPath := "backend/pkg/db/images/"
 
 	// Generate unique filename
@@ -136,6 +136,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		Gender:    r.FormValue("gender"),
 		Dob:       r.FormValue("dob"),
 		About:     r.FormValue("about"),
+		CreatedAt: time.Now(),
 	}
 
 	// Handle password hashing

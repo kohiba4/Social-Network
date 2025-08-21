@@ -149,7 +149,7 @@ func GetProfileHandler(w http.ResponseWriter, r *http.Request) {
 		IsFollowing:        isFollowing,
 		HasRequestedFollow: hasRequested,
 		CanView:            canView,
-		CreatedAt:          profile.CreatedAt,
+		CreatedAt:          profile.CreatedAt.Format(time.RFC3339),
 		Followers:          followersCount,
 		Following:          followingCount,
 		Posts:              posts,
@@ -400,9 +400,9 @@ func getUserProfile(userID int) (*models.User, error) {
 		user.Cover = cover.String
 	}
 	if createdAt.Valid {
-		user.CreatedAt = createdAt.Time.Format("2006-01-02T15:04:05Z")
+		user.CreatedAt = createdAt.Time
 	} else {
-		user.CreatedAt = ""
+		user.CreatedAt = time.Time{}
 	}
 
 	log.Printf("✅ User profile retrieved successfully: %+v\n", user)
