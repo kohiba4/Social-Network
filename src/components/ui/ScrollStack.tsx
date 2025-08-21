@@ -4,6 +4,13 @@ import type React from "react"
 import { type ReactNode, useLayoutEffect, useRef, useCallback } from "react"
 import Lenis from "lenis"
 
+interface CardTransform {
+  translateY: number
+  scale: number
+  rotation: number
+  blur: number
+}
+
 export interface ScrollStackItemProps {
   itemClassName?: string
   children: ReactNode
@@ -45,7 +52,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
   stackPosition = "13%",
   scaleEndPosition = "10%",
   baseScale = 0.85,
-  scaleDuration = 0.5,
+  // scaleDuration = 0.5,
   rotationAmount = 0,
   blurAmount = 2,
   onStackComplete,
@@ -55,7 +62,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
   const animationFrameRef = useRef<number | null>(null)
   const lenisRef = useRef<Lenis | null>(null)
   const cardsRef = useRef<HTMLElement[]>([])
-  const lastTransformsRef = useRef(new Map<number, any>())
+  const lastTransformsRef = useRef(new Map<number, CardTransform>())
   const isUpdatingRef = useRef(false)
   const initializationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -88,8 +95,8 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
     cardsRef.current.forEach((card, i) => {
       if (!card) return
 
-      const cardRect = card.getBoundingClientRect()
-      const cardHeight = card.offsetHeight
+      // const cardRect = card.getBoundingClientRect()
+      // const cardHeight = card.offsetHeight
       const cardTop = card.offsetTop
 
       const triggerStart = cardTop - stackPositionPx - itemStackDistance * i
@@ -231,7 +238,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
     }
 
     cardsRef.current = cards
-    const transformsCache = lastTransformsRef.current
+    // const transformsCache = lastTransformsRef.current
 
     cards.forEach((card, i) => {
       if (i < cards.length - 1) {
@@ -251,6 +258,9 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
   }, [itemDistance, setupLenis, updateCardTransforms])
 
   useLayoutEffect(() => {
+    // Capture ref values at the start of the effect
+    const lastTransforms = lastTransformsRef.current
+
     // Clear any existing timeout
     if (initializationTimeoutRef.current) {
       clearTimeout(initializationTimeoutRef.current)
@@ -271,7 +281,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       }
       stackCompletedRef.current = false
       cardsRef.current = []
-      lastTransformsRef.current.clear()
+      lastTransforms.clear()
       isUpdatingRef.current = false
     }
   }, [initializeScrollStack])

@@ -1,6 +1,6 @@
 "use client";
 import { useNotificationContext } from "@/components/NotificationContext";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import clsx from "clsx";
 
@@ -24,9 +24,9 @@ export default function NotificationsContainer() {
   const [fadingNotifications, setFadingNotifications] = useState<Set<number>>(
     new Set()
   );
-  const [previousNotifications, setPreviousNotifications] = useState<Notification[]>([]);
+  const [, setPreviousNotifications] = useState<Notification[]>([]);
 
-  const markAllAsRead = async () => {
+  const markAllAsRead = useCallback(async () => {
     if (!session?.user?.id) return;
     try {
       const response = await fetch(
@@ -49,13 +49,14 @@ export default function NotificationsContainer() {
     } catch (error) {
       console.error("Failed to mark notifications as read", error);
     }
-  };
+  }, [session?.user?.id, updateNotifications]);
 
+  const prevNotificationsRef = useRef<Notification[]>([])
   // Track notifications that changed from unread to read (new notifications)
   useEffect(() => {
-    if (notifications && previousNotifications.length > 0) {
+    if (notifications && prevNotificationsRef.current.length > 0) {
       const newlyReadNotifications = notifications.filter((current) => {
-        const previous = previousNotifications.find((p) => p.id === current.id);
+        const previous = prevNotificationsRef.current.find((p) => p.id === current.id);
         return previous && !previous.isRead && current.isRead;
       });
 
@@ -99,7 +100,15 @@ export default function NotificationsContainer() {
     if (!isLoading) {
       markAllAsRead();
     }
-  }, [unreadCount !== 0, isLoading]);
+  }, [isLoading, markAllAsRead]);
+
+  const hasUnread = unreadCount !== 0
+
+  useEffect(() => {
+    if (!isLoading && hasUnread) {
+      markAllAsRead()
+    }
+  }, [isLoading, hasUnread, markAllAsRead])
 
   // Example handlers for accept/reject follow request
   const handleAccept = async (notificationId: number) => {
@@ -384,10 +393,10 @@ export default function NotificationsContainer() {
                 {(notification.type === "follow_request" ||
                   notification.type === "new_follower" ||
                   notification.type === "accepted_follow_request") && (
-                  <span className="font-semibold text-gray-900">
-                    {notification.fromUser}
-                  </span>
-                )}
+                    <span className="font-semibold text-gray-900">
+                      {notification.fromUser}
+                    </span>
+                  )}
 
                 {/* Notification message */}
                 <span className="text-gray-600">
@@ -403,75 +412,75 @@ export default function NotificationsContainer() {
             {(notification.type === "follow_request" ||
               notification.type === "group_invite" ||
               notification.type === "group_join_request") && (
-              <div className="flex items-center gap-2 mr-4">
-                <button
-                  onClick={() => {
-                    if (!notification.id) return;
-                    if (notification.type === "follow_request") {
-                      handleAccept(notification.id);
-                    } else if (notification.type === "group_invite") {
-                      handleAcceptGroupInvite(notification.id);
-                    } else if (notification.type === "group_join_request") {
-                      // Add null checks for undefined values
-                      const requesterId = notification.requesterId;
-                      const groupId = notification.referenceId;
+                <div className="flex items-center gap-2 mr-4">
+                  <button
+                    onClick={() => {
+                      if (!notification.id) return;
+                      if (notification.type === "follow_request") {
+                        handleAccept(notification.id);
+                      } else if (notification.type === "group_invite") {
+                        handleAcceptGroupInvite(notification.id);
+                      } else if (notification.type === "group_join_request") {
+                        // Add null checks for undefined values
+                        const requesterId = notification.requesterId;
+                        const groupId = notification.referenceId;
 
-                      if (
-                        requesterId === undefined ||
-                        requesterId === null ||
-                        groupId === undefined ||
-                        groupId === null
-                      ) {
-                        console.error(
-                          "Missing requester ID or group ID for join request"
+                        if (
+                          requesterId === undefined ||
+                          requesterId === null ||
+                          groupId === undefined ||
+                          groupId === null
+                        ) {
+                          console.error(
+                            "Missing requester ID or group ID for join request"
+                          );
+                          return;
+                        }
+                        // For group join requests, we need the requester ID and group ID
+                        // These should be included in the notification data
+                        handleAcceptGroupJoinRequest(
+                          notification.id,
+                          requesterId, // requester ID
+                          groupId // group ID
                         );
-                        return;
                       }
-                      // For group join requests, we need the requester ID and group ID
-                      // These should be included in the notification data
-                      handleAcceptGroupJoinRequest(
-                        notification.id,
-                        requesterId, // requester ID
-                        groupId // group ID
-                      );
-                    }
-                  }}
-                  className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
-                >
-                  Accept
-                </button>
-                <button
-                  onClick={() => {
-                    if (!notification.id) return;
-                    if (notification.type === "follow_request") {
-                      handleReject(notification.id);
-                    } else if (notification.type === "group_invite") {
-                      handleRejectGroupInvite(
-                        notification.id
-                      );
-                      // Add null checks for undefined values
-                      const requesterId = notification.requesterId;
-                      const groupId = notification.referenceId;
+                    }}
+                    className="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600 transition"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!notification.id) return;
+                      if (notification.type === "follow_request") {
+                        handleReject(notification.id);
+                      } else if (notification.type === "group_invite") {
+                        handleRejectGroupInvite(
+                          notification.id
+                        );
+                        // Add null checks for undefined values
+                        const requesterId = notification.requesterId;
+                        const groupId = notification.referenceId;
 
-                      if (requesterId === undefined || groupId === undefined) {
-                        console.error(
-                          "Missing requester ID or group ID for join request"
+                        if (requesterId === undefined || groupId === undefined) {
+                          console.error(
+                            "Missing requester ID or group ID for join request"
+                          );
+                          return;
+                        }
+                        handleRejectGroupJoinRequest(
+                          notification.id,
+                          requesterId, // requester ID
+                          groupId // group ID
                         );
-                        return;
                       }
-                      handleRejectGroupJoinRequest(
-                        notification.id,
-                        requesterId, // requester ID
-                        groupId // group ID
-                      );
-                    }
-                  }}
-                  className="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 transition"
-                >
-                  Reject
-                </button>
-              </div>
-            )}
+                    }}
+                    className="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 transition"
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
           </div>
         );
       })}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import UserAvatar from "./UserAvatar";
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export interface Profile {
   id: number;
@@ -18,20 +18,13 @@ interface Props {
   profiles?: Profile[];
 }
 
-export default function ProfilesList({}: Props) {
+export default function ProfilesList({ }: Props) {
   const { data: session, status } = useSession();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [filteredProfiles, setFilteredProfiles] = useState<Profile[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Wait until session is fully loaded before fetching
-    if (status === "authenticated") {
-      fetchProfiles();
-    }
-  }, [status]); // re-run when session status changes
 
   useEffect(() => {
     // Filter profiles based on search query
@@ -46,7 +39,7 @@ export default function ProfilesList({}: Props) {
     }
   }, [profiles, searchQuery]);
 
-  const fetchProfiles = async () => {
+  const fetchProfiles = useCallback(async () => {
     if (!session?.user?.id) return; // guard just in case
 
     try {
@@ -80,14 +73,19 @@ export default function ProfilesList({}: Props) {
     } catch (error) {
       console.error("Error fetching profiles:", error);
       setError(
-        `Network error: ${
-          error instanceof Error ? error.message : "Unknown error"
+        `Network error: ${error instanceof Error ? error.message : "Unknown error"
         }`
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      fetchProfiles();
+    }
+  }, [status, fetchProfiles]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
@@ -145,7 +143,7 @@ export default function ProfilesList({}: Props) {
   return (
     <div className="p-6">
       <h2 className="text-2xl font-semibold mb-4">Connect with other users</h2>
-      
+
       {/* Search Bar */}
       <div className="relative mb-6">
         <div className="relative">
@@ -195,7 +193,7 @@ export default function ProfilesList({}: Props) {
             </button>
           )}
         </div>
-        
+
         {/* Search Results Count */}
         {searchQuery && (
           <div className="mt-2 text-sm text-gray-500">

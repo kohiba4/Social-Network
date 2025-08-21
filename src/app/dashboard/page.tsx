@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect, useRef } from "react"
+import { useCallback, useState, useEffect, useRef } from "react"
 import Post from "@/components/post"
 import PostForm from "@/components/postForm"
 import { fetchUserPosts, type Post as PostType } from "@/lib/api"
@@ -20,13 +20,7 @@ export default function Page() {
   const { data: session, status } = useSession()
   const userId = session?.user?.id
 
-  useEffect(() => {
-    if (status === "loading") return
-    if (!userId) return
-    loadPosts()
-  }, [userId, status])
-
-  const loadPosts = async () => {
+  const loadPosts = useCallback(async () => {
     try {
       setIsLoading(true)
       setPostError("")
@@ -34,15 +28,20 @@ export default function Page() {
       const fetchedPosts = await fetchUserPosts(userId!)
       console.log("Fetched posts in loadPosts:", fetchedPosts)
       setPosts(fetchedPosts)
-      // Force ScrollStack to remount when posts change
-      setScrollKey((prev) => prev + 1)
+      setScrollKey((prev) => prev + 1) // remount ScrollStack
     } catch (err: unknown) {
       setPostError(err instanceof Error ? err.message : "Failed to load posts")
     } finally {
       setIsLoading(false)
     }
     console.log("user session in loadPosts:", session)
-  }
+  }, [userId, session])
+
+    useEffect(() => {
+    if (status === "loading") return
+    if (!userId) return
+    loadPosts()
+  }, [userId, status, loadPosts])
 
   const renderSkeletonPost = () => (
     <div className="!pt-8 w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">

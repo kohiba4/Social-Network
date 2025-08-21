@@ -52,28 +52,6 @@ export default function GroupPage() {
   const titleCharsRemaining = TITLE_LIMIT - titleCharCount
   const descriptionCharsRemaining = DESCRIPTION_LIMIT - descriptionCharCount
 
-  useEffect(() => {
-    if (groupId) {
-      fetchGroupData(groupId)
-      fetchGroupMembers(groupId)
-      setSearchResults([])
-      setSearchTerm("")
-    }
-  }, [groupId, userId])
-
-  useEffect(() => {
-    if (searchTerm.trim().length === 0) {
-      setSearchResults([])
-      return
-    }
-
-    const timeout = setTimeout(() => {
-      searchUsers(searchTerm)
-    }, 300)
-
-    return () => clearTimeout(timeout)
-  }, [searchTerm])
-
   const fetchGroupMembers = useCallback(async (id: string) => {
     try {
       const res = await fetch(`http://localhost:8080/api/groups/${id}/members`)
@@ -150,21 +128,41 @@ export default function GroupPage() {
     [userId],
   )
 
-  async function searchUsers(query: string) {
+  useEffect(() => {
+    if (groupId) {
+      fetchGroupData(groupId)
+      fetchGroupMembers(groupId)
+      setSearchResults([])
+      setSearchTerm("")
+    }
+  }, [groupId, userId, fetchGroupData, fetchGroupMembers])
+
+  const searchUsers = useCallback(async (query: string) => {
     setSearchLoading(true)
     try {
       const res = await fetch(`http://localhost:8080/api/groups/${groupId}/search?query=${encodeURIComponent(query)}`)
       if (!res.ok) throw new Error("Failed to search users")
       const data: SearchUser[] = await res.json()
-      
-      // Backend now handles firstName/lastName search, so no need for frontend filtering
       setSearchResults(data)
     } catch (err) {
       console.error(err)
     } finally {
       setSearchLoading(false)
     }
-  }
+  }, [groupId])
+
+  useEffect(() => {
+    if (searchTerm.trim().length === 0) {
+      setSearchResults([])
+      return
+    }
+
+    const timeout = setTimeout(() => {
+      searchUsers(searchTerm)
+    }, 300)
+
+    return () => clearTimeout(timeout)
+  }, [searchTerm, searchUsers])
 
   async function handleInvite(userId: number) {
     try {
@@ -532,8 +530,8 @@ export default function GroupPage() {
                           >
                             <div className="flex flex-col">
                               <span className="font-medium text-gray-800 dark:text-gray-200">
-                                {user.firstName && user.lastName 
-                                  ? `${user.firstName} ${user.lastName}` 
+                                {user.firstName && user.lastName
+                                  ? `${user.firstName} ${user.lastName}`
                                   : user.username}
                               </span>
                               {user.firstName && user.lastName && (

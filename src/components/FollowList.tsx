@@ -1,6 +1,6 @@
 import { FollowUser } from "@/lib/api";
 import { useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import UserAvatar from "./UserAvatar";
 
@@ -32,59 +32,59 @@ export default function FollowList({ id, type, onClose }: FollowListProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchFollowList = async () => {
-    if (!session?.user?.id) return;
+  //Remember this function unless some dependency changes (useCallback).
+  const fetchFollowList = useCallback(async () => {
+    if (!session?.user?.id) return
 
     try {
-      setLoading(true);
-      setError(null);
+      setLoading(true)
+      setError(null)
 
-      const url = `http://localhost:8080/api/profile/${id}/${type}`;
+      const url = `http://localhost:8080/api/profile/${id}/${type}`
 
       const response = await fetch(url, {
         credentials: "include",
         headers: {
           "X-User-ID": session.user.id,
         },
-      });
+      })
 
       if (response.ok) {
-        const data = await response.json();
-        console.log(`${type} data received:`, data);
+        const data = await response.json()
+        console.log(`${type} data received:`, data)
 
         if (!data || data.length === 0) {
-          setFollowerData([]); // set as empty array
-          return;
+          setFollowerData([])
+          return
         }
 
-        // Transform the backend response to match FollowUser interface
         const transformedData = data.map((item: BackendFollowItem) => ({
           id: item.user?.id || item.id,
           username: item.user?.username || item.username,
           firstName: item.user?.firstName || item.firstName,
           lastName: item.user?.lastName || item.lastName,
           pfp: item.user?.avatar || item.avatar,
-        }));
+        }))
 
-        setFollowerData(transformedData);
+        setFollowerData(transformedData)
       } else {
-        const errorText = await response.text();
-        console.error("Failed to fetch follow data:", errorText);
-        setError(`Failed to load ${type}`);
+        const errorText = await response.text()
+        console.error("Failed to fetch follow data:", errorText)
+        setError(`Failed to load ${type}`)
       }
     } catch (error) {
-      console.error("Error fetching follow list:", error);
-      setError(`Error loading ${type}`);
+      console.error("Error fetching follow list:", error)
+      setError(`Error loading ${type}`)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }, [id, type, session?.user?.id])
 
   const handleUserClick = (userId: number) => {
     console.log("Navigating to user profile:", userId);
     onClose(); // Close the popup first
 
-        // Check if it's the current user's own profile
+    // Check if it's the current user's own profile
     if (session?.user?.id === String(userId)) {
       router.push('/profile');
     } else {
@@ -93,8 +93,8 @@ export default function FollowList({ id, type, onClose }: FollowListProps) {
   };
 
   useEffect(() => {
-    fetchFollowList();
-  }, [id, type, session?.user?.id]);
+    fetchFollowList()
+  }, [fetchFollowList])
 
   if (!session) {
     return null;
