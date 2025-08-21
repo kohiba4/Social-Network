@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"social-network/pkg/db/sqlite"
 	"strconv"
 	"strings"
+
+	"social-network/pkg/db/sqlite"
 
 	"github.com/gorilla/mux"
 )
@@ -16,18 +17,17 @@ type MyUserId struct {
 }
 
 type User struct {
-	Id int `json:"id"`
-	Username string `json:"username"`
-	FirstName string `json:"firstName"`
-	LastName string `json:"lastName"`
-	Pfp *string `json:"pfp,omitempty"` // Profile picture URL
-	LastMessage *string `json:"lastMessage,omitempty"` // Optional field for last message
+	Id              int     `json:"id"`
+	Username        string  `json:"username"`
+	FirstName       string  `json:"firstName"`
+	LastName        string  `json:"lastName"`
+	Pfp             *string `json:"pfp,omitempty"`             // Profile picture URL
+	LastMessage     *string `json:"lastMessage,omitempty"`     // Optional field for last message
 	LastMessageDate *string `json:"lastMessageDate,omitempty"` // Optional field for last message date
-	UnreadCount *int `json:"unreadCount,omitempty"` // Optional field for unread message count
+	UnreadCount     *int    `json:"unreadCount,omitempty"`     // Optional field for unread message count
 }
 
 func UsersListHandler(w http.ResponseWriter, r *http.Request) {
-
 	fmt.Println("user list handler")
 	var reqBody MyUserId
 
@@ -89,7 +89,6 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 	`
 
 	rows, err := sqlite.DB.Query(query, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID, reqBody.UserID)
-
 	if err != nil {
 		fmt.Println("Error fetching users:", err)
 		http.Error(w, "Failed to fetch users", http.StatusInternalServerError)
@@ -97,8 +96,6 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-
-	
 	var users []User
 
 	for rows.Next() {
@@ -117,10 +114,11 @@ func UsersListHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(users)
 }
 
-
 type SearchUser struct {
 	Id        int    `json:"id"`
 	Username  string `json:"username"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
 	IsMember  bool   `json:"isMember"`
 	IsInvited bool   `json:"isInvited"`
 }
@@ -142,14 +140,14 @@ func GroupUserSearchHandler(w http.ResponseWriter, r *http.Request) {
 
 	query = strings.TrimSpace(query) + "%" // for LIKE search
 
-	// Query users who match username, excluding group members and those already invited
+	// Query users who match username, firstName, or lastName, excluding group members and those already invited
 	// Note: Adjust table/column names as per your DB schema
 	sqlQuery := `
-	SELECT u.id, u.username,
+	SELECT u.id, u.username, u.firstName, u.lastName,
 		EXISTS(SELECT 1 FROM group_members gm WHERE gm.user_id = u.id AND gm.group_id = ?) AS is_member,
 		EXISTS(SELECT 1 FROM group_invitations gi WHERE gi.user_id = u.id AND gi.group_id = ? AND gi.status = 'pending') AS is_invited
 	FROM users u
-	WHERE u.username LIKE ?
+	WHERE (u.username LIKE ? OR u.firstName LIKE ? OR u.lastName LIKE ?)
 	  AND u.id NOT IN (
 		SELECT user_id FROM group_members WHERE group_id = ?
 	  )
@@ -157,7 +155,7 @@ func GroupUserSearchHandler(w http.ResponseWriter, r *http.Request) {
 	LIMIT 5;
 	`
 
-	rows, err := sqlite.DB.Query(sqlQuery, groupID, groupID, query, groupID)
+	rows, err := sqlite.DB.Query(sqlQuery, groupID, groupID, query, query, query, groupID)
 	if err != nil {
 		http.Error(w, "DB query failed", http.StatusInternalServerError)
 		return
@@ -167,7 +165,7 @@ func GroupUserSearchHandler(w http.ResponseWriter, r *http.Request) {
 	var results []SearchUser
 	for rows.Next() {
 		var u SearchUser
-		err := rows.Scan(&u.Id, &u.Username, &u.IsMember, &u.IsInvited)
+		err := rows.Scan(&u.Id, &u.Username, &u.FirstName, &u.LastName, &u.IsMember, &u.IsInvited)
 		if err != nil {
 			http.Error(w, "Failed to scan rows", http.StatusInternalServerError)
 			return

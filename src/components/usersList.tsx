@@ -165,7 +165,9 @@ export default function UsersListComponent({
                           ${isSelected ? "text-blue-700 dark:text-blue-300" : "text-gray-600 dark:text-gray-400"}
                         `}
                       >
-                        {user.lastMessage || "No messages yet"}
+                        {(user.lastMessage || "No messages yet").length > 20 
+                          ? `${(user.lastMessage || "No messages yet").slice(0, 20)}...`
+                          : user.lastMessage || "No messages yet"}
                       </p>
                     </div>
                   </button>

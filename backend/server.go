@@ -25,10 +25,9 @@ func main() {
 	router.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads/"))))
 	router.PathPrefix("/pkg/db/images/").Handler(http.StripPrefix("/pkg/db/images/", http.FileServer(http.Dir("./pkg/db/images/"))))
 
-    router.HandleFunc("/api/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
-
 	// Separate GET and PUT handlers for profile
 	router.HandleFunc("/api/profile/{id:[0-9]+}", handlers.GetProfileHandler).Methods("GET", "OPTIONS")
+    router.HandleFunc("/api/profiles", handlers.ListProfilesHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/profile/edit", handlers.EditProfileHandler).Methods("PUT", "OPTIONS")
 	router.HandleFunc("/api/profile/{id:[0-9]+}/followers", handlers.GetFollowersListHandler).Methods("GET", "OPTIONS")
 	router.HandleFunc("/api/profile/{id:[0-9]+}/following", handlers.GetFollowingListHandler).Methods("GET", "OPTIONS")
@@ -45,10 +44,10 @@ func main() {
 	router.HandleFunc("/api/groups/invite/accept/{id}", handlers.AcceptGroupInviteHandler).Methods("POST", "OPTIONS")
 	router.HandleFunc("/api/groups/invite/reject/{id}", handlers.RejectGroupInviteHandler).Methods("POST", "OPTIONS")
 
-
 	router.HandleFunc("/api/login", handlers.LoginHandler)
 	router.HandleFunc("/api/register", handlers.RegisterHandler)
 	router.HandleFunc("/api/session/validate", handlers.ValidateSessionHandler)
+	
 	router.HandleFunc("/api/posts", handlers.CreatePostHandler)
 	router.HandleFunc("/api/posts/{userId}/postFetch", handlers.FetchUserPostsHandler).Methods("GET")
 	router.HandleFunc("/api/posts/{userId}/OwnPostFetch", handlers.FetchOwnPostsHandler).Methods("GET")
@@ -109,11 +108,7 @@ func enableCORS(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control, X-File-Name, X-User-ID")
 		w.Header().Set("Access-Control-Expose-Headers", "Authorization")
 
-		// SSE notifications
-		// w.Header().Set("Content-Type", "text/event-stream")
-		// w.Header().Set("Cache-Control", "no-cache")
-		// w.Header().Set("Connection", "keep-alive")
-		 // Special handling for SSE endpoints
+		// Special handling for SSE endpoints
         if r.URL.Path == "/api/notifications/stream" {
             w.Header().Set("Content-Type", "text/event-stream")
             w.Header().Set("Cache-Control", "no-cache")

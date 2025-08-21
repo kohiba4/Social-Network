@@ -10,6 +10,21 @@ interface FollowListProps {
   onClose: () => void;
 }
 
+interface BackendFollowItem {
+  id?: number;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  avatar?: string;
+  user?: {
+    id: number;
+    username: string;
+    firstName: string;
+    lastName: string;
+    avatar: string;
+  };
+}
+
 export default function FollowList({ id, type, onClose }: FollowListProps) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -43,7 +58,7 @@ export default function FollowList({ id, type, onClose }: FollowListProps) {
         }
 
         // Transform the backend response to match FollowUser interface
-        const transformedData = data.map((item: any) => ({
+        const transformedData = data.map((item: BackendFollowItem) => ({
           id: item.user?.id || item.id,
           username: item.user?.username || item.username,
           firstName: item.user?.firstName || item.firstName,

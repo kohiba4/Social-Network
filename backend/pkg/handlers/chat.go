@@ -30,7 +30,7 @@ func ChatBoxHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Println("Sender ID:", reqBody.Sender_ID, " Receiver ID: ", reqBody.Receiver_ID)
+	// fmt.Println("Sender ID:", reqBody.Sender_ID, " Receiver ID: ", reqBody.Receiver_ID)
 
 	chats, err := services.GetChat(sqlite.DB, reqBody.Sender_ID, reqBody.Receiver_ID)
 	if err == sql.ErrNoRows {
@@ -57,7 +57,7 @@ func GroupChatBoxHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Println(" Group ID: ", reqBody.Group_ID)
+	// fmt.Println(" Group ID: ", reqBody.Group_ID)
 
 	chats, err := services.GetGroupChat(sqlite.DB, reqBody.Group_ID)
 	if err == sql.ErrNoRows {

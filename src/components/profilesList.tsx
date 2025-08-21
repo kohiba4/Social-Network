@@ -208,7 +208,7 @@ export default function ProfilesList({}: Props) {
       {filteredProfiles.length === 0 && searchQuery ? (
         <div className="text-center py-8">
           <p className="text-gray-500">
-            No users found matching "{searchQuery}"
+            No users found matching &quot;{searchQuery}&quot;
           </p>
         </div>
       ) : (

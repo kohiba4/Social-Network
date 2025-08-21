@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { UsersIcon } from "@heroicons/react/24/outline";
 import { Music, Computer, Dribbble, LibraryBig, MessageCircle } from "lucide-react";
@@ -47,15 +47,7 @@ export default function GroupPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    if (session) {
-      fetchGroups();
-    } else {
-      setGroups([]); // Clear groups if logged out
-    }
-  }, [session]);
-
-  const fetchGroups = async () => {
+  const fetchGroups = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("http://localhost:8080/api/groups", {
@@ -65,13 +57,30 @@ export default function GroupPage() {
       });
       if (!res.ok) throw new Error("Failed to fetch groups");
       const data = await res.json();
-      setGroups(data);
+      setGroups(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to fetch groups", err);
+      setGroups([]); // Ensure groups is always an array
     } finally {
       setLoading(false);
     }
-  };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (session) {
+      fetchGroups();
+    } else {
+      setGroups([]); // Clear groups if logged out
+      setLoading(false); // Stop loading if no session
+    }
+  }, [session, fetchGroups]);
+
+  // Debug logging
+  useEffect(() => {
+    console.log("Session state:", session);
+    console.log("Groups state:", groups);
+    console.log("Loading state:", loading);
+  }, [session, groups, loading]);
 
   const handleCreateGroup = async () => {
     if (!userId) {
@@ -198,7 +207,7 @@ export default function GroupPage() {
         throw new Error("Failed to send request");
       }
 
-      // ✅ Refresh group data to reflect 'Request Pending'
+      // Refresh group data to reflect 'Request Pending'
       fetchGroups();
     } catch (err) {
       console.error("Error requesting to join group:", err);
@@ -253,6 +262,7 @@ export default function GroupPage() {
                 className="p-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                 placeholder="Group Title"
                 value={title}
+                maxLength={50}
                 onChange={(e) => setTitle(e.target.value)}
               />
               <select
@@ -272,6 +282,7 @@ export default function GroupPage() {
               placeholder="Group Description"
               rows={3}
               value={description}
+              maxLength={300}
               onChange={(e) => setDescription(e.target.value)}
             />
             <div className="flex gap-3 mt-4">

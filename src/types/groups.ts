@@ -31,6 +31,8 @@ export interface Member {
 export interface SearchUser {
   id: number
   username: string
+  firstName?: string
+  lastName?: string
   isMember: boolean
   isInvited: boolean
 }

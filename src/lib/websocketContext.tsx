@@ -44,7 +44,7 @@ export const WebSocketProvider = ({
     setSocket(ws);
 
     ws.onopen = async () => {
-      console.log("✅ WebSocket connected");
+      console.log("WebSocket connected");
       // Send online status
       try {
         const res = await fetch("http://localhost:8080/api/onlineUsers", {
@@ -63,7 +63,7 @@ export const WebSocketProvider = ({
     };
 
     ws.onclose = () => {
-      console.log("❌ WebSocket disconnected");
+      console.log("WebSocket disconnected");
     };
 
     ws.onerror = (err) => {
@@ -86,12 +86,12 @@ export const WebSocketProvider = ({
           );
           
           if (isDuplicate) {
-            console.log("🚫 Duplicate message detected, skipping:", data);
+            console.log("Duplicate message detected, skipping:", data);
             return prev;
           }
           
           const updated = [...prev, data];
-          console.log("✅ Message added to state. Total messages:", updated.length);
+          console.log("Message added to state. Total messages:", updated.length);
           return updated;
         });
       } else if (data.msgtype === "online" || data.msgtype === "offline") {

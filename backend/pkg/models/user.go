@@ -61,11 +61,11 @@ func GetUserByID(db *sql.DB, userID int) (*User, error) {
 	)
 
 	if err == sql.ErrNoRows {
-		fmt.Printf("❌ No user found with ID: %d\n", userID)
+		fmt.Printf("No user found with ID: %d\n", userID)
 		return nil, fmt.Errorf("user not found")
 	}
 	if err != nil {
-		fmt.Printf("💥 Database error: %v\n", err)
+		fmt.Printf("Database error: %v\n", err)
 		return nil, err
 	}
 

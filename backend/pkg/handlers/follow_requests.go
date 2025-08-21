@@ -55,7 +55,7 @@ func FollowRequestsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error checking follow request status", http.StatusInternalServerError)
 		return
 	}
-	log.Printf("✅User %d is following %d: %v, has requested: %v", followerID, targetID, isFollowing, hasRequested)
+	// log.Printf("User %d is following %d: %v, has requested: %v", followerID, targetID, isFollowing, hasRequested)
 
 	// to get the username of follower and privacy status
 	// getProfile, err := GetProfileByID(sqlite.DB, followerID)

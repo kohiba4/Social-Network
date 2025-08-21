@@ -111,7 +111,7 @@ export default function RegistrationForm({
   }
 
   // Real-time validation function
-  const validateField = (fieldName: string, value: any, allData?: any) => {
+  const validateField = (fieldName: string, value: string, allData?: Partial<Record<string, string>>) => {
     try {
       // Create a partial validation object
       const dataToValidate = {

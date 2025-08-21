@@ -11,7 +11,6 @@ import {
   MessageCircleQuestion,
   Search,
   Settings2,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 

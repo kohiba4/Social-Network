@@ -156,6 +156,8 @@ export default function GroupPage() {
       const res = await fetch(`http://localhost:8080/api/groups/${groupId}/search?query=${encodeURIComponent(query)}`)
       if (!res.ok) throw new Error("Failed to search users")
       const data: SearchUser[] = await res.json()
+      
+      // Backend now handles firstName/lastName search, so no need for frontend filtering
       setSearchResults(data)
     } catch (err) {
       console.error(err)
@@ -282,9 +284,9 @@ export default function GroupPage() {
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Group Info and Action Buttons */}
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 animate-in fade-in slide-in-from-top-4 duration-500">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{group.title}</h1>
-            <p className="text-gray-500 text-sm">{group.category}</p>
-            <p className="mt-2 text-base text-gray-700 dark:text-gray-300">{group.description}</p>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white break-words">{group.title}</h1>
+            <p className="text-gray-500 text-sm break-words">{group.category}</p>
+            <p className="mt-2 text-base text-gray-700 dark:text-gray-300 break-words">{group.description}</p>
             <div className="flex flex-col sm:flex-row gap-3 mt-4">
               <button
                 onClick={() => setShowMembersModal(true)}
@@ -382,8 +384,8 @@ export default function GroupPage() {
                         key={event.id}
                         className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 animate-in fade-in slide-in-from-bottom-2 duration-300"
                       >
-                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">{event.title}</h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{event.description}</p>
+                        <h3 className="text-lg font-bold text-gray-900 dark:text-white break-words overflow-wrap-anywhere hyphens-auto leading-relaxed">{event.title}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 break-words overflow-wrap-anywhere hyphens-auto leading-relaxed">{event.description}</p>
                         <p className="text-xs text-gray-500 mt-1">
                           Event Time:{" "}
                           {new Date(event.event_time).toLocaleString("en-US", {
@@ -528,7 +530,16 @@ export default function GroupPage() {
                             key={user.id}
                             className="flex justify-between items-center px-4 py-3 border-b border-gray-200 last:border-b-0 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-700 transition-colors duration-200"
                           >
-                            <span className="font-medium text-gray-800 dark:text-gray-200">{user.username}</span>
+                            <div className="flex flex-col">
+                              <span className="font-medium text-gray-800 dark:text-gray-200">
+                                {user.firstName && user.lastName 
+                                  ? `${user.firstName} ${user.lastName}` 
+                                  : user.username}
+                              </span>
+                              {user.firstName && user.lastName && (
+                                <span className="text-sm text-gray-500 dark:text-gray-400">@{user.username}</span>
+                              )}
+                            </div>
                             {user.isMember ? (
                               <span className="px-3 py-1 bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-sm font-medium rounded-full">
                                 Member
@@ -654,6 +665,7 @@ export default function GroupPage() {
                       type="text"
                       placeholder="Enter a catchy title for your event"
                       value={eventTitle}
+                      maxLength={31}
                       onChange={(e) => setEventTitle(e.target.value)}
                       className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 transition-all duration-200 dark:bg-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 ${isTitleOverLimit
                         ? 'border-red-400 focus:ring-red-400 bg-red-50 dark:bg-red-900/20'
@@ -706,6 +718,7 @@ export default function GroupPage() {
                     <textarea
                       placeholder="Describe your event in detail..."
                       value={eventDescription}
+                      maxLength={501}
                       onChange={(e) => setEventDescription(e.target.value)}
                       className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 resize-none transition-all duration-200 dark:bg-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 ${isDescriptionOverLimit
                         ? 'border-red-400 focus:ring-red-400 bg-red-50 dark:bg-red-900/20'

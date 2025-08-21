@@ -4,10 +4,6 @@ import (
 	"fmt"
 	"time"
 
-	// "net/http"
-	// "context"
-	// "rand"
-
 	"social-network/pkg/db/sqlite"
 
 	"github.com/google/uuid"

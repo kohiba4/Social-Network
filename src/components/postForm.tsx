@@ -15,7 +15,6 @@ export default function PostForm({
   showPrivacy = true,
   groupId,
 }: PostFormProps) {
-  const [postError, setPostError] = useState("");
   const [postText, setPostText] = useState("");
   const [privacy, setPrivacy] = useState("public");
   const [selectedFollowers, setSelectedFollowers] = useState<number[]>([]); //to store multiple values (the followers)
@@ -78,7 +77,7 @@ export default function PostForm({
   ];
 
   const customStyles = {
-    control: (baseStyles: any, state: any) => ({
+    control: (baseStyles: Record<string, unknown>, state: { isFocused: boolean }) => ({
       ...baseStyles,
       backgroundColor: "transparent",
       borderColor: state.isFocused ? "#3b82f6" : "#d1d5db", // blue-500 : gray-300
@@ -90,11 +89,11 @@ export default function PostForm({
         borderColor: state.isFocused ? "#3b82f6" : "#9ca3af", // blue-500 : gray-400
       },
     }),
-    singleValue: (baseStyles: any) => ({
+    singleValue: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "inherit",
     }),
-    menu: (baseStyles: any) => ({
+    menu: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       backgroundColor: "white",
       border: "1px solid #e5e7eb", // gray-200
@@ -103,7 +102,7 @@ export default function PostForm({
         "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
       zIndex: 50,
     }),
-    option: (baseStyles: any, state: any) => ({
+    option: (baseStyles: Record<string, unknown>, state: { isFocused: boolean }) => ({
       ...baseStyles,
       backgroundColor: state.isFocused ? "#f3f4f6" : "transparent", // gray-100
       color: "#374151", // gray-700
@@ -113,24 +112,24 @@ export default function PostForm({
         backgroundColor: "#f3f4f6", // gray-100
       },
     }),
-    input: (baseStyles: any) => ({
+    input: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "inherit",
     }),
-    placeholder: (baseStyles: any) => ({
+    placeholder: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#9ca3af", // gray-400
     }),
-    multiValue: (baseStyles: any) => ({
+    multiValue: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       backgroundColor: "#e5e7eb", // gray-200
       borderRadius: "0.375rem",
     }),
-    multiValueLabel: (baseStyles: any) => ({
+    multiValueLabel: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#374151", // gray-700
     }),
-    multiValueRemove: (baseStyles: any) => ({
+    multiValueRemove: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#6b7280", // gray-500
       "&:hover": {
@@ -142,7 +141,7 @@ export default function PostForm({
 
   // Dark mode styles
   const darkCustomStyles = {
-    control: (baseStyles: any, state: any) => ({
+    control: (baseStyles: Record<string, unknown>, state: { isFocused: boolean }) => ({
       ...baseStyles,
       backgroundColor: "transparent",
       borderColor: state.isFocused ? "#3b82f6" : "#4b5563", // blue-500 : gray-600
@@ -154,11 +153,11 @@ export default function PostForm({
         borderColor: state.isFocused ? "#3b82f6" : "#6b7280", // blue-500 : gray-500
       },
     }),
-    singleValue: (baseStyles: any) => ({
+    singleValue: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#f9fafb", // gray-50
     }),
-    menu: (baseStyles: any) => ({
+    menu: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       backgroundColor: "#1f2937", // gray-800
       border: "1px solid #374151", // gray-700
@@ -167,7 +166,7 @@ export default function PostForm({
         "0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2)",
       zIndex: 50,
     }),
-    option: (baseStyles: any, state: any) => ({
+    option: (baseStyles: Record<string, unknown>, state: { isFocused: boolean }) => ({
       ...baseStyles,
       backgroundColor: state.isFocused ? "#374151" : "transparent", // gray-700
       color: "#f9fafb", // gray-50
@@ -177,24 +176,24 @@ export default function PostForm({
         backgroundColor: "#374151", // gray-700
       },
     }),
-    input: (baseStyles: any) => ({
+    input: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#f9fafb", // gray-50
     }),
-    placeholder: (baseStyles: any) => ({
+    placeholder: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#9ca3af", // gray-400
     }),
-    multiValue: (baseStyles: any) => ({
+    multiValue: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       backgroundColor: "#374151", // gray-700
       borderRadius: "0.375rem",
     }),
-    multiValueLabel: (baseStyles: any) => ({
+    multiValueLabel: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#f9fafb", // gray-50
     }),
-    multiValueRemove: (baseStyles: any) => ({
+    multiValueRemove: (baseStyles: Record<string, unknown>) => ({
       ...baseStyles,
       color: "#9ca3af", // gray-400
       "&:hover": {
@@ -249,9 +248,9 @@ export default function PostForm({
       }
       // Refresh posts
       onPostCreated?.();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error creating post:", error);
-      setError(error?.message || "Failed to create post. Please try again.");
+      setError(error instanceof Error ? error.message : "Failed to create post. Please try again.");
     }
   };
 
@@ -291,10 +290,10 @@ export default function PostForm({
       setPostText("");
       setPostPhoto(null);
       onPostCreated?.();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error creating group post:", error);
       setError(
-        error?.message || "Failed to create group post. Please try again."
+        error instanceof Error ? error.message : "Failed to create group post. Please try again."
       );
     }
   };

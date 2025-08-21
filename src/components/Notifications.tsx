@@ -4,6 +4,17 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import clsx from "clsx";
 
+interface Notification {
+  id?: number;
+  type: string;
+  message: string;
+  timestamp: string;
+  isRead: boolean;
+  fromUser?: string;
+  requesterId?: number;
+  referenceId?: number;
+}
+
 export default function NotificationsContainer() {
   const { notifications, unreadCount, updateNotifications } =
     useNotificationContext();
@@ -13,7 +24,7 @@ export default function NotificationsContainer() {
   const [fadingNotifications, setFadingNotifications] = useState<Set<number>>(
     new Set()
   );
-  const [previousNotifications, setPreviousNotifications] = useState<any[]>([]);
+  const [previousNotifications, setPreviousNotifications] = useState<Notification[]>([]);
 
   const markAllAsRead = async () => {
     if (!session?.user?.id) return;
@@ -161,8 +172,7 @@ export default function NotificationsContainer() {
   };
 
   async function handleRejectGroupInvite(
-    notificationId: number,
-    userId: string
+    notificationId: number
   ) {
     try {
       const res = await fetch(
@@ -248,7 +258,7 @@ export default function NotificationsContainer() {
     }
   };
 
-  const formatNotificationMessage = (notification: any) => {
+  const formatNotificationMessage = (notification: Notification) => {
     if (notification.type === "group_event_created") {
       const message = notification.message;
       const eventMatch = message.match(
@@ -337,7 +347,7 @@ export default function NotificationsContainer() {
             No notifications yet
           </p>
           <p className="text-sm text-gray-500">
-            When you get notifications, they'll appear here
+            When you get notifications, they&apos;ll appear here
           </p>
         </div>
       )}
@@ -437,10 +447,8 @@ export default function NotificationsContainer() {
                       handleReject(notification.id);
                     } else if (notification.type === "group_invite") {
                       handleRejectGroupInvite(
-                        notification.id,
-                        session?.user?.id ?? ""
+                        notification.id
                       );
-                    } else if (notification.type === "group_join_request") {
                       // Add null checks for undefined values
                       const requesterId = notification.requesterId;
                       const groupId = notification.referenceId;

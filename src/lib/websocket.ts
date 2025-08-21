@@ -7,11 +7,11 @@ export function initSocket(userId: number): WebSocket {
   socket = new WebSocket(`ws://localhost:8080/ws?userId=${userId}`);
 
   socket.onopen = () => {
-    console.log("✅ WebSocket connected");
+    console.log("WebSocket connected");
   };
 
   socket.onclose = () => {
-    console.log("❌ WebSocket disconnected");
+    console.log("WebSocket disconnected");
   };
 
   socket.onerror = (err) => {
