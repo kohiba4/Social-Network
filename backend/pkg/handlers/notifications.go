@@ -144,36 +144,36 @@ func SendNotificationRemoval(userID int, fromUser string) {
 }
 
 // Inserts notification in db
-	func SaveNotification(event models.NotificationEvent) (models.NotificationEvent, error) {
-			if event.Type == "group_event_created" || event.Type == "group_join_request" || event.Type == "group_invite" {
-			return event, nil
-		}
-		query := `
+func SaveNotification(event models.NotificationEvent) (models.NotificationEvent, error) {
+	if event.Type == "group_event_created" || event.Type == "group_join_request" || event.Type == "group_invite" {
+		return event, nil
+	}
+	query := `
 			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
 			VALUES (?, ?, ?, ?, ?, ?)
 		`
-		result, err := sqlite.DB.Exec(query,
-			event.ToUser,
-			event.Type,
-			event.From,
-			event.Message,
-			event.IsRead,
-			event.Timestamp,
-		)
+	result, err := sqlite.DB.Exec(query,
+		event.ToUser,
+		event.Type,
+		event.From,
+		event.Message,
+		event.IsRead,
+		event.Timestamp,
+	)
 
-		if err != nil {
-			return models.NotificationEvent{}, err
-		}
-
-		id, err := result.LastInsertId()
-		if err != nil {
-			return models.NotificationEvent{}, err
-		}
-
-		event.ID = int(id) // Set the ID from DB
-
-		return event, err
+	if err != nil {
+		return models.NotificationEvent{}, err
 	}
+
+	id, err := result.LastInsertId()
+	if err != nil {
+		return models.NotificationEvent{}, err
+	}
+
+	event.ID = int(id) // Set the ID from DB
+
+	return event, err
+}
 
 // Gets notifications for a user from db
 func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
@@ -224,8 +224,6 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
 	}
 	defer rows.Close()
 
-
-
 	var notifications []models.NotificationEvent
 	for rows.Next() {
 		var n models.NotificationEvent
@@ -238,13 +236,13 @@ func GetUserNotifications(userID int) ([]models.NotificationEvent, error) {
 			&n.Message,
 			&n.IsRead,
 			&n.Timestamp,
-			&n.ReferenceID,    // New field
-            &n.RequesterId, // New field
+			&n.ReferenceID, // New field
+			&n.RequesterId, // New field
 		)
 		if err != nil {
 			return nil, err
 		}
-		
+
 		notifications = append(notifications, n)
 	}
 	return notifications, nil
@@ -352,22 +350,21 @@ func DeleteFollowNotification(fromUserID int, toUserID int) error {
 		// Send real-time notification removal with username
 		go SendNotificationRemoval(fromUserID, usernameA)
 
-	} 
-		// Delete normal follow notifications
-		query = `
+	}
+	// Delete normal follow notifications
+	query = `
             DELETE FROM notifications 
             WHERE reference_id = ? AND user_id = ? AND type IN ('new_follower', 'follow_request')
         `
-		args = []interface{}{fromUserID, toUserID}
+	args = []interface{}{fromUserID, toUserID}
 
-		_, err = sqlite.DB.Exec(query, args...)
-		if err != nil {
-			log.Printf("Error deleting follow notification: %v", err)
-			return err
-		}
-		// Send real-time notification removal with username
-		go SendNotificationRemoval(toUserID, username)
-
+	_, err = sqlite.DB.Exec(query, args...)
+	if err != nil {
+		log.Printf("Error deleting follow notification: %v", err)
+		return err
+	}
+	// Send real-time notification removal with username
+	go SendNotificationRemoval(toUserID, username)
 
 	return nil
 }

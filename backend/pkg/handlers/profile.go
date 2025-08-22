@@ -19,22 +19,6 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// ProfileResponse represents profile data for API responses
-// type ProfileResponse struct {
-// 	ID          int    `json:"id"`
-// 	Email       string `json:"email,omitempty"`
-// 	FirstName   string `json:"firstName"`
-// 	LastName    string `json:"lastName"`
-// 	DateOfBirth string `json:"dateOfBirth,omitempty"`
-// 	Pfp         string `json:"pfp"`
-// 	Username    string `json:"username"`
-// 	About       string `json:"about"`
-// 	IsPrivate   bool   `json:"isPrivate"`
-// 	IsFollowing bool   `json:"isFollowing,omitempty"`
-// 	CanView     bool   `json:"canView"`
-// 	CreatedAt   string `json:"createdAt"`
-// }
-
 // Safe user ID extraction helper
 func getUserIDFromContext(r *http.Request) (int, error) {
 	contextValue := r.Context().Value("userID")
@@ -376,7 +360,7 @@ func getUserProfile(userID int) (*models.User, error) {
 		&user.IsPrivate, &createdAt,
 	)
 	if err != nil {
-		log.Printf("❌ Database error: %v", err)
+		log.Printf("Database error: %v", err)
 		return nil, err
 	}
 
@@ -462,22 +446,6 @@ func updateUserProfile(userID int, firstName, lastName, username, about, avatarP
 
 	_, err := db.Exec(query, args...)
 	return err
-}
-
-func canViewFollowersList(currentUserID, profileID int) bool {
-	// Users can always view their own followers
-	if currentUserID == profileID {
-		return true
-	}
-
-	// Check if profile is public or if current user follows them
-	canView, _ := checkProfileAccess(currentUserID, profileID)
-	return canView
-}
-
-func canViewFollowingList(currentUserID, profileID int) bool {
-	// Same logic as followers list
-	return canViewFollowersList(currentUserID, profileID)
 }
 
 func getFollowingList(userID int) ([]map[string]interface{}, error) {
@@ -677,7 +645,7 @@ func getPosts(userID int, currentUserID int) ([]models.Post, error) {
 		p.Image = strings.TrimPrefix(p.Image, "backend/pkg/db")
 		p.Image = strings.TrimPrefix(p.Image, "/backend/pkg/db")
 
-		log.Printf("Found post %d: ID=%d, UserID=%d, Privacy=%s, Content=%.30s...",
+		log.Printf("Found post %d: ID=%d, UserID=%s, Privacy=%s, Content=%.30s...",
 			rowCount, p.ID, p.UserID, p.Privacy, p.Content)
 
 		p.User = user
@@ -705,9 +673,10 @@ func getPosts(userID int, currentUserID int) ([]models.Post, error) {
 		var followStatus string
 		err := db.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND following_id = ?",
 			currentUserID, userID).Scan(&followStatus)
-		if err == sql.ErrNoRows {
+		switch err {
+		case sql.ErrNoRows:
 			log.Printf("User %d is not following user %d", currentUserID, userID)
-		} else if err == nil {
+		case nil:
 			log.Printf("Follow status: %s", followStatus)
 		}
 
@@ -732,14 +701,6 @@ func getPosts(userID int, currentUserID int) ([]models.Post, error) {
 	}
 
 	return posts, nil
-}
-
-func updatePrivacySetting(userID int, isPrivate bool) error {
-	db := sqlite.DB
-
-	query := `UPDATE users SET isPrivate = ? WHERE id = ?`
-	_, err := db.Exec(query, isPrivate, userID)
-	return err
 }
 
 // ListProfilesHandler returns all users as Profiles except the current user

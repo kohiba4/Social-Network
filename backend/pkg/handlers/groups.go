@@ -361,13 +361,13 @@ func InviteUserToGroupHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-		// Send notification to user
+	// Send notification to user
 	notification := models.NotificationEvent{
 		ID:        0,
 		Type:      "group_invite",
 		Message:   message,
-		ToUser:      req.UserID,
-		IsRead: false,
+		ToUser:    req.UserID,
+		IsRead:    false,
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 	go SendNotification(req.UserID, notification)
@@ -441,7 +441,7 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to get creator ID", http.StatusInternalServerError)
 		return
 	}
-	
+
 	var message string
 	userId, err := strconv.Atoi(userID)
 	if err != nil {
@@ -453,16 +453,16 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to get username", http.StatusInternalServerError)
 		return
 	}
-		message = fmt.Sprintf("%s has requested to join your group %s", username, groupName)
-		// insert notification using message
-		_, err = db.DB.Exec(`
+	message = fmt.Sprintf("%s has requested to join your group %s", username, groupName)
+	// insert notification using message
+	_, err = db.DB.Exec(`
 			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
 			VALUES (?, 'group_join_request', ?, ?, ?, ?)
 		`, creatorID, invitationID, message, false, time.Now().Format(time.RFC3339))
-		if err != nil {
-			http.Error(w, "Failed to insert notification", http.StatusInternalServerError)
-			return
-		}
+	if err != nil {
+		http.Error(w, "Failed to insert notification", http.StatusInternalServerError)
+		return
+	}
 
 	// get the notification id
 	var notificationID int
@@ -473,8 +473,8 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 	`, creatorID, invitationID).Scan(&notificationID)
 
 	if err != nil {
-	    log.Printf("Failed to get notification ID: %v", err)
-	    notificationID = 0 // fallback
+		log.Printf("Failed to get notification ID: %v", err)
+		notificationID = 0 // fallback
 	}
 
 	groupIDInt, err := strconv.Atoi(groupID)
@@ -485,15 +485,15 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Send notification to group owner
 	notification := models.NotificationEvent{
-		ID:        notificationID,
-		Type:      "group_join_request",
-		Message:   message,
-		RequesterId:      &userId,
+		ID:          notificationID,
+		Type:        "group_join_request",
+		Message:     message,
+		RequesterId: &userId,
 		ToUser:      creatorID,
 		ReferenceID: &groupIDInt,
-		From: int(invitationID),
-		IsRead: false,
-		Timestamp: time.Now().Format(time.RFC3339),
+		From:        int(invitationID),
+		IsRead:      false,
+		Timestamp:   time.Now().Format(time.RFC3339),
 	}
 	go SendNotification(creatorID, notification)
 
@@ -675,15 +675,15 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get the invitation ID first
-    var invitationID int
-    err = tx.QueryRow(`
+	var invitationID int
+	err = tx.QueryRow(`
         SELECT id FROM group_invitations 
         WHERE group_id = ? AND user_id = ? AND status = 'requested'
     `, groupID, req.UserID).Scan(&invitationID)
-    if err != nil {
-        http.Error(w, "Failed to find join request", http.StatusInternalServerError)
-        return
-    }
+	if err != nil {
+		http.Error(w, "Failed to find join request", http.StatusInternalServerError)
+		return
+	}
 
 	// Update invitation status to 'accepted'
 	_, err = tx.Exec(`
@@ -696,8 +696,8 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	    // Delete the notification using the invitation ID as reference_id
-    _, err = tx.Exec(`
+	// Delete the notification using the invitation ID as reference_id
+	_, err = tx.Exec(`
         DELETE FROM notifications 
         WHERE reference_id = ? AND type = 'group_join_request'
     `, invitationID)
@@ -711,7 +711,7 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Send real-time notification removal
-    var creatorID int
+	var creatorID int
 	err = db.DB.QueryRow("SELECT creator_id FROM groups WHERE id = ?", groupID).Scan(&creatorID)
 	if err != nil {
 		http.Error(w, "Failed to get creator ID", http.StatusInternalServerError)
@@ -741,22 +741,22 @@ func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tx, err := db.DB.Begin()
-    if err != nil {
-        http.Error(w, "Failed to start transaction", http.StatusInternalServerError)
-        return
-    }
-    defer tx.Rollback()
+	if err != nil {
+		http.Error(w, "Failed to start transaction", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
 
-	 // Get the invitation ID first
-    var invitationID int
-    err = tx.QueryRow(`
+	// Get the invitation ID first
+	var invitationID int
+	err = tx.QueryRow(`
         SELECT id FROM group_invitations 
         WHERE group_id = ? AND user_id = ? AND status = 'requested'
     `, groupID, req.UserID).Scan(&invitationID)
-    if err != nil {
-        http.Error(w, "Failed to find join request", http.StatusInternalServerError)
-        return
-    }
+	if err != nil {
+		http.Error(w, "Failed to find join request", http.StatusInternalServerError)
+		return
+	}
 
 	// Update invitation status to 'declined'
 	_, err = tx.Exec(`
@@ -769,23 +769,23 @@ func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	 // Delete the notification using the invitation ID as reference_id
-    _, err = tx.Exec(`
+	// Delete the notification using the invitation ID as reference_id
+	_, err = tx.Exec(`
         DELETE FROM notifications 
         WHERE reference_id = ? AND type = 'group_join_request'
     `, invitationID)
-    if err != nil {
-        log.Printf("Failed to remove notification: %v", err)
-        // Don't fail the request for this
-    }
+	if err != nil {
+		log.Printf("Failed to remove notification: %v", err)
+		// Don't fail the request for this
+	}
 
-    if err := tx.Commit(); err != nil {
-        http.Error(w, "Failed to commit transaction", http.StatusInternalServerError)
-        return
-    }
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to commit transaction", http.StatusInternalServerError)
+		return
+	}
 
-    // Send real-time notification removal
-	    var creatorID int
+	// Send real-time notification removal
+	var creatorID int
 	err = db.DB.QueryRow("SELECT creator_id FROM groups WHERE id = ?", groupID).Scan(&creatorID)
 	if err != nil {
 		http.Error(w, "Failed to get creator ID", http.StatusInternalServerError)
@@ -798,7 +798,7 @@ func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to get username", http.StatusInternalServerError)
 		return
 	}
-    go SendNotificationRemoval(creatorID, username)
+	go SendNotificationRemoval(creatorID, username)
 
 	w.WriteHeader(http.StatusOK)
 }
