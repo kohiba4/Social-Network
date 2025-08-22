@@ -22,7 +22,7 @@ export default function RootLayout({ children, session }: Props) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
       <body suppressHydrationWarning={true} className={`bg-background ${isLoginPage ? 'overflow-auto' : 'overflow-hidden'}`}>
-        <SessionProvider session={session}>
+        <SessionProvider session={session} refetchOnWindowFocus={false}>
           <NotificationProvider>
             <WebSocketProvider>
               {isLoginPage ? (
