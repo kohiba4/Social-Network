@@ -19,11 +19,16 @@ export default function HomePage() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbPage>/ Directory</BreadcrumbPage>
+              <BreadcrumbPage>Nothing here</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </header>
+      <main className="flex-1 overflow-auto">
+        <div className="p-4">
+          <h1 className="text-2xl font-bold">Nothing here dummy go to <a href="/dashboard" className="text-blue-500">Dashboard</a></h1>
+        </div>
+      </main>
     </div>
   );
 }
