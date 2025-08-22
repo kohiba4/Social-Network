@@ -383,7 +383,7 @@ export default function GroupPage() {
                         className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 animate-in fade-in slide-in-from-bottom-2 duration-300"
                       >
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white break-words overflow-wrap-anywhere hyphens-auto leading-relaxed">{event.title}</h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 break-words overflow-wrap-anywhere hyphens-auto leading-relaxed">{event.description}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 break-words break-all whitespace-pre-wrap overflow-wrap-anywhere word-break-break-word hyphens-auto leading-relaxed max-w-full">{event.description}</p>
                         <p className="text-xs text-gray-500 mt-1">
                           Event Time:{" "}
                           {new Date(event.event_time).toLocaleString("en-US", {
