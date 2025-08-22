@@ -108,9 +108,13 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 			AND f.status = 'accepted'
 		))
 		
-		-- Private posts where user has specific visibility (chosen by creator)
+		-- Private posts where user is in the chosen list AND still a follower
 		OR (p.privacy = 'private' AND EXISTS (
 			SELECT 1 FROM post_visibility pv 
+			INNER JOIN followers f
+				ON f.following_id = p.user_id
+				AND f.follower_id = pv.user_id
+				AND f.status = 'accepted'
 			WHERE pv.post_id = p.id 
 			AND pv.user_id = ?
 		))
@@ -129,8 +133,11 @@ func FetchUserPosts(userId string) ([]models.Post, error) {
 		var post models.Post
 		var user models.PostUser
 
-		if err := rows.Scan(&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif, &post.Likes, &post.CreatedAt,
-			&user.ID, &user.Username, &user.ProfileImage, &user.FirstName, &user.LastName); err != nil {
+		if err := rows.Scan(
+			&post.ID, &post.UserID, &post.Content, &post.Privacy, &post.Image, &post.Gif,
+			&post.Likes, &post.CreatedAt,
+			&user.ID, &user.Username, &user.ProfileImage, &user.FirstName, &user.LastName,
+		); err != nil {
 			log.Printf("Error scanning post: %v", err)
 			return nil, err
 		}
