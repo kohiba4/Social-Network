@@ -5,10 +5,11 @@ CREATE TABLE users (
     firstName TEXT NOT NULL,
     lastName TEXT NOT NULL,
     dob DATE NOT NULL,
-    username TEXT UNIQUE,
+    username TEXT,
     gender TEXT,
     about TEXT,
     profile_picture TEXT,
     is_private BOOLEAN DEFAULT FALSE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+

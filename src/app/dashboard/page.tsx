@@ -1,210 +1,187 @@
-"use client";
-
-import { useSession } from "next-auth/react";
-import React, { useState, CSSProperties } from "react";
-import Select from "react-select";
+"use client"
+import { useCallback, useState, useEffect, useRef } from "react"
+import Post from "@/components/post"
+import PostForm from "@/components/postForm"
+import { fetchUserPosts, type Post as PostType } from "@/lib/api"
+import ScrollToTopButton from "@/components/ScrollButton"
+import { useSession } from "next-auth/react"
+import ScrollStack, { ScrollStackItem } from "@/components/ui/ScrollStack"
+import { Skeleton, SVGSkeleton } from "@/app/ui/dashboard/skeleton"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function Page() {
+  const [posts, setPosts] = useState<PostType[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [postError, setPostError] = useState("")
+  const [scrollKey, setScrollKey] = useState(0) // Key to force ScrollStack remount
+  const scrollRef = useRef<HTMLDivElement>(null!)
+  const { data: session, status } = useSession()
+  const userId = session?.user?.id
 
-    const [postText, setPostText] = useState('');
-    const [postVisibility, setPostVisibility] = useState('public');
-    const [postPhoto, setPostPhoto] = useState<File | null>(null);
-    const [postVideo, setPostVideo] = useState<File | null>(null);
-    const [showImageInput, setShowImageInput] = useState(false);
-    const [showVideoInput, setShowVideoInput] = useState(false);
-    const [error, setError] = useState('');
-
-    const {data: session} = useSession();
-    
-
-    const visibilityOptions = [
-        { value: 'public', label: 'Public' },
-        { value: 'almost-private', label: 'Followers' },
-        { value: 'private', label: 'Private' },
-    ]
-
-    const groupBadgeStyles: CSSProperties = {
-        backgroundColor: '#000000',
-        borderRadius: '1em',
-        border: '1px solid white',
-        color: '#FFFFFF',
-        display: 'inline-block',
-        fontSize: 14,
-        fontWeight: 'normal',
-        lineHeight: '1',
-        minWidth: 1,
-        padding: '1em',
-        textAlign: 'center',
-    };
-
-    const customStyles = {
-        control: (baseStyles: any) => ({
-            ...baseStyles,
-            backgroundColor: '#000',
-            color: '#fff',
-            borderColor: '#555',
-        }),
-        singleValue: (baseStyles: any) => ({
-            ...baseStyles,
-            color: '#fff',
-        }),
-        menu: (baseStyles: any) => ({
-            ...baseStyles,
-            backgroundColor: '#000',
-            color: '#fff',
-        }),
-        option: (baseStyles: any, state: any) => ({
-            ...baseStyles,
-            backgroundColor: state.isFocused ? '#333' : '#000',
-            color: '#fff',
-            cursor: 'pointer',
-        }),
-        input: (baseStyles: any) => ({
-            ...baseStyles,
-            color: '#fff',
-        }),
-        placeholder: (baseStyles: any) => ({
-            ...baseStyles,
-            color: '#ccc',
-        }),
-    };
-
-
-    const handlePostSubmit = async (e : React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-
-        if (!postText.trim()) {
-            setError('Post text cannot be empty');
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append('userId', session?.user?.id || '');
-        formData.append('text', postText);
-        formData.append('visibility', postVisibility);
-        if (postPhoto) {
-            formData.append('photo', postPhoto);
-        }
-        if (postVideo) {
-            formData.append('video', postVideo);
-        }
-        // Log the form data for debugging
-        console.log('Form data being sent:', {
-            userId: session?.user?.id,
-            text: postText,
-            visibility: postVisibility,
-            photo: postPhoto ? postPhoto.name : null,
-            video: postVideo ? postVideo.name : null,
-        });
-        //try block for the API call from the backend
-        try {
-            const response = await fetch('http://localhost:8080/api/posts', {
-                method: 'POST',
-                body: formData,
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                console.error('Error response from server:', errorData);
-                throw new Error(errorData.error || 'Failed to create post');
-            }
-
-            const data = await response.json();
-            console.log('Success response:', data);
-
-            // Reset form fields after successful post
-            setPostText('');
-            setPostPhoto(null);
-            setPostVideo(null);
-        }
-        catch (error: any) {
-            console.error('Error creating post:', error);
-            setError(error?.message || 'Failed to create post. Please try again.');
-        }
+  const loadPosts = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      setPostError("")
+      console.log("userId in Page component:", userId)
+      const fetchedPosts = await fetchUserPosts(userId!)
+      console.log("Fetched posts in loadPosts:", fetchedPosts)
+      setPosts(fetchedPosts)
+      setScrollKey((prev) => prev + 1) // remount ScrollStack
+    } catch (err: unknown) {
+      setPostError(err instanceof Error ? err.message : "Failed to load posts")
+    } finally {
+      setIsLoading(false)
     }
-    
-    return (
-        <div id="addPost-container" className="flex flex-col items-center justify-center p-4">
-            <div id="pfp">
-                {/* will have img src of user pfp */}
-                
+    console.log("user session in loadPosts:", session)
+  }, [userId, session])
+
+    useEffect(() => {
+    if (status === "loading") return
+    if (!userId) return
+    loadPosts()
+  }, [userId, status, loadPosts])
+
+  const renderSkeletonPost = () => (
+    <div className="!pt-8 w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+      <div className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
+        {/* User info skeleton */}
+        <div className="flex items-center mb-3 sm:mb-4">
+          <div className="h-8 w-8 sm:h-10 sm:w-10 mr-2 sm:mr-3">
+            <Skeleton className="w-full h-full rounded-full" />
+          </div>
+          <div className="flex-1">
+            <Skeleton className="w-24 sm:w-32 h-3 sm:h-4 mb-1 sm:mb-2" />
+            <div className="flex items-center space-x-2">
+              <Skeleton className="w-16 sm:w-20 h-2 sm:h-3" />
+              <span className="text-gray-400 text-xs">•</span>
+              <Skeleton className="w-12 sm:w-16 h-2 sm:h-3" />
             </div>
-            <form id="addPost-form" onSubmit={handlePostSubmit} className="flex flex-col gap-4 w-200 self-center">
-                <input
-                    type="text"
-                    id="addPost-text"
-                    placeholder="What's on your mind?"
-                    value={postText}
-                    onChange={(e) => setPostText(e.target.value)}
-                    className="border p-2 rounded-xl "
-                />
-                <div className="flex gap-4">
-                    <button type="button" onClick={() => setShowImageInput(!showImageInput)}>
-                        {showImageInput ? "Remove Image" : "Add Image"}
-                    </button>
-                    <button type="button" onClick={() => setShowVideoInput(!showVideoInput)}>
-                        {showVideoInput ? "Remove Gif" : "Add Gif"}
-                    </button>
-                </div>
-                    {showImageInput && (
-                        <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                    setPostPhoto(e.target.files[0]);
-                                }
-                            }}
-                            className="border p-2 rounded-xl w-full"
-                        />
-                    )}
-                    {showVideoInput && (
-                        <input
-                            type="file"
-                            //this will accept gif files
-                            accept="image/gif"
-                            onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                    setPostVideo(e.target.files[0]);
-                                }
-                            }}
-                            className="border p-2 rounded-xl w-full"
-                        />
-                    )}
-                <div style = {groupBadgeStyles} >
-                    <label className="block mb-2">Post Visibility</label>
-                    <Select
-                        className="basic-single"
-                        classNamePrefix="select"
-                        options={visibilityOptions}
-                        name="visibility"
-                        onChange={(option) => setPostVisibility(option?.value || 'public')}
-                        value={visibilityOptions.find(option => option.value === postVisibility)}
-                        styles={customStyles}
-                        isSearchable={false}
-                    />
-                </div>
-                {/* <div>
-                    <label className="block mb-2">Post Visibility</label>
-                   <select onChange={(e) => setPostVisibility(e.target.value)} value={postVisibility} className="border p-2 rounded w-full bg-black">
-                        <option value="public">Public</option>
-                        <option value="almost-private">Followers</option>
-                        will have a nested option/checkbox which will pull all followers and lets the user choose, we can use the react-select lib
-                        <option value="private">Private</option>
-                   </select>
-                </div> */}
-
-                {/* should this be one input? cuz both are of image types? */}
-                {error && <p className="text-red-500">{error}</p>}
-                <button type="submit" className="bg-blue-500 text-white p-2 rounded-xl">
-                    Post
-                </button>
-            </form>
-
-            {/* displaying all the post */}
-            
-            
+          </div>
         </div>
-    );
+        {/* Post content skeleton */}
+        <div className="mb-3 sm:mb-4 space-y-2">
+          <Skeleton className="w-full h-3 sm:h-4" />
+          <Skeleton className="w-3/4 h-3 sm:h-4" />
+        </div>
+        {/* Post actions skeleton */}
+        <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex items-center space-x-3 sm:space-x-4">
+            <div className="flex items-center">
+              <SVGSkeleton className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
+              <Skeleton className="w-4 sm:w-6 h-3 sm:h-4" />
+            </div>
+            <div className="flex items-center">
+              <SVGSkeleton className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
+              <Skeleton className="w-8 sm:w-12 h-3 sm:h-4" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+  const renderSkeletonPostForm = () => (
+    <div className="pt-4 w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+      <div className="flex flex-col gap-3 sm:gap-4 w-full bg-white dark:bg-gray-900 p-3 sm:p-4 md:p-6 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
+        {/* Textarea skeleton */}
+        <div className="!h-25 bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
+          <Skeleton className="w-24 h-4 mb-4 rounded" />
+        </div>
+
+        {/* Add Media button skeleton */}
+        <div className="pt-4 flex gap-2 sm:gap-4 flex-wrap">
+          <Skeleton className="w-24 !h-7 mb-6 rounded" />
+        </div>
+
+        {/* Privacy selector skeleton */}
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl sm:p-5 border border-gray-200 dark:border-gray-600">
+          <Skeleton className="w-32 h-5 mb-4 rounded" />
+          <Skeleton className="w-full h-12 rounded-xl" />
+        </div>
+
+        {/* Post button skeleton */}
+        <div className="!h-12 bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600"></div>
+      </div>
+    </div>
+  )
+
+  // Don't render ScrollStack until we have the final state
+  const shouldRenderScrollStack = true
+
+  return (
+    <div className="flex flex-col h-screen relative">
+      {/* Header (Sticky) */}
+      <header className="sticky top-0 z-90 flex h-16 shrink-0 items-center gap-2 border-b bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-4 rounded-b-xl shadow">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-2 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Dashboard</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </header>
+
+      {/* Main Content with ScrollStack */}
+      <main className="flex-1 overflow-hidden relative z-10">
+        {shouldRenderScrollStack ? (
+          <ScrollStack key={scrollKey} className="h-full">
+            {/* Post Form as first scroll item */}
+
+            <div ref={scrollRef}>{isLoading ? renderSkeletonPostForm() : <PostForm onPostCreated={loadPosts} />}</div>
+
+            {/* Loading State */}
+            {isLoading && renderSkeletonPost()}
+
+            {/* Error State */}
+            {postError && !isLoading && (
+              <ScrollStackItem>
+                <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+                  <div className="text-center p-4 sm:p-6 md:p-8 text-red-500 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                    <p className="text-sm sm:text-base">{postError}</p>
+                  </div>
+                </div>
+              </ScrollStackItem>
+            )}
+
+            {/* Empty State */}
+            {!isLoading && !postError && posts?.length === 0 && (
+              <ScrollStackItem>
+                <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+                  <div className="text-center p-4 sm:p-6 md:p-8 text-gray-500 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <p className="text-sm sm:text-base">No posts yet. Be the first to post!</p>
+                  </div>
+                </div>
+              </ScrollStackItem>
+            )}
+
+            {/* Posts */}
+            {posts?.length > 0 && (
+              <>
+                {posts.map((post: PostType) => (
+                  <ScrollStackItem key={post.id}>
+                    <div className="w-full min-w-[200px] max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto px-2">
+                      <Post {...post} privacy={post.privacy} isGroupPost={false} />
+                    </div>
+                  </ScrollStackItem>
+                ))}
+              </>
+            )}
+          </ScrollStack>
+        ) : (
+          // Fallback loading state while waiting for data
+          <div className="h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
+              <p className="text-gray-500 dark:text-gray-400">Loading dashboard...</p>
+            </div>
+          </div>
+        )}
+
+        <ScrollToTopButton targetRef={scrollRef} />
+      </main>
+    </div>
+  )
 }
