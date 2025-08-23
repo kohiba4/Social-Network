@@ -97,6 +97,30 @@ export const RegFormSchema = z.object({
 // Type for form data
 export type RegFormData = z.infer<typeof RegFormSchema>;
 
+const isFileDefined = typeof File !== "undefined";
+
+export const ProfileImageSchema = isFileDefined
+  ? z
+      .instanceof(File)
+      .refine((file) => file.size <= 5 * 1024 * 1024, {
+        message: "File size must be less than 5MB",
+      })
+      .refine(
+        (file) =>
+          [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/svg+xml",
+          ].includes(file.type),
+        {
+          message: "Only JPEG, PNG, GIF, WEBP, or SVG images are allowed",
+        }
+      )
+      .optional()
+  : z.any().optional();
+
 // Helper function to get password strength (you can use this in your component)
 export const getPasswordStrength = (password: string): number => {
     let strength = 0;
