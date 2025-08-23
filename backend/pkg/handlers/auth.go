@@ -85,7 +85,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// ---- NEW: Create a new session ----
 	sessionToken := uuid.New().String()
 	expiresAt := time.Now().Add(3 * time.Hour)
 
@@ -100,7 +99,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Clean up PFP path
+	//clean up PFP path
 	newUserPfp := strings.TrimPrefix(user.Pfp, "backend/pkg/db")
 
 	w.Header().Set("Content-Type", "application/json")
