@@ -644,10 +644,6 @@ func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(requests)
 }
 
-// NOTE: The AcceptGroupInviteHandler and RejectGroupInviteHandler remain unchanged
-// These handle when users are INVITED to groups and can accept/reject their own invitations
-// Only the join REQUEST handlers (below) are modified for creator-only access
-
 func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
 	currentUserID := r.Header.Get("X-User-ID") // Get current user from header
