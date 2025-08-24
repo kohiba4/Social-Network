@@ -52,6 +52,10 @@ export default function GroupPage() {
   const titleCharsRemaining = TITLE_LIMIT - titleCharCount
   const descriptionCharsRemaining = DESCRIPTION_LIMIT - descriptionCharCount
 
+  const isCreator = userId && members.find(member =>
+    member.id.toString() === userId && member.role === "creator"
+  )
+
   const fetchGroupMembers = useCallback(async (id: string) => {
     try {
       const res = await fetch(`http://localhost:8080/api/groups/${id}/members`)
@@ -187,20 +191,28 @@ export default function GroupPage() {
     }
   }
 
-  const handleAccept = async (userId: number) => {
+  // Handle accepting JOIN REQUESTS (creator-only) - different from group invitations
+  const handleAccept = async (targetUserId: number) => {
     await fetch(`http://localhost:8080/api/groups/${groupId}/requests/accept`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId }),
+      headers: {
+        "Content-Type": "application/json",
+        "X-User-ID": userId // Current user must be creator to accept requests
+      },
+      body: JSON.stringify({ userId: targetUserId }),
     })
     fetchGroupData(groupId)
   }
 
-  const handleReject = async (userId: number) => {
+  // Handle rejecting JOIN REQUESTS (creator-only) - different from group invitations  
+  const handleReject = async (targetUserId: number) => {
     await fetch(`http://localhost:8080/api/groups/${groupId}/requests/reject`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId }),
+      headers: {
+        "Content-Type": "application/json",
+        "X-User-ID": userId // Current user must be creator to reject requests
+      },
+      body: JSON.stringify({ userId: targetUserId }),
     })
     fetchGroupData(groupId)
   }
@@ -579,7 +591,7 @@ export default function GroupPage() {
                   </div>
 
                   {/* Join Requests */}
-                  {joinRequests.length > 0 && (
+                  {joinRequests.length > 0 && isCreator && (
                     <div className="space-y-2">
                       <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Join Requests ({joinRequests.length})
@@ -590,7 +602,9 @@ export default function GroupPage() {
                             key={user.id}
                             className="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0 dark:border-gray-600"
                           >
-                            <span className="font-medium text-gray-800 dark:text-gray-200">{user.username || `${user.firstName} ${user.lastName}`}</span>
+                            <span className="font-medium text-gray-800 dark:text-gray-200">
+                              {user.username || `${user.firstName} ${user.lastName}`}
+                            </span>
                             <div className="flex gap-2">
                               <button
                                 className="px-4 py-2 bg-green-500 text-white hover:bg-green-600 rounded-lg transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md transform hover:-translate-y-0.5"

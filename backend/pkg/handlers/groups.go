@@ -416,7 +416,6 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO group_invitations (group_id, user_id, status, created_at)
 		VALUES (?, ?, 'requested', datetime('now'))
 	`, groupID, userID)
-
 	if err != nil {
 		http.Error(w, "Failed to insert invitation", http.StatusInternalServerError)
 		return
@@ -471,7 +470,6 @@ func RequestToJoinGroupHandler(w http.ResponseWriter, r *http.Request) {
 	    WHERE user_id = ? AND type = 'group_join_request' AND reference_id = ?
 	    ORDER BY created_at DESC LIMIT 1
 	`, creatorID, invitationID).Scan(&notificationID)
-
 	if err != nil {
 		log.Printf("Failed to get notification ID: %v", err)
 		notificationID = 0 // fallback
@@ -646,8 +644,24 @@ func GetJoinRequestsHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(requests)
 }
 
+// NOTE: The AcceptGroupInviteHandler and RejectGroupInviteHandler remain unchanged
+// These handle when users are INVITED to groups and can accept/reject their own invitations
+// Only the join REQUEST handlers (below) are modified for creator-only access
+
 func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
+	currentUserID := r.Header.Get("X-User-ID") // Get current user from header
+	
+	// Check if current user is the group creator
+	isCreator, err := isGroupCreator(groupID, currentUserID)
+	if err != nil {
+		http.Error(w, "Failed to verify permissions", http.StatusInternalServerError)
+		return
+	}
+	if !isCreator {
+		http.Error(w, "Only group creators can accept join requests", http.StatusForbidden)
+		return
+	}
 
 	var req struct {
 		UserID int `json:"userId"`
@@ -710,27 +724,59 @@ func AcceptJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to commit transaction", http.StatusInternalServerError)
 		return
 	}
-	// Send real-time notification removal
-	var creatorID int
-	err = db.DB.QueryRow("SELECT creator_id FROM groups WHERE id = ?", groupID).Scan(&creatorID)
-	if err != nil {
-		http.Error(w, "Failed to get creator ID", http.StatusInternalServerError)
-		return
+
+	// Send success notification to the user who requested to join
+	var groupName string
+	err = db.DB.QueryRow("SELECT title FROM groups WHERE id = ?", groupID).Scan(&groupName)
+	if err == nil {
+		message := fmt.Sprintf("Your request to join %s has been accepted", groupName)
+		
+		// Insert notification
+		_, err = db.DB.Exec(`
+			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
+			VALUES (?, 'group_join_accepted', ?, ?, ?, ?)
+		`, req.UserID, groupID, message, false, time.Now().Format(time.RFC3339))
+		if err == nil {
+			// Send real-time notification
+			notification := models.NotificationEvent{
+				ID:        0,
+				Type:      "group_join_accepted",
+				Message:   message,
+				ToUser:    req.UserID,
+				IsRead:    false,
+				Timestamp: time.Now().Format(time.RFC3339),
+			}
+			go SendNotification(req.UserID, notification)
+		}
 	}
-	// username of requested user
+
+	// Send real-time notification removal to creator
+	creatorIDInt, _ := strconv.Atoi(currentUserID)
 	var username string
 	err = db.DB.QueryRow("SELECT username FROM users WHERE id = ?", req.UserID).Scan(&username)
 	if err != nil {
 		http.Error(w, "Failed to get username", http.StatusInternalServerError)
 		return
 	}
-	go SendNotificationRemoval(creatorID, username)
+	go SendNotificationRemoval(creatorIDInt, username)
 
 	w.WriteHeader(http.StatusOK)
 }
 
 func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 	groupID := mux.Vars(r)["id"]
+	currentUserID := r.Header.Get("X-User-ID") // Get current user from header
+	
+	// Check if current user is the group creator
+	isCreator, err := isGroupCreator(groupID, currentUserID)
+	if err != nil {
+		http.Error(w, "Failed to verify permissions", http.StatusInternalServerError)
+		return
+	}
+	if !isCreator {
+		http.Error(w, "Only group creators can reject join requests", http.StatusForbidden)
+		return
+	}
 
 	var req struct {
 		UserID int `json:"userId"`
@@ -784,21 +830,40 @@ func RejectJoinRequestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Send real-time notification removal
-	var creatorID int
-	err = db.DB.QueryRow("SELECT creator_id FROM groups WHERE id = ?", groupID).Scan(&creatorID)
-	if err != nil {
-		http.Error(w, "Failed to get creator ID", http.StatusInternalServerError)
-		return
+	// Send rejection notification to the user who requested to join
+	var groupName string
+	err = db.DB.QueryRow("SELECT title FROM groups WHERE id = ?", groupID).Scan(&groupName)
+	if err == nil {
+		message := fmt.Sprintf("Your request to join %s has been declined", groupName)
+		
+		// Insert notification
+		_, err = db.DB.Exec(`
+			INSERT INTO notifications (user_id, type, reference_id, message, is_read, created_at)
+			VALUES (?, 'group_join_declined', ?, ?, ?, ?)
+		`, req.UserID, groupID, message, false, time.Now().Format(time.RFC3339))
+		if err == nil {
+			// Send real-time notification
+			notification := models.NotificationEvent{
+				ID:        0,
+				Type:      "group_join_declined",
+				Message:   message,
+				ToUser:    req.UserID,
+				IsRead:    false,
+				Timestamp: time.Now().Format(time.RFC3339),
+			}
+			go SendNotification(req.UserID, notification)
+		}
 	}
-	// username of requested user
+
+	// Send real-time notification removal to creator
+	creatorIDInt, _ := strconv.Atoi(currentUserID)
 	var username string
 	err = db.DB.QueryRow("SELECT username FROM users WHERE id = ?", req.UserID).Scan(&username)
 	if err != nil {
 		http.Error(w, "Failed to get username", http.StatusInternalServerError)
 		return
 	}
-	go SendNotificationRemoval(creatorID, username)
+	go SendNotificationRemoval(creatorIDInt, username)
 
 	w.WriteHeader(http.StatusOK)
 }
@@ -917,4 +982,19 @@ func RejectGroupInviteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+func isGroupCreator(groupID string, userID string) (bool, error) {
+	var creatorID int
+	err := db.DB.QueryRow("SELECT creator_id FROM groups WHERE id = ?", groupID).Scan(&creatorID)
+	if err != nil {
+		return false, err
+	}
+	
+	userIDInt, err := strconv.Atoi(userID)
+	if err != nil {
+		return false, err
+	}
+	
+	return creatorID == userIDInt, nil
 }
