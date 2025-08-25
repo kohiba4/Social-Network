@@ -52,7 +52,7 @@ export default function GroupPage() {
   const titleCharsRemaining = TITLE_LIMIT - titleCharCount
   const descriptionCharsRemaining = DESCRIPTION_LIMIT - descriptionCharCount
 
-  const isCreator = userId && members.find(member =>
+  const isCreator = userId && members?.find(member =>
     member.id.toString() === userId && member.role === "creator"
   )
 
@@ -76,7 +76,11 @@ export default function GroupPage() {
           fetch(`http://localhost:8080/api/groups/${id}/members`),
         ])
 
-        if (!groupRes.ok) throw new Error("Failed to fetch group")
+        if (!groupRes.ok) {
+          return (
+            <div>Error fetching group</div>
+          )
+        }
         if (!postsRes.ok) throw new Error("Failed to fetch posts")
         if (!membersRes.ok) throw new Error("Failed to fetch members")
 
